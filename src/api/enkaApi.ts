@@ -1,0 +1,600 @@
+import axios from 'axios';
+import type { EnkaResponse, GachaUrlParams, GachaRecord } from '../types';
+import { charactersData, pfpsData } from '../utils/localization';
+
+// Enka.Network API 基础 URL（使用本地代理）
+const ENKA_API_BASE = '/enka-api/api';
+
+
+
+// 缓存管理
+const cache = new Map<string, { data: EnkaResponse; expiry: number }>();
+
+
+
+// 圣遗物属性 Key 映射 (针对 reliquary 对象中的 mainPropId/appendPropId)
+const RELIQUARY_PROP_MAP: Record<string, string> = {
+  'FIGHT_PROP_HP': '生命值',
+  'FIGHT_PROP_HP_PERCENT': '生命值百分比',
+  'FIGHT_PROP_ATTACK': '攻击力',
+  'FIGHT_PROP_ATTACK_PERCENT': '攻击力百分比',
+  'FIGHT_PROP_DEFENSE': '防御力',
+  'FIGHT_PROP_DEFENSE_PERCENT': '防御力百分比',
+  'FIGHT_PROP_CRITICAL': '暴击率',
+  'FIGHT_PROP_CRITICAL_HURT': '暴击伤害',
+  'FIGHT_PROP_CHARGE_EFFICIENCY': '元素充能效率',
+  'FIGHT_PROP_ELEMENT_MASTERY': '元素精通',
+  'FIGHT_PROP_PHYSICAL_ADD_HURT': '物理伤害加成',
+  'FIGHT_PROP_FIRE_ADD_HURT': '火元素伤害加成',
+  'FIGHT_PROP_ELEC_ADD_HURT': '雷元素伤害加成',
+  'FIGHT_PROP_WATER_ADD_HURT': '水元素伤害加成',
+  'FIGHT_PROP_GRASS_ADD_HURT': '草元素伤害加成',
+  'FIGHT_PROP_WIND_ADD_HURT': '风元素伤害加成',
+  'FIGHT_PROP_ROCK_ADD_HURT': '岩元素伤害加成',
+  'FIGHT_PROP_ICE_ADD_HURT': '冰元素伤害加成'
+};
+
+// 星穹铁道属性映射表
+export const HSR_PROP_MAP: Record<string, string> = {
+  // 基础属性
+  "HPDelta": "生命值",
+  "HPAddedRatio": "生命值百分比",
+  "AttackDelta": "攻击力",
+  "AttackAddedRatio": "攻击力百分比",
+  "DefenceDelta": "防御力",
+  "DefenceAddedRatio": "防御力百分比",
+  "SpeedDelta": "速度",
+  "CriticalChance": "暴击率",
+  "CriticalDamage": "暴击伤害",
+  "CriticalDamageBase": "暴击伤害", // 主词条用
+  "CriticalChanceBase": "暴击率",   // 主词条用
+  
+  // 进阶属性
+  "BreakDamageAddedRatio": "击破特攻",
+  "BreakDamageAddedRatioBase": "击破特攻",
+  "StatusProbability": "效果命中",
+  "StatusResistance": "效果抵抗",
+  "SPRatioBase": "能量恢复效率",
+  "HealExp": "治疗量加成",
+  
+  // 元素伤害加成
+  "PhysicalAddedRatio": "物理属性伤害加成",
+  "FireAddedRatio": "火属性伤害加成",
+  "IceAddedRatio": "冰属性伤害加成",
+  "ThunderAddedRatio": "雷属性伤害加成",
+  "WindAddedRatio": "风属性伤害加成",
+  "QuantumAddedRatio": "量子属性伤害加成",
+  "ImaginaryAddedRatio": "虚数属性伤害加成",
+  "AllDamageTypeAddedRatio": "全属性伤害加成"
+};
+
+// 圣遗物槽位映射
+const ARTIFACT_SLOT_MAP = {
+  EQUIP_BRACER: '生之花',
+  EQUIP_NECKLACE: '死之羽',
+  EQUIP_SHOES: '时之沙',
+  EQUIP_RING: '空之杯',
+  EQUIP_DRESS: '理之冠'
+};
+
+/**
+ * 获取玩家数据
+ * @param uid 玩家 UID
+ * @param game 游戏类型
+ * @param onlyInfo 是否只获取玩家概况（不含具体角色数据）
+ * @returns 玩家数据
+ */
+export async function getPlayerData(uid: string, game: string, onlyInfo: boolean = false): Promise<EnkaResponse> {
+  // 转换游戏类型为 API 路径格式
+  const gamePrefix = game === 'genshin' ? '' : `/${game === 'starrail' ? 'hsr' : game === 'zenless' ? 'zzz' : game}`;
+  const cacheKey = `${game}:${uid}:${onlyInfo ? 'info' : 'full'}`;
+  
+  // 检查缓存
+  const cached = cache.get(cacheKey);
+  if (cached && Date.now() < cached.expiry) {
+    return cached.data;
+  }
+  
+  try {
+    const url = `${ENKA_API_BASE}${gamePrefix}/uid/${uid}${onlyInfo ? '?info' : ''}`;
+    console.log(`正在请求 ${game} 数据，路径: ${url}`);
+    const response = await axios.get<EnkaResponse>(url, {
+      timeout: 30000 // 增加到 30 秒超时
+    });
+    
+    // 设置缓存
+    const expiry = Date.now() + (response.data.ttl * 1000);
+    cache.set(cacheKey, { data: response.data, expiry });
+    
+    return response.data;
+  } catch (error: any) {
+    console.error('Error fetching player data:', error);
+    
+    // 处理不同的 HTTP 状态码
+    if (error.response) {
+      const status = error.response.status;
+      switch (status) {
+        case 400:
+          throw new Error('UID 格式错误');
+        case 404:
+          throw new Error('玩家不存在（可能是 UID 输入错误或未开启角色展柜）');
+        case 424:
+          throw new Error('游戏正在维护或版本更新，暂时无法查询');
+        case 429:
+          throw new Error('请求频率过高，请稍后再试');
+        case 500:
+        case 503:
+          throw new Error('服务器压力过大，请稍后再试');
+        default:
+          throw new Error(`获取数据失败：${status}`);
+      }
+    } else if (error.request) {
+      throw new Error('网络连接失败，请检查网络设置');
+    } else {
+      throw new Error('获取数据失败：' + error.message);
+    }
+  }
+}
+
+/**
+ * 清理过期缓存
+ */
+export function clearExpiredCache(): void {
+  const now = Date.now();
+  for (const [key, value] of cache.entries()) {
+    if (now > value.expiry) {
+      cache.delete(key);
+    }
+  }
+}
+
+/**
+ * 获取缓存状态
+ * @returns 缓存大小和过期时间信息
+ */
+export function getCacheStatus(): {
+  size: number;
+  entries: Array<{ key: string; expiry: number; timeLeft: number }>
+} {
+  const now = Date.now();
+  const entries = Array.from(cache.entries()).map(([key, value]) => ({
+    key,
+    expiry: value.expiry,
+    timeLeft: Math.max(0, Math.floor((value.expiry - now) / 1000))
+  }));
+  
+  return {
+    size: cache.size,
+    entries
+  };
+}
+
+/**
+ * 解析战斗属性
+ * @param props 原始属性数据
+ * @param game 游戏类型
+ * @returns 解析后的属性对象
+ */
+export function parseFightProps(props: any, game: string): Record<string, any> {
+  if (game === 'starrail' || game === 'hsr') {
+    // 星铁逻辑：遍历 data.properties
+    const result: Record<string, any> = {};
+    
+    if (props) {
+      props.forEach((p: any) => {
+        const key = HSR_PROP_MAP[p.type] || p.type;
+        result[key] = {
+          base: p.value || 0,
+          add: p.added || 0,
+          total: (p.value || 0) + (p.added || 0)
+        };
+      });
+    }
+    
+    return result;
+  }
+  
+  // 原神逻辑
+  // 需要显示在面板上的属性 ID 白名单，按照指定顺序排列
+  const displayOrder = [
+    { id: 2000, name: '生命值' },
+    { id: 2001, name: '攻击力' },
+    { id: 2002, name: '防御力' },
+    { id: 20, name: '暴击率' },
+    { id: 22, name: '暴击伤害' },
+    { id: 23, name: '元素充能效率' },
+    { id: 28, name: '元素精通' },
+    { id: 30, name: '物理伤害加成' },
+    { id: 40, name: '火元素伤害加成' },
+    { id: 41, name: '雷元素伤害加成' },
+    { id: 42, name: '水元素伤害加成' },
+    { id: 43, name: '草元素伤害加成' },
+    { id: 44, name: '风元素伤害加成' },
+    { id: 45, name: '岩元素伤害加成' },
+    { id: 46, name: '冰元素伤害加成' }
+  ];
+
+  // 百分比类属性 ID（需要 * 100）
+  const percentProps = [20, 22, 23, 30, 40, 41, 42, 43, 44, 45, 46];
+
+  const result: Record<string, number> = {};
+
+  // 按照指定顺序处理属性
+  for (const { id, name } of displayOrder) {
+    if (props[id]) {
+      result[name] = percentProps.includes(id) ? props[id] * 100 : props[id];
+    }
+  }
+  
+  return result;
+}
+
+/**
+ * 解析星铁角色属性
+ * @param avatar 角色数据
+ * @returns 解析后的属性对象
+ */
+export function parseHsrProperties(avatar: any) {
+  // 星铁的属性在 avatar.properties 数组中
+  const props: Record<string, any> = {};
+  
+  if (avatar.properties) {
+    avatar.properties.forEach((p: any) => {
+      // p.type 是属性名 (如 "MaxHP"), p.value 是基础值, p.added 是加成值
+      const key = HSR_PROP_MAP[p.type] || p.type;
+      props[key] = {
+        base: p.value || 0,
+        add: p.added || 0,
+        total: (p.value || 0) + (p.added || 0)
+      };
+    });
+  }
+  return props;
+}
+
+/**
+ * 获取圣遗物槽位名称
+ * @param slot 槽位 ID
+ * @returns 槽位名称
+ */
+export function getArtifactSlotName(slot: string): string {
+  return ARTIFACT_SLOT_MAP[slot as keyof typeof ARTIFACT_SLOT_MAP] || slot;
+}
+
+/**
+ * 获取圣遗物属性名称
+ * @param propId 属性 ID
+ * @returns 属性名称
+ */
+export function getArtifactPropName(propId: string): string {
+  return RELIQUARY_PROP_MAP[propId] || propId.replace('FIGHT_PROP_', '').replace('_', ' ');
+}
+
+export function getArtifactPropType(propId: string): string {
+  const typeMap: Record<string, string> = {
+    'FIGHT_PROP_HP': 'hp',
+    'FIGHT_PROP_HP_PERCENT': 'hp',
+    'FIGHT_PROP_ATTACK': 'atk',
+    'FIGHT_PROP_ATTACK_PERCENT': 'atk',
+    'FIGHT_PROP_DEFENSE': 'def',
+    'FIGHT_PROP_DEFENSE_PERCENT': 'def',
+    'FIGHT_PROP_CRITICAL': 'crit_rate',
+    'FIGHT_PROP_CRITICAL_HURT': 'crit_dmg',
+    'FIGHT_PROP_CHARGE_EFFICIENCY': 'er',
+    'FIGHT_PROP_ELEMENT_MASTERY': 'em',
+    'FIGHT_PROP_PHYSICAL_ADD_HURT': 'physical_dmg',
+    'FIGHT_PROP_FIRE_ADD_HURT': 'pyro_dmg',
+    'FIGHT_PROP_ELEC_ADD_HURT': 'electro_dmg',
+    'FIGHT_PROP_WATER_ADD_HURT': 'hydro_dmg',
+    'FIGHT_PROP_GRASS_ADD_HURT': 'dendro_dmg',
+    'FIGHT_PROP_WIND_ADD_HURT': 'anemo_dmg',
+    'FIGHT_PROP_ROCK_ADD_HURT': 'geo_dmg',
+    'FIGHT_PROP_ICE_ADD_HURT': 'cryo_dmg'
+  };
+  return typeMap[propId] || 'unknown';
+}
+
+/**
+ * 解析抽卡记录 URL
+ * @param url 抽卡记录 URL
+ * @returns 解析后的参数
+ */
+export function parseGachaUrl(url: string): GachaUrlParams | null {
+  const regex = /https:\/\/aki-gm-resources-oversea\.aki-game\.net\/aki\/gacha\/index\.html#\/record.*player_id=([^&]+).*svr_id=([^&]+).*record_id=([^&]+)/;
+  const match = url.match(regex);
+  
+  if (match) {
+    return {
+      player_id: match[1],
+      svr_id: match[2],
+      record_id: match[3]
+    };
+  }
+  
+  return null;
+}
+
+/**
+ * 获取抽卡记录
+ * @param _params 抽卡记录参数
+ * @returns 抽卡记录列表
+ */
+export async function getGachaRecords(_params: GachaUrlParams): Promise<GachaRecord[]> {
+  try {
+    // 这里需要根据不同游戏的 API 进行适配
+    // 暂时返回模拟数据
+    return Array.from({ length: 10 }, (_, i) => ({
+      id: `record_${i}`,
+      time: new Date(Date.now() - i * 86400000).toISOString(),
+      name: i % 5 === 0 ? '限定角色' : '普通角色',
+      type: '角色',
+      rarity: i % 5 === 0 ? 5 : 4,
+      pity: i + 1,
+      isNew: i % 10 === 0,
+      isLimited: i % 5 === 0
+    }));
+  } catch (error) {
+    console.error('Error fetching gacha records:', error);
+    throw new Error('Failed to fetch gacha records');
+  }
+}
+
+/**
+ * 导出抽卡记录为 UIGF/SRGF 格式
+ * @param records 抽卡记录列表
+ * @param game 游戏类型
+ * @returns 格式化的 JSON 字符串
+ */
+export function exportGachaRecords(records: GachaRecord[], game: string): string {
+  const format = game === 'genshin' ? 'UIGF' : 'SRGF';
+  
+  const exportData = {
+    format,
+    version: 'v2.3',
+    info: {
+      uid: '123456789',
+      lang: 'zh-cn',
+      export_time: new Date().toISOString()
+    },
+    list: records
+  };
+  
+  return JSON.stringify(exportData, null, 2);
+}
+
+/**
+ * 导入抽卡记录
+ * @param data 格式化的 JSON 字符串
+ * @returns 抽卡记录列表
+ */
+export function importGachaRecords(data: string): GachaRecord[] {
+  try {
+    const parsed = JSON.parse(data);
+    return parsed.list || [];
+  } catch (error) {
+    console.error('Error importing gacha records:', error);
+    throw new Error('Failed to import gacha records');
+  }
+}
+
+/**
+ * 格式化星铁数值
+ * @param type 属性类型
+ * @param value 属性值
+ * @returns 格式化后的字符串
+ */
+export function formatHsrValue(type: string, value: number): string {
+  // 速度和固定值不乘 100
+  const isFlat = ["SpeedDelta", "HPDelta", "AttackDelta", "DefenceDelta"].includes(type);
+  
+  if (isFlat) {
+    return Math.floor(value).toString();
+  } else {
+    // 百分比保留一位小数
+    return (value * 100).toFixed(1) + "%";
+  }
+}
+
+/**
+ * 解析星铁遗器
+ * @param relicList 遗器列表
+ * @returns 解析后的遗器数据
+ */
+export function parseHsrRelics(relicList: any[]) {
+  return relicList.map(relic => {
+    const flat = relic._flat;
+    return {
+      slot: relic.type, // 1-6
+      level: relic.level,
+      rarity: relic.tid.toString().startsWith('6') ? 5 : 4, // 简易判断星级
+      setName: flat.setName, // 注意：这是 Hash，需要配合本地化文件
+      // 主词条
+      mainProp: {
+        type: flat.props[0].type,
+        name: HSR_PROP_MAP[flat.props[0].type] || flat.props[0].type,
+        value: formatHsrValue(flat.props[0].type, flat.props[0].value)
+      },
+      // 副词条
+      subProps: flat.props.slice(1).map((p: any) => ({
+        type: p.type,
+        name: HSR_PROP_MAP[p.type] || p.type,
+        value: formatHsrValue(p.type, p.value)
+      }))
+    };
+  });
+}
+
+/**
+ * 解析星铁角色数据
+ * @param avatarData 角色数据
+ * @returns 解析后的角色数据
+ */
+export function parseHsrData(avatarData: any) {
+  const relics = parseHsrRelics(avatarData.relicList || []);
+  const equipment = avatarData.equipment;
+  
+  let lightCone = null;
+  if (equipment) {
+    lightCone = {
+      id: equipment.tid,
+      level: equipment.level,
+      rank: equipment.rank, // 叠影等级 (1-5)
+      promotion: equipment.promotion, // 突破等级
+      baseStats: equipment._flat.props.map((p: any) => ({
+        name: HSR_PROP_MAP[p.type] || p.type,
+        value: Math.floor(p.value)
+      }))
+    };
+  }
+  
+  return {
+    relics,
+    lightCone
+  };
+}
+
+/**
+ * 拆分属性的基础值和加成值
+ * @param fightPropMap 角色属性映射
+ * @param propKey 目标属性键（如 FIGHT_PROP_MAX_HP）
+ * @returns { base: number, add: number, total: number }
+ */
+export const splitPropValue = (fightPropMap: Record<string, number>, propKey: string): {
+  base: number;
+  add: number;
+  total: number;
+} => {
+  // 面板总值 ID 映射到 基础值 ID
+  const baseIdMap: Record<string, string> = {
+    '2000': '1', // 总生命值 -> 基础生命
+    '2001': '4', // 总攻击力 -> 基础攻击
+    '2002': '7', // 总防御力 -> 基础防御
+  };
+
+  const total = fightPropMap[propKey] || 0;
+  const baseId = baseIdMap[propKey];
+
+  if (!baseId) {
+    return { base: total, add: 0, total };
+  }
+
+  const base = fightPropMap[baseId] || 0;
+  const add = total - base;
+
+  return {
+    base: Math.round(base),
+    add: Math.round(add),
+    total: Math.round(total),
+  };
+};
+
+/**
+ * 获取静态资源 URL
+ * @param iconName 图标名称
+ * @returns 完整的资源 URL
+ */
+export function getStaticResourceUrl(iconName: string): string {
+  return `https://enka.network/ui/${iconName}.png`;
+}
+
+/**
+ * 获取角色头像 URL
+ * @param iconName 图标名称
+ * @returns 角色头像 URL
+ */
+export function getCharacterAvatarUrl(iconName: string): string {
+  return `https://enka.network/ui/${iconName}.png`;
+}
+
+/**
+ * 获取角色侧面图标 URL
+ * @param sideIconName 侧面图标名称
+ * @returns 角色侧面图标 URL
+ */
+export function getCharacterSideUrl(sideIconName: string): string {
+  return `https://enka.network/ui/${sideIconName}.png`;
+}
+
+/**
+ * 获取玩家头像 URL
+ * @param playerInfo 玩家信息对象
+ * @param game 游戏类型
+ * @returns 玩家头像 URL
+ */
+export function getPlayerAvatarUrl(playerInfo: any, game: string): string {
+  const BASE_URL = "https://enka.network/ui/";
+  
+  // 检查 playerInfo 是否存在
+  if (!playerInfo) {
+    return `${BASE_URL}UI_AvatarIcon_Paimon.png`;
+  }
+  
+  // 转换游戏类型为 API 简称
+  const gameApi = game === 'starrail' ? 'hsr' : game === 'zenless' ? 'zzz' : game;
+  
+  if (gameApi === 'genshin') {
+    // 1. 适配 4.1 后的新 PFP 系统
+    const pfp = playerInfo.profilePicture || {};
+    const id = pfp.id || pfp.avatarId || playerInfo.avatarId;
+    
+    if (id) {
+      const idStr = id.toString();
+      
+      // 2. 尝试在 pfps.json (新头像系统) 中查找
+      if (pfpsData && pfpsData[idStr]) {
+        const iconPath = pfpsData[idStr].IconPath;
+        if (iconPath) {
+          // 移除开头的 /ui/ 前缀
+          const cleanPath = iconPath.replace(/^\/ui\//, '');
+          return `${BASE_URL}${cleanPath}`;
+        }
+      }
+      
+      // 3. 尝试在 characters.json (传统角色头像) 中查找
+      const char = charactersData[idStr];
+      if (char && char.SideIconName) {
+        // 去掉 _Side 后缀以获得正面图
+        const fileName = char.SideIconName.replace('_Side', '');
+        return `${BASE_URL}${fileName}.png`;
+      }
+      
+      // 4. 回退到使用 profilePicture.id 构造 PFP 头像 URL
+      if (pfp.id) {
+        return `${BASE_URL}UI_ProfilePictureIcon_${pfp.id}.png`;
+      }
+    }
+  }
+  
+  if (gameApi === 'hsr') {
+    // HSR 需使用 headIcon 字段，并拼接特定子路径
+    const iconId = playerInfo.headIcon;
+    if (iconId) {
+      return `${BASE_URL}AvatarRoundIcon/${iconId}.png`;
+    }
+  }
+  
+  if (gameApi === 'zzz') {
+    // ZZZ 需使用 IconAgent_ 前缀
+    const avatarId = playerInfo.avatarId;
+    if (avatarId) {
+      return `${BASE_URL}IconAgent_${avatarId}.png`;
+    }
+  }
+  
+  // 兜底：返回默认派蒙头像
+  return `${BASE_URL}UI_AvatarIcon_Paimon.png`;
+}
+
+/**
+ * 获取玩家名片头像 URL
+ * @param profilePictureId 玩家头像ID
+ * @returns 玩家名片头像 URL
+ */
+export function getPlayerProfilePictureUrl(profilePictureId?: number): string {
+  // 官方文档指定的玩家头像URL格式
+  if (profilePictureId) {
+    return `https://enka.network/ui/UI_ProfilePictureIcon_${profilePictureId}.png`;
+  }
+  // 兜底：返回默认未知头像
+  return `https://enka.network/ui/UI_AvatarIcon_Unknown.png`;
+}

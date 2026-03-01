@@ -1,0 +1,1202 @@
+{
+	"20000": {
+		"Rarity": 3,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 1315631816518421800
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20000.png"
+	},
+	"20001": {
+		"Rarity": 3,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 626150995471578100
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20001.png"
+	},
+	"20002": {
+		"Rarity": 3,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 131015357822286270
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20002.png"
+	},
+	"20003": {
+		"Rarity": 3,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 1980577345993249500
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20003.png"
+	},
+	"20004": {
+		"Rarity": 3,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 6342114722180503000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20004.png"
+	},
+	"20005": {
+		"Rarity": 3,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 15002084058293598000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20005.png"
+	},
+	"20006": {
+		"Rarity": 3,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 2920583894071632400
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20006.png"
+	},
+	"20007": {
+		"Rarity": 3,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 12734437266111259000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20007.png"
+	},
+	"20008": {
+		"Rarity": 3,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 10739058991811780000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20008.png"
+	},
+	"20009": {
+		"Rarity": 3,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 11402115896427764000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20009.png"
+	},
+	"20010": {
+		"Rarity": 3,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 13332347318490616000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20010.png"
+	},
+	"20011": {
+		"Rarity": 3,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 17785355910974163000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20011.png"
+	},
+	"20012": {
+		"Rarity": 3,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 12247399936092800000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20012.png"
+	},
+	"20013": {
+		"Rarity": 3,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 17410807256696398000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20013.png"
+	},
+	"20014": {
+		"Rarity": 3,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 2319508155290238500
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20014.png"
+	},
+	"20015": {
+		"Rarity": 3,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 13040055884517558000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20015.png"
+	},
+	"20016": {
+		"Rarity": 3,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 11103093482623621000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20016.png"
+	},
+	"20017": {
+		"Rarity": 3,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 13879749833137113000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20017.png"
+	},
+	"20018": {
+		"Rarity": 3,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 12247613731536880000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20018.png"
+	},
+	"20019": {
+		"Rarity": 3,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 15032070239134335000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20019.png"
+	},
+	"20020": {
+		"Rarity": 3,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 12568713156998545000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20020.png"
+	},
+	"20021": {
+		"Rarity": 3,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 8589021141704184000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20021.png"
+	},
+	"20022": {
+		"Rarity": 3,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 3133619668689285000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/20022.png"
+	},
+	"21000": {
+		"Rarity": 4,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 2167454448275708200
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21000.png"
+	},
+	"21001": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 7552929900027691000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21001.png"
+	},
+	"21002": {
+		"Rarity": 4,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 14499399798298366000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21002.png"
+	},
+	"21003": {
+		"Rarity": 4,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 12928749239135265000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21003.png"
+	},
+	"21004": {
+		"Rarity": 4,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 10427242296541626000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21004.png"
+	},
+	"21005": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 10839077926966288000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21005.png"
+	},
+	"21006": {
+		"Rarity": 4,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 14111965920986505000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21006.png"
+	},
+	"21007": {
+		"Rarity": 4,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 1689191955197149700
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21007.png"
+	},
+	"21008": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 7595585734525049000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21008.png"
+	},
+	"21009": {
+		"Rarity": 4,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 1697621481831882200
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21009.png"
+	},
+	"21010": {
+		"Rarity": 4,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 12749567746103982000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21010.png"
+	},
+	"21011": {
+		"Rarity": 4,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 13158293906785268000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21011.png"
+	},
+	"21012": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 7988605493025866000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21012.png"
+	},
+	"21013": {
+		"Rarity": 4,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 162961089588416000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21013.png"
+	},
+	"21014": {
+		"Rarity": 4,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 13174243432611030000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21014.png"
+	},
+	"21015": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 13745399009822153000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21015.png"
+	},
+	"21016": {
+		"Rarity": 4,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 1574056865504538400
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21016.png"
+	},
+	"21017": {
+		"Rarity": 4,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 16799517243763150000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21017.png"
+	},
+	"21018": {
+		"Rarity": 4,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 2617276305345466000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21018.png"
+	},
+	"21019": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 7087158918269789000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21019.png"
+	},
+	"21020": {
+		"Rarity": 4,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 3011459729684543500
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21020.png"
+	},
+	"21021": {
+		"Rarity": 4,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 5213115940555228000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21021.png"
+	},
+	"21022": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 11556837653135002000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21022.png"
+	},
+	"21023": {
+		"Rarity": 4,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 2437893704371924000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21023.png"
+	},
+	"21024": {
+		"Rarity": 4,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 7199060513447124000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21024.png"
+	},
+	"21025": {
+		"Rarity": 4,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 6669890141724855000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21025.png"
+	},
+	"21026": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 2865330475640667600
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21026.png"
+	},
+	"21027": {
+		"Rarity": 4,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 10425213309433676000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21027.png"
+	},
+	"21028": {
+		"Rarity": 4,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 9790535670345159000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21028.png"
+	},
+	"21029": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 16240711282141344000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21029.png"
+	},
+	"21030": {
+		"Rarity": 4,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 12664422904687735000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21030.png"
+	},
+	"21031": {
+		"Rarity": 4,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 9181486690944903000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21031.png"
+	},
+	"21032": {
+		"Rarity": 4,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 12162768609723683000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21032.png"
+	},
+	"21033": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 14096160680959455000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21033.png"
+	},
+	"21034": {
+		"Rarity": 4,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 4457157234821229000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21034.png"
+	},
+	"21035": {
+		"Rarity": 4,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 14618451847251882000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21035.png"
+	},
+	"21036": {
+		"Rarity": 4,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 7190155227974322000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21036.png"
+	},
+	"21037": {
+		"Rarity": 4,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 11986294710949840000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21037.png"
+	},
+	"21038": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 15061106384238445000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21038.png"
+	},
+	"21039": {
+		"Rarity": 4,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 17221523966150679000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21039.png"
+	},
+	"21040": {
+		"Rarity": 4,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 11787985211097823000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21040.png"
+	},
+	"21041": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 9917675222835188000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21041.png"
+	},
+	"21042": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 10092969236133298000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21042.png"
+	},
+	"21043": {
+		"Rarity": 4,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 14152526364798022000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21043.png"
+	},
+	"21044": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 10467065315466017000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21044.png"
+	},
+	"21045": {
+		"Rarity": 4,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 2017811926861740500
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21045.png"
+	},
+	"21046": {
+		"Rarity": 4,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 7852072680209604000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21046.png"
+	},
+	"21047": {
+		"Rarity": 4,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 5449558217329845000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21047.png"
+	},
+	"21048": {
+		"Rarity": 4,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 17607126303400989000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21048.png"
+	},
+	"21050": {
+		"Rarity": 4,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 3826288517981139500
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21050.png"
+	},
+	"21051": {
+		"Rarity": 4,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 6987783680196069000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21051.png"
+	},
+	"21052": {
+		"Rarity": 4,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 2812952012494006300
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21052.png"
+	},
+	"21053": {
+		"Rarity": 4,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 8374190943812153000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21053.png"
+	},
+	"21054": {
+		"Rarity": 4,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 925285841184946300
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21054.png"
+	},
+	"21055": {
+		"Rarity": 4,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 8234482625723589000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21055.png"
+	},
+	"21056": {
+		"Rarity": 4,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 13758363745381237000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21056.png"
+	},
+	"21057": {
+		"Rarity": 4,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 9049859548954827000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21057.png"
+	},
+	"21058": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 7494166407242076000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21058.png"
+	},
+	"21060": {
+		"Rarity": 4,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 2081896813700414500
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21060.png"
+	},
+	"21061": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 6535201401877377000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21061.png"
+	},
+	"21062": {
+		"Rarity": 4,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 5119764409776905000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/21062.png"
+	},
+	"22000": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 6499212577580680000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/22000.png"
+	},
+	"22001": {
+		"Rarity": 4,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 5044439088801607000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/22001.png"
+	},
+	"22002": {
+		"Rarity": 4,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 12477180630545967000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/22002.png"
+	},
+	"22003": {
+		"Rarity": 4,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 3181001684884320000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/22003.png"
+	},
+	"22004": {
+		"Rarity": 4,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 14528966166175873000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/22004.png"
+	},
+	"22005": {
+		"Rarity": 4,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 641298228203045500
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/22005.png"
+	},
+	"22006": {
+		"Rarity": 4,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 15207548416483398000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/22006.png"
+	},
+	"23000": {
+		"Rarity": 5,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 15382217452095502000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23000.png"
+	},
+	"23001": {
+		"Rarity": 5,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 8801957355485281000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23001.png"
+	},
+	"23002": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 12383480154175460000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23002.png"
+	},
+	"23003": {
+		"Rarity": 5,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 8522650187971319000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23003.png"
+	},
+	"23004": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 10183975544059560000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23004.png"
+	},
+	"23005": {
+		"Rarity": 5,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 7937757985821193000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23005.png"
+	},
+	"23006": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 17574691798561298000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23006.png"
+	},
+	"23007": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 12681543763079713000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23007.png"
+	},
+	"23008": {
+		"Rarity": 5,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 14622040109051770000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23008.png"
+	},
+	"23009": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 9878785544467345000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23009.png"
+	},
+	"23010": {
+		"Rarity": 5,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 5016139085509665000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23010.png"
+	},
+	"23011": {
+		"Rarity": 5,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 4097943518132692500
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23011.png"
+	},
+	"23012": {
+		"Rarity": 5,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 3988416931465964500
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23012.png"
+	},
+	"23013": {
+		"Rarity": 5,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 2939788966008364000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23013.png"
+	},
+	"23014": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 8896320544221495000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23014.png"
+	},
+	"23015": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 5882077875757512000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23015.png"
+	},
+	"23016": {
+		"Rarity": 5,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 6338477157066305000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23016.png"
+	},
+	"23017": {
+		"Rarity": 5,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 6652371494884618000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23017.png"
+	},
+	"23018": {
+		"Rarity": 5,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 7806293657413570000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23018.png"
+	},
+	"23019": {
+		"Rarity": 5,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 6511942529766526000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23019.png"
+	},
+	"23020": {
+		"Rarity": 5,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 13217917909606343000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23020.png"
+	},
+	"23021": {
+		"Rarity": 5,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 13392063733437188000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23021.png"
+	},
+	"23022": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 1760113629327884500
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23022.png"
+	},
+	"23023": {
+		"Rarity": 5,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 16572767459975565000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23023.png"
+	},
+	"23024": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 2304736168270674000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23024.png"
+	},
+	"23025": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 5533133162833624000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23025.png"
+	},
+	"23026": {
+		"Rarity": 5,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 7151795079392647000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23026.png"
+	},
+	"23027": {
+		"Rarity": 5,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 16562686593279533000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23027.png"
+	},
+	"23028": {
+		"Rarity": 5,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 8391488999247369000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23028.png"
+	},
+	"23029": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 458554896646617660
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23029.png"
+	},
+	"23030": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 9582006062334261000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23030.png"
+	},
+	"23031": {
+		"Rarity": 5,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 14143448995387386000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23031.png"
+	},
+	"23032": {
+		"Rarity": 5,
+		"AvatarBaseType": "Priest",
+		"EquipmentName": {
+			"Hash": 7711419540001837000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23032.png"
+	},
+	"23033": {
+		"Rarity": 5,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 166399991008704540
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23033.png"
+	},
+	"23034": {
+		"Rarity": 5,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 17036794612158181000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23034.png"
+	},
+	"23035": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 2365588922771792000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23035.png"
+	},
+	"23036": {
+		"Rarity": 5,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 12998084085250275000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23036.png"
+	},
+	"23037": {
+		"Rarity": 5,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 7647972073962525000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23037.png"
+	},
+	"23038": {
+		"Rarity": 5,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 5079774664946894000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23038.png"
+	},
+	"23039": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 10640455180150178000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23039.png"
+	},
+	"23040": {
+		"Rarity": 5,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 17921507779222204000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23040.png"
+	},
+	"23041": {
+		"Rarity": 5,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 12290078682480906000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23041.png"
+	},
+	"23042": {
+		"Rarity": 5,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 1992513852031797000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23042.png"
+	},
+	"23043": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 17437100551828056000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23043.png"
+	},
+	"23044": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 1669624186204340700
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23044.png"
+	},
+	"23045": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 2655752028575549000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23045.png"
+	},
+	"23046": {
+		"Rarity": 5,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 17063264696383382000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23046.png"
+	},
+	"23047": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 16402735087408937000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23047.png"
+	},
+	"23048": {
+		"Rarity": 5,
+		"AvatarBaseType": "Shaman",
+		"EquipmentName": {
+			"Hash": 6685295983161490000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23048.png"
+	},
+	"23049": {
+		"Rarity": 5,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 4836366408334834000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23049.png"
+	},
+	"23050": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 9307349825241856000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23050.png"
+	},
+	"23051": {
+		"Rarity": 5,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 12008774210001467000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23051.png"
+	},
+	"23052": {
+		"Rarity": 5,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 10407794298159210000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/23052.png"
+	},
+	"24000": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warrior",
+		"EquipmentName": {
+			"Hash": 4075116411984711000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/24000.png"
+	},
+	"24001": {
+		"Rarity": 5,
+		"AvatarBaseType": "Rogue",
+		"EquipmentName": {
+			"Hash": 6397781049354460000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/24001.png"
+	},
+	"24002": {
+		"Rarity": 5,
+		"AvatarBaseType": "Knight",
+		"EquipmentName": {
+			"Hash": 2383987427860701000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/24002.png"
+	},
+	"24003": {
+		"Rarity": 5,
+		"AvatarBaseType": "Warlock",
+		"EquipmentName": {
+			"Hash": 6603370301531956000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/24003.png"
+	},
+	"24004": {
+		"Rarity": 5,
+		"AvatarBaseType": "Mage",
+		"EquipmentName": {
+			"Hash": 15435895158678403000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/24004.png"
+	},
+	"24005": {
+		"Rarity": 5,
+		"AvatarBaseType": "Memory",
+		"EquipmentName": {
+			"Hash": 10592306546445443000
+		},
+		"ImagePath": "SpriteOutput/LightConeFigures/24005.png"
+	}
+}

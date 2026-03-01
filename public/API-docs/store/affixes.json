@@ -1,0 +1,852 @@
+{
+	"101021": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.7998661311914324,
+		"position": 1
+	},
+	"101022": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 1,
+		"position": 2
+	},
+	"101031": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.8013698630136986,
+		"position": 1
+	},
+	"101032": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 1,
+		"position": 2
+	},
+	"101051": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.8,
+		"position": 1
+	},
+	"101052": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 1,
+		"position": 2
+	},
+	"101061": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.8013698630136986,
+		"position": 1
+	},
+	"101062": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 1,
+		"position": 2
+	},
+	"101081": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.8008658008658008,
+		"position": 1
+	},
+	"101082": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 1,
+		"position": 2
+	},
+	"101091": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.8021978021978021,
+		"position": 1
+	},
+	"101092": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 1,
+		"position": 2
+	},
+	"101201": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.8041237113402061,
+		"position": 1
+	},
+	"101202": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 1,
+		"position": 2
+	},
+	"101221": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.7989690721649484,
+		"position": 1
+	},
+	"101222": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 1,
+		"position": 2
+	},
+	"101231": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.8024691358024691,
+		"position": 1
+	},
+	"101232": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 1,
+		"position": 2
+	},
+	"101241": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.7993138936535163,
+		"position": 1
+	},
+	"101242": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 1,
+		"position": 2
+	},
+	"201021": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.7,
+		"position": 1
+	},
+	"201022": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.8500697350069735,
+		"position": 2
+	},
+	"201023": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 1,
+		"position": 3
+	},
+	"201031": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.6995708154506437,
+		"position": 1
+	},
+	"201032": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.849785407725322,
+		"position": 2
+	},
+	"201033": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 1,
+		"position": 3
+	},
+	"201051": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.7002141327623127,
+		"position": 1
+	},
+	"201052": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.8501070663811564,
+		"position": 2
+	},
+	"201053": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 1,
+		"position": 3
+	},
+	"201061": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.6995708154506437,
+		"position": 1
+	},
+	"201062": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.849785407725322,
+		"position": 2
+	},
+	"201063": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 1,
+		"position": 3
+	},
+	"201081": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.6996402877697843,
+		"position": 1
+	},
+	"201082": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.8489208633093526,
+		"position": 2
+	},
+	"201083": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 1,
+		"position": 3
+	},
+	"201091": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.7010309278350516,
+		"position": 1
+	},
+	"201092": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.852233676975945,
+		"position": 2
+	},
+	"201093": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 1,
+		"position": 3
+	},
+	"201201": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.7032258064516129,
+		"position": 1
+	},
+	"201202": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.8516129032258064,
+		"position": 2
+	},
+	"201203": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 1,
+		"position": 3
+	},
+	"201221": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.7009646302250804,
+		"position": 1
+	},
+	"201222": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.8488745980707396,
+		"position": 2
+	},
+	"201223": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 1,
+		"position": 3
+	},
+	"201231": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.6988416988416989,
+		"position": 1
+	},
+	"201232": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.8494208494208494,
+		"position": 2
+	},
+	"201233": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 1,
+		"position": 3
+	},
+	"201241": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.69989281886388,
+		"position": 1
+	},
+	"201242": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.8499464094319399,
+		"position": 2
+	},
+	"201243": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 1,
+		"position": 3
+	},
+	"301021": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.7,
+		"position": 1
+	},
+	"301022": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.7999999999999999,
+		"position": 2
+	},
+	"301023": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.9,
+		"position": 3
+	},
+	"301024": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 1,
+		"position": 4
+	},
+	"301031": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.7,
+		"position": 1
+	},
+	"301032": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.7999999999999999,
+		"position": 2
+	},
+	"301033": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.8999999999999999,
+		"position": 3
+	},
+	"301034": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"301051": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.7002141327623127,
+		"position": 1
+	},
+	"301052": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.7997858672376873,
+		"position": 2
+	},
+	"301053": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.8993576017130621,
+		"position": 3
+	},
+	"301054": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 1,
+		"position": 4
+	},
+	"301061": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.7,
+		"position": 1
+	},
+	"301062": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.7999999999999999,
+		"position": 2
+	},
+	"301063": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.8999999999999999,
+		"position": 3
+	},
+	"301064": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"301081": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.7002700270027004,
+		"position": 1
+	},
+	"301082": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.8001800180018003,
+		"position": 2
+	},
+	"301083": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.9000900090009001,
+		"position": 3
+	},
+	"301084": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 1,
+		"position": 4
+	},
+	"301091": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.700228832951945,
+		"position": 1
+	},
+	"301092": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.8009153318077803,
+		"position": 2
+	},
+	"301093": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.8993135011441648,
+		"position": 3
+	},
+	"301094": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"301201": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.6995708154506437,
+		"position": 1
+	},
+	"301202": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.798283261802575,
+		"position": 2
+	},
+	"301203": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.9012875536480687,
+		"position": 3
+	},
+	"301204": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 1,
+		"position": 4
+	},
+	"301221": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.6995708154506437,
+		"position": 1
+	},
+	"301222": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.8004291845493562,
+		"position": 2
+	},
+	"301223": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.9012875536480687,
+		"position": 3
+	},
+	"301224": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"301231": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.699228791773779,
+		"position": 1
+	},
+	"301232": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.7994858611825193,
+		"position": 2
+	},
+	"301233": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.8997429305912598,
+		"position": 3
+	},
+	"301234": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 1,
+		"position": 4
+	},
+	"301241": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.6997855611150822,
+		"position": 1
+	},
+	"301242": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.799857040743388,
+		"position": 2
+	},
+	"301243": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.899928520371694,
+		"position": 3
+	},
+	"301244": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 1,
+		"position": 4
+	},
+	"401021": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.7000000000000001,
+		"position": 1
+	},
+	"401022": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.7999999999999999,
+		"position": 2
+	},
+	"401023": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.9,
+		"position": 3
+	},
+	"401024": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 1,
+		"position": 4
+	},
+	"401031": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.6995708154506437,
+		"position": 1
+	},
+	"401032": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.8004291845493562,
+		"position": 2
+	},
+	"401033": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.9012875536480687,
+		"position": 3
+	},
+	"401034": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"401051": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.6998714652956298,
+		"position": 1
+	},
+	"401052": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.8001285347043701,
+		"position": 2
+	},
+	"401053": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.8997429305912596,
+		"position": 3
+	},
+	"401054": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 1,
+		"position": 4
+	},
+	"401061": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.6995708154506437,
+		"position": 1
+	},
+	"401062": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.8004291845493562,
+		"position": 2
+	},
+	"401063": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.9012875536480687,
+		"position": 3
+	},
+	"401064": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"401081": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.6997840172786177,
+		"position": 1
+	},
+	"401082": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.8002159827213823,
+		"position": 2
+	},
+	"401083": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.9001079913606913,
+		"position": 3
+	},
+	"401084": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 1,
+		"position": 4
+	},
+	"401091": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.6998284734133792,
+		"position": 1
+	},
+	"401092": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.7993138936535163,
+		"position": 2
+	},
+	"401093": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.9005145797598628,
+		"position": 3
+	},
+	"401094": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"401201": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.7009646302250804,
+		"position": 1
+	},
+	"401202": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.8006430868167203,
+		"position": 2
+	},
+	"401203": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.9003215434083601,
+		"position": 3
+	},
+	"401204": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 1,
+		"position": 4
+	},
+	"401221": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.6993569131832797,
+		"position": 1
+	},
+	"401222": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.7990353697749196,
+		"position": 2
+	},
+	"401223": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.9003215434083601,
+		"position": 3
+	},
+	"401224": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"401231": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.7007722007722008,
+		"position": 1
+	},
+	"401232": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.7992277992277992,
+		"position": 2
+	},
+	"401233": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.8996138996138997,
+		"position": 3
+	},
+	"401234": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 1,
+		"position": 4
+	},
+	"401241": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.7002680965147454,
+		"position": 1
+	},
+	"401242": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.8,
+		"position": 2
+	},
+	"401243": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.9002680965147454,
+		"position": 3
+	},
+	"401244": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 1,
+		"position": 4
+	},
+	"501021": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.7000167364016736,
+		"position": 1
+	},
+	"501022": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.8,
+		"position": 2
+	},
+	"501023": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 0.9000167364016737,
+		"position": 3
+	},
+	"501024": {
+		"propType": "FIGHT_PROP_HP",
+		"efficiency": 1,
+		"position": 4
+	},
+	"501031": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.6998284734133792,
+		"position": 1
+	},
+	"501032": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.7993138936535163,
+		"position": 2
+	},
+	"501033": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 0.9005145797598628,
+		"position": 3
+	},
+	"501034": {
+		"propType": "FIGHT_PROP_HP_PERCENT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"501051": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.7002570694087403,
+		"position": 1
+	},
+	"501052": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.8,
+		"position": 2
+	},
+	"501053": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 0.9002570694087405,
+		"position": 3
+	},
+	"501054": {
+		"propType": "FIGHT_PROP_ATTACK",
+		"efficiency": 1,
+		"position": 4
+	},
+	"501061": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.6998284734133792,
+		"position": 1
+	},
+	"501062": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.7993138936535163,
+		"position": 2
+	},
+	"501063": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 0.9005145797598628,
+		"position": 3
+	},
+	"501064": {
+		"propType": "FIGHT_PROP_ATTACK_PERCENT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"501081": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.6997840172786177,
+		"position": 1
+	},
+	"501082": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.8,
+		"position": 2
+	},
+	"501083": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 0.8997840172786177,
+		"position": 3
+	},
+	"501084": {
+		"propType": "FIGHT_PROP_DEFENSE",
+		"efficiency": 1,
+		"position": 4
+	},
+	"501091": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.6995884773662551,
+		"position": 1
+	},
+	"501092": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.7997256515775033,
+		"position": 2
+	},
+	"501093": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 0.8998628257887518,
+		"position": 3
+	},
+	"501094": {
+		"propType": "FIGHT_PROP_DEFENSE_PERCENT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"501201": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.699228791773779,
+		"position": 1
+	},
+	"501202": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.7994858611825193,
+		"position": 2
+	},
+	"501203": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 0.8997429305912598,
+		"position": 3
+	},
+	"501204": {
+		"propType": "FIGHT_PROP_CRITICAL",
+		"efficiency": 1,
+		"position": 4
+	},
+	"501221": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.7001287001287,
+		"position": 1
+	},
+	"501222": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.8005148005148004,
+		"position": 2
+	},
+	"501223": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 0.8996138996138996,
+		"position": 3
+	},
+	"501224": {
+		"propType": "FIGHT_PROP_CRITICAL_HURT",
+		"efficiency": 1,
+		"position": 4
+	},
+	"501231": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.6990740740740741,
+		"position": 1
+	},
+	"501232": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.7993827160493827,
+		"position": 2
+	},
+	"501233": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 0.8996913580246914,
+		"position": 3
+	},
+	"501234": {
+		"propType": "FIGHT_PROP_CHARGE_EFFICIENCY",
+		"efficiency": 1,
+		"position": 4
+	},
+	"501241": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.7001287001287002,
+		"position": 1
+	},
+	"501242": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.8000858000858001,
+		"position": 2
+	},
+	"501243": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 0.9000429000429001,
+		"position": 3
+	},
+	"501244": {
+		"propType": "FIGHT_PROP_ELEMENT_MASTERY",
+		"efficiency": 1,
+		"position": 4
+	}
+}

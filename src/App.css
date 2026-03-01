@@ -1,0 +1,1683 @@
+/* 全局样式 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  /* 禁止用户选择界面元素 */
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  color: #fff;
+  min-height: 100vh;
+}
+/* 应用容器 */
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+/* 头部 */
+.header {
+  background: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
+  color: #fff;
+  padding: 1.5rem;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  border-bottom: 2px solid #ffd700;
+  position: relative;
+  overflow: hidden;
+}
+.header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="1" fill="rgba(255,255,255,0.1)"/></svg>');
+  opacity: 0.3;
+  z-index: 0;
+}
+.header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  letter-spacing: 1px;
+}
+/* 主内容 */
+.main {
+  flex: 1;
+  padding: 2rem;
+  max-width: 100%;
+  margin: 0 auto;
+  width: 100%;
+}
+/* 内容容器 */
+.content-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+/* 游戏选择器 */
+.game-selector {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.game-selector label {
+  font-weight: 600;
+  min-width: 100px;
+  color: #ffd700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.game-selector select {
+  padding: 0.75rem 1rem;
+  border: 2px solid rgba(255, 215, 0, 0.3);
+  border-radius: 8px;
+  font-size: 1rem;
+  flex: 1;
+  min-width: 200px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  transition: all 0.3s ease;
+}
+.game-selector select:hover {
+  border-color: #ffd700;
+  box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+}
+.game-selector select option {
+  background: #1a1a2e;
+  color: #fff;
+}
+/* 输入区域 */
+.player-input, .gacha-input {
+  margin-bottom: 2rem;
+  padding: 2rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* 抽卡查询模式切换 */
+.gacha-query-mode {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mode-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mode-option:hover {
+  background: rgba(0, 0, 0, 0.3);
+  border-color: rgba(255, 215, 0, 0.3);
+}
+
+.mode-option.active {
+  background: rgba(255, 215, 0, 0.2);
+  border-color: #ffd700;
+  box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+}
+
+.mode-option input[type="radio"] {
+  cursor: pointer;
+  accent-color: #ffd700;
+}
+
+.mode-option span {
+  color: #fff;
+  font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.player-input h2,
+.gacha-input h2 {
+  margin-bottom: 1.5rem;
+  color: #ffd700;
+  font-size: 1.5rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  position: relative;
+  padding-bottom: 0.5rem;
+}
+.player-input h2::after,
+.gacha-input h2::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 80px;
+  height: 3px;
+  background: linear-gradient(90deg, #ffd700, transparent);
+  border-radius: 2px;
+}
+.input-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.input-group label {
+  font-weight: 600;
+  min-width: 120px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.input-group input {
+  flex: 1;
+  min-width: 250px;
+  padding: 0.75rem 1rem;
+  border: 2px solid rgba(255, 215, 0, 0.3);
+  border-radius: 8px;
+  font-size: 1rem;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  transition: all 0.3s ease;
+}
+.input-group input:focus {
+  outline: none;
+  border-color: #ffd700;
+  box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+}
+.input-group button {
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #ffd700, #ffed4e);
+  color: #1a1a2e;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+}
+.input-group button:hover {
+  background: linear-gradient(135deg, #ffed4e, #ffd700);
+  box-shadow: 0 6px 20px rgba(255, 215, 0, 0.4);
+  transform: translateY(-2px);
+}
+.input-group button:disabled {
+  background: rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.6);
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+/* 复选框组 */
+.checkbox-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.checkbox-group input[type="checkbox"] {
+  margin: 0;
+}
+/* 缓存状态 */
+.cache-status {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+.cache-status h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+  color: #34495e;
+}
+.cache-entries {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.cache-entry {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem;
+  background-color: white;
+  border-radius: 4px;
+  border: 1px solid #dee2e6;
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.cache-entry span:first-child {
+  font-weight: 500;
+  color: #495057;
+  flex: 1;
+}
+.cache-entry span:last-child {
+  color: #6c757d;
+  white-space: nowrap;
+}
+/* 错误提示 */
+.error {
+  margin-bottom: 2rem;
+  padding: 1.25rem;
+  background: rgba(255, 0, 0, 0.2);
+  border: 2px solid rgba(255, 0, 0, 0.4);
+  border-radius: 8px;
+  color: #ff6b6b;
+  font-weight: 600;
+  word-wrap: break-word;
+  box-shadow: 0 4px 15px rgba(255, 0, 0, 0.2);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+/* 玩家数据展示 */
+.player-data {
+  margin-bottom: 2rem;
+  padding: 2rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.player-data h2 {
+  margin-bottom: 1.5rem;
+  color: #ffd700;
+  font-size: 1.5rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  position: relative;
+  padding-bottom: 0.5rem;
+}
+.player-data h2::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 80px;
+  height: 3px;
+  background: linear-gradient(90deg, #ffd700, transparent);
+  border-radius: 2px;
+}
+.player-data h3 {
+  margin: 1.5rem 0 1rem;
+  color: #fff;
+  font-size: 1.2rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  position: relative;
+  padding-left: 1rem;
+}
+.player-data h3::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 16px;
+  background: #ffd700;
+  border-radius: 2px;
+}
+.player-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.player-info p {
+  padding: 0.75rem 1rem;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+.player-info p:hover {
+  border-color: #ffd700;
+  box-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
+}
+
+/* ==================== 新增：玩家信息卡片 ==================== */
+.player-info-card {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, rgba(64, 64, 128, 0.8), rgba(48, 48, 96, 0.9));
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin: 1rem 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 215, 0, 0.2);
+  position: relative;
+  overflow: hidden;
+}
+
+.player-info-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="1" fill="rgba(255,255,255,0.05)"/></svg>');
+  opacity: 0.3;
+  z-index: 0;
+}
+
+.player-avatar-container {
+  margin-right: 1.5rem;
+  width: 108px;
+  height: 108px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.player-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid #ffd700;
+  object-fit: cover;
+  /* 避免加载失败时变形 */
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+}
+
+.avatar-placeholder {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff6b6b, #4ecdc4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: bold;
+  color: white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.avatar-container {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.player-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.player-info-content {
+  flex: 1;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 108px;
+  transform: translateY(-16px);
+}
+
+.player-nickname {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.player-levels {
+  display: flex;
+  align-items: center;
+  margin: 0 0 0.5rem 0;
+  color: #ffd700;
+  font-size: 0.9rem;
+}
+
+.separator {
+  margin: 0 0.5rem;
+  opacity: 0.7;
+}
+
+.player-signature {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-style: italic;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.player-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.player-stats .stat-item {
+  background: rgba(0, 0, 0, 0.2);
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 215, 0, 0.1);
+  text-align: left;
+}
+
+.player-stats .stat-item::before {
+  display: none;
+}
+
+.player-stats .stat-label {
+  display: block;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+  text-shadow: none;
+}
+
+.player-stats .stat-value {
+  display: block;
+  color: #ffd700;
+  font-weight: bold;
+  font-size: 1.1rem;
+  text-shadow: none;
+}
+
+/* ==================== 新增：角色头像栏（支持换行） ==================== */
+.avatar-scroll-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem 0.5rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+/* 头像按钮 */
+.avatar-scroll-btn {
+  position: relative;
+  flex-shrink: 0;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 0;
+}
+.avatar-scroll-btn:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 215, 0, 0.6);
+  box-shadow: 0 6px 15px rgba(255, 215, 0, 0.3);
+}
+/* 选中态 */
+.avatar-scroll-btn.active {
+  border-color: #ffd700;
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+}
+.avatar-scroll-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80%;
+  height: 3px;
+  background: #ffd700;
+  border-radius: 2px;
+}
+
+/* 头像图片容器 */
+.avatar-scroll-img-wrapper {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.avatar-scroll-img-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 右下角等级标签 */
+.avatar-level-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid rgba(255, 215, 0, 0.6);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* ==================== 角色详情主题系统 ==================== */
+.avatar-detail-card {
+  position: relative;
+  margin-top: 1rem;
+  padding: 0;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 10px 60px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  overflow: hidden;
+  min-height: 700px;
+}
+
+/* 主题背景层 */
+.avatar-detail-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.95;
+  transition: background 0.5s ease;
+}
+
+/* 粒子纹理叠加 */
+.avatar-detail-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="0.5" fill="rgba(255,255,255,0.08)"/></svg>');
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* 各元素主题背景（严格按需求配色） */
+.theme-electro::before {
+  background: linear-gradient(135deg, #2d0b52 0%, #4a148c 40%, #7b1fa2 100%);
+}
+.theme-pyro::before {
+  background: linear-gradient(135deg, #420a00 0%, #bf360c 40%, #e64a19 100%);
+}
+.theme-geo::before {
+  background: linear-gradient(135deg, #3d1800 0%, #e65100 40%, #f57f17 100%);
+}
+.theme-dendro::before {
+  background: linear-gradient(135deg, #0a2e0c 0%, #1b5e20 40%, #2e7d32 100%);
+}
+.theme-cryo::before {
+  background: linear-gradient(135deg, #002a3a 0%, #1D7592 40%, #4ECDC4 100%);
+}
+.theme-hydro::before {
+  background: linear-gradient(135deg, #002642 0%, #004c8c 40%, #0277bd 100%);
+}
+.theme-anemo::before {
+  background: linear-gradient(135deg, #00241f 0%, #004d40 40%, #00897b 100%);
+}
+
+/* 内容容器，覆盖在背景之上 */
+.avatar-detail-content-wrapper {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 380px 1fr 420px;
+  gap: 0;
+  height: 100%;
+  min-height: 700px;
+}
+
+/* ==================== 左栏：角色立绘与基础信息 ==================== */
+.character-splash-section {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 2rem 1.5rem;
+}
+
+/* 立绘图片，全屏覆盖左栏 */
+.character-main-splash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 150%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  z-index: -1;
+  transition: opacity 0.4s ease-in-out;
+  /* 添加右侧平滑渐变消失效果 */
+  -webkit-mask-image: linear-gradient(to right, black 70%, transparent 100%);
+  mask-image: linear-gradient(to right, black 70%, transparent 100%);
+}
+
+/* 允许立绘区域超出容器 */
+.character-splash-section {
+  overflow: visible;
+}
+
+/* 加载中占位 */
+.splash-loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  background: rgba(0,0,0,0.4);
+}
+
+.splash-loading-overlay.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 角色基础信息，叠加在立绘上 */
+.character-base-info {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+.character-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.character-name {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 4px 12px rgba(0,0,0,0.8);
+  margin: 0;
+  letter-spacing: 1px;
+}
+
+.character-level {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.9);
+  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+}
+
+.character-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  font-size: 1rem;
+  color: rgba(255,255,255,0.85);
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+}
+
+/* 天赋等级列表 */
+.character-talents {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 220px;
+}
+
+.talent-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.talent-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  backdrop-filter: blur(10px);
+}
+
+.talent-level {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  min-width: 30px;
+}
+
+.talent-lock {
+  opacity: 0.5;
+}
+
+/* 命座和技能容器 */
+.character-talents-container {
+  display: flex;
+  gap: 2rem;
+  width: 100%;
+  margin-top: 1.5rem;
+}
+
+/* 左侧命座 */
+.constellations-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 60px;
+}
+
+.constellation-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.constellation-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.constellation-icon img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.constellation-item:hover .constellation-icon {
+  transform: scale(1.1);
+  border-color: rgba(255,215,0,0.6);
+  box-shadow: 0 4px 12px rgba(255,215,0,0.3);
+}
+
+.constellation-lock .constellation-icon {
+  opacity: 0.5;
+}
+
+.constellation-lock-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  color: rgba(255,255,255,0.7);
+  z-index: 2;
+}
+
+/* 右侧技能 */
+.skills-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  flex: 1;
+  align-items: flex-end;
+}
+
+.skill-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  justify-content: flex-end;
+  align-items: flex-end;
+}
+
+.skill-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.skill-icon img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.skill-item:hover .skill-icon {
+  transform: scale(1.05);
+  border-color: rgba(255,215,0,0.6);
+  box-shadow: 0 4px 12px rgba(255,215,0,0.3);
+}
+
+.skill-level {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  min-width: 22px;
+  position: absolute;
+  bottom: -12px;
+  right: 15px;
+  transform: translateX(50%);
+  z-index: 2;
+  padding: 2px 4px;
+  text-align: center;
+}
+
+/* ==================== 中栏：武器与属性 ==================== */
+.character-stats-section {
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  height: 100%;
+}
+
+/* 武器卡片 */
+.weapon-card-new {
+  padding: 1.5rem;
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+
+
+.weapon-header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+.weapon-icon-new {
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+
+.weapon-icon-new img {
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+}
+
+.weapon-name-info {
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.weapon-name {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 0.5rem;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+}
+
+
+
+.weapon-star-rank {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+.star-icon {
+  color: #ffd700;
+  font-size: 1.1rem;
+  text-shadow: 0 1px 2px rgba(255,215,0,0.5);
+}
+
+
+
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.2);
+  }
+}
+
+.weapon-level-refine {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.95rem;
+  color: rgba(255,255,255,0.8);
+  position: relative;
+  z-index: 1;
+  transition: all 0.3s ease;
+}
+
+
+
+/* 武器属性美化 */
+.weapon-stats {
+  display: flex;
+  gap: 1.5rem;
+  position: relative;
+  z-index: 1;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+.weapon-stat-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.weapon-stat-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+
+/* 属性面板 */
+.stats-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.stats-panel-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stat-row-new {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  margin-bottom: 0.25rem;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.stat-row-new:hover,
+.stat-row-new.hovered {
+  background: rgba(0,0,0,0.45);
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.weapon-stat-item:hover,
+.weapon-stat-item.hovered {
+  background: rgba(0,0,0,0.45);
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.sub-stat-item:hover,
+.sub-stat-item.hovered {
+  background: rgba(0,0,0,0.45);
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.stat-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1em;
+  color: rgba(255,255,255,0.8);
+  min-width: 20px;
+  margin-right: 4px;
+}
+
+/* 针对原有的降级处理（当找不到映射时的备用显示） */
+.stat-icon svg {
+  display: block;
+}
+
+.stat-name-new {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: rgba(255,255,255,0.9);
+}
+
+.stat-value-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.stat-total-new {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.stat-base-add-new {
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.6);
+}
+
+.stat-add-new {
+  color: #4ade80;
+  margin-left: 0.25rem;
+}
+
+/* 圣遗物套装信息 */
+.artifact-set-info {
+  padding: 1rem;
+  background: rgba(0,0,0,0.3);
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.set-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #86efac;
+}
+
+.set-count {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+/* ==================== 右栏：圣遗物列表 ==================== */
+.artifact-section {
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.artifact-card-new {
+  padding: 0.75rem;
+  background: rgba(0,0,0,0.35);
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(15px);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.artifact-card-new::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  transition: left 0.6s ease;
+  z-index: 0;
+}
+
+.artifact-card-new:hover::before {
+  left: 100%;
+}
+
+.artifact-card-new:hover {
+  background: rgba(0,0,0,0.45);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  border-color: rgba(255,215,0,0.3);
+}
+
+.artifact-header-new {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  position: relative;
+  z-index: 1;
+}
+
+.artifact-icon-new {
+  width: 50px;
+  height: 50px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+  border: 1px solid rgba(255,255,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.artifact-icon-new:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 15px rgba(255,215,0,0.4);
+  border-color: rgba(255,215,0,0.5);
+}
+
+.artifact-icon-new img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  transition: all 0.3s ease;
+}
+
+.artifact-icon-new:hover img {
+  transform: scale(1.1);
+  filter: brightness(1.2);
+}
+
+.artifact-main-stat {
+  flex: 1;
+  position: relative;
+  z-index: 1;
+  transition: all 0.3s ease;
+}
+
+.artifact-main-stat:hover,
+.artifact-main-stat.hovered {
+  background: rgba(0,0,0,0.45);
+  border-radius: 8px;
+  padding: 0.5rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.artifact-main-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 0.25rem;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+  transition: all 0.3s ease;
+}
+
+.artifact-card-new:hover .artifact-main-value {
+  color: #ffd700;
+  text-shadow: 0 2px 8px rgba(255,215,0,0.5);
+}
+
+.artifact-main-name {
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.7);
+  transition: all 0.3s ease;
+}
+
+.artifact-card-new:hover .artifact-main-name {
+  color: rgba(255,255,255,0.9);
+}
+
+.artifact-level-star {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  position: relative;
+  z-index: 1;
+}
+
+.artifact-level-new {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #ffd700;
+  text-shadow: 0 1px 2px rgba(255,215,0,0.5);
+  transition: all 0.3s ease;
+}
+
+.artifact-card-new:hover .artifact-level-new {
+  transform: scale(1.1);
+  text-shadow: 0 2px 4px rgba(255,215,0,0.8);
+}
+
+.artifact-star-new {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.artifact-star-new .star-icon {
+  color: #ffd700;
+  font-size: 0.85rem;
+  text-shadow: 0 1px 2px rgba(255,215,0,0.5);
+  transition: all 0.3s ease;
+  animation: twinkle 2s infinite alternate;
+}
+
+.artifact-card-new:hover .artifact-star-new .star-icon {
+  animation: pulse 1s infinite alternate;
+}
+
+.artifact-sub-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+.sub-stat-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.artifact-card-new:hover .sub-stat-item {
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.sub-stat-icon {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.7);
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+}
+
+.artifact-card-new:hover .sub-stat-icon {
+  color: rgba(255,215,0,0.8);
+  transform: scale(1.1);
+}
+
+.sub-stat-name {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.8);
+  flex: 1;
+  transition: all 0.3s ease;
+}
+
+.artifact-card-new:hover .sub-stat-name {
+  color: rgba(255,255,255,0.95);
+}
+
+.sub-stat-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #fff;
+  flex-shrink: 0;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  transition: all 0.3s ease;
+}
+
+.artifact-card-new:hover .sub-stat-value {
+  color: #ffd700;
+  text-shadow: 0 2px 4px rgba(255,215,0,0.5);
+  transform: scale(1.05);
+}
+
+.sub-stat-value {
+  text-align: right;
+}
+
+/* 抽卡分析 */
+.gacha-analysis {
+  margin-bottom: 2rem;
+  padding: 2rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.gacha-analysis h2 {
+  margin-bottom: 1.5rem;
+  color: #ffd700;
+  font-size: 1.5rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  position: relative;
+  padding-bottom: 0.5rem;
+}
+.gacha-analysis h2::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 80px;
+  height: 3px;
+  background: linear-gradient(90deg, #ffd700, transparent);
+  border-radius: 2px;
+}
+.gacha-analysis h3 {
+  margin: 1.5rem 0 1rem;
+  color: #fff;
+  font-size: 1.2rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  position: relative;
+  padding-left: 1rem;
+}
+.gacha-analysis h3::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 16px;
+  background: #ffd700;
+  border-radius: 2px;
+}
+.gacha-stats {
+  margin-bottom: 2rem;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1.5rem;
+}
+.stat-item {
+  padding: 1.5rem;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 12px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+.stat-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #ffd700, transparent);
+}
+.stat-item:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(255, 215, 0, 0.2);
+  border-color: #ffd700;
+}
+.stat-label {
+  display: block;
+  font-size: 0.9rem;
+  color: #aaa;
+  margin-bottom: 0.5rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.stat-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #ffd700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.probability-curve {
+  padding: 2rem;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.probability-curve::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #ffd700, transparent);
+}
+.probability-curve p {
+  margin-bottom: 1.5rem;
+  color: #e0e0e0;
+  word-wrap: break-word;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.probability-curve button {
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #27ae60, #229954);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+  box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+}
+.probability-curve button:hover {
+  background: linear-gradient(135deg, #229954, #27ae60);
+  box-shadow: 0 6px 20px rgba(39, 174, 96, 0.4);
+  transform: translateY(-2px);
+}
+/* 底部 */
+.footer {
+  background: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
+  color: #fff;
+  padding: 1.5rem;
+  text-align: center;
+  margin-top: auto;
+  font-size: 0.9rem;
+  border-top: 2px solid #ffd700;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+}
+.footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="1" fill="rgba(255,255,255,0.1)"/></svg>');
+  opacity: 0.3;
+  z-index: 0;
+}
+.footer p {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  margin: 0;
+}
+
+/* 响应式适配 */
+@media (max-width: 768px) {
+  .avatar-detail-splash {
+    max-height: 350px;
+    aspect-ratio: 3 / 4;
+  }
+  .placeholder-img {
+    width: 80px;
+    height: 80px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .avatar-detail-splash {
+    max-height: 400px;
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* 小屏幕设备 */
+@media (max-width: 768px) {  .main {
+    padding: 0.75rem;
+  }
+  .header h1 {
+    font-size: 1.25rem;
+  }
+  .player-input, .gacha-input, .player-data, .gacha-analysis {
+    padding: 1rem;
+  }
+  .input-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .input-group label {
+    min-width: auto;
+    margin-bottom: 0.5rem;
+  }
+  .input-group input {
+    min-width: auto;
+  }
+  .player-info {
+    grid-template-columns: 1fr;
+  }
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  /* 移动端详情布局 */
+  .avatar-detail-content {
+    grid-template-columns: 1fr;
+  }
+  .avatar-detail-splash {
+    height: 300px;
+  }
+  .artifacts-grid {
+    grid-template-columns: 1fr;
+  }
+  .avatar-scroll-btn {
+    width: 60px;
+    height: 60px;
+  }
+  .avatar-level-badge {
+    font-size: 0.6rem;
+    padding: 1px 4px;
+  }
+}
+/* 中等屏幕设备 */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .main {
+    padding: 1.5rem;
+  }
+  .player-info {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .avatar-detail-content {
+    grid-template-columns: 1fr 1fr;
+  }
+  .avatar-detail-splash {
+    grid-column: 1 / -1;
+    height: 400px;
+  }
+  .artifacts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* 大屏幕设备 */
+@media (min-width: 1025px) and (max-width: 1200px) {
+  .main {
+    padding: 2rem;
+  }
+  .player-info {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .stats-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .avatar-detail-content {
+    grid-template-columns: 220px 1fr 1fr;
+  }
+}
