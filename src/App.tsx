@@ -3,9 +3,9 @@ import { GameType } from './types';
 import { getPlayerData as fetchPlayerData, parseGachaUrl, getGachaRecords as fetchGachaRecords, clearExpiredCache, getPlayerAvatarUrl, getArtifactPropName, getArtifactPropType } from './api/enkaApi';
 import GenshinCard from './components/GenshinCard';
 import HsrCard from './components/HsrCard';
-import { gachaService } from './api/gachaService';
+import { GachaStatsChart } from './components/GachaStatsChart';
 import { savePlayerData, getPlayerData as getStoredPlayerData, saveGachaRecords, getGachaRecords as getStoredGachaRecords } from './utils/storage';
-import { getGachaConfig, calculateGachaStats, generateProbabilityCurve } from './utils/gachaProbability';
+import { getGachaConfig, generateProbabilityCurve } from './utils/gachaProbability';
 import { getCharacterName, getCharacterEnglishName, getArtifactName, getCharacterElement, getSkillIconUrls, getConstellationIconUrls } from './utils/localization';
 import './App.css';
 
@@ -20,8 +20,13 @@ const IMAGE_CDN = {
   }
 };
 
-// 工具函数：生成头像URL（复用原代码逻辑，稳定）
-const getAvatarUrl = (englishName: string) => `${IMAGE_CDN.avatar}/UI_AvatarIcon_${englishName}.png`;
+// 工具函数：生成头像URL（根据游戏类型生成不同格式）
+const getAvatarUrl = (englishName: string, game: string = 'genshin') => {
+  if (game === 'starrail') {
+    return `${IMAGE_CDN.avatar}/AvatarRoundIcon/${englishName}.png`;
+  }
+  return `${IMAGE_CDN.avatar}/UI_AvatarIcon_${englishName}.png`;
+};
 // 工具函数：生成立绘URL（国内镜像优先，海外兜底）
 const getSplashUrl = (englishName: string) => `${IMAGE_CDN.splash.primary}/UI_Gacha_AvatarImg_${englishName}.png`;
 const getSplashFallbackUrl = (englishName: string) => `${IMAGE_CDN.splash.fallback}/UI_Gacha_AvatarImg_${englishName}.png`;
@@ -36,7 +41,6 @@ function App() {
   const [gachaRecords, setGachaRecords] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [gachaStats, setGachaStats] = useState<any>(null);
   const [gachaQueryMode, setGachaQueryMode] = useState<'uid' | 'url'>('url');
 
   const [selectedAvatarId, setSelectedAvatarId] = useState<number | null>(null);
@@ -76,7 +80,6 @@ function App() {
         const storedGachaRecords = await getStoredGachaRecords(uid, currentGame);
         if (storedGachaRecords.length > 0) {
           setGachaRecords(storedGachaRecords);
-          setGachaStats(calculateGachaStats(storedGachaRecords));
         }
       }
     };
@@ -161,38 +164,23 @@ function App() {
     setError(null);
     
     try {
-      // 同时发起两个请求：一个获取完整数据，一个只获取玩家信息
-      const [fullDataPromise, infoDataPromise] = [
-        fetchPlayerData(uid, currentGame, false),
-        fetchPlayerData(uid, currentGame, true)
-      ];
+      // 同时发起两个请求：简易数据和完整数据
+      const infoDataPromise = fetchPlayerData(uid, currentGame, true);
+      const fullDataPromise = fetchPlayerData(uid, currentGame, false);
       
-      // 用于存储最终数据
-      let finalData: any = null;
+      // 处理简易数据
+      infoDataPromise.then(infoData => {
+        // 简易数据获取成功后立即渲染
+        setPlayerData(infoData);
+      }).catch(infoError => {
+        console.warn('获取简易数据失败:', infoError);
+      });
       
-      // 等待两个请求的结果
-      const [fullData, infoData] = await Promise.allSettled([fullDataPromise, infoDataPromise]);
-      
-      // 检查infoData是否成功，优先显示info数据
-      if (infoData.status === 'fulfilled' && infoData.value) {
-        // 先显示info数据，提升用户体验
-        setPlayerData(infoData.value);
-      }
-      
-      // 检查fullData是否成功
-      if (fullData.status === 'fulfilled' && fullData.value) {
-        // 显示完整数据
-        finalData = fullData.value;
-        setPlayerData(finalData);
-        await savePlayerData(uid, currentGame, finalData);
-      } else if (infoData.status === 'fulfilled' && infoData.value) {
-        // 如果fullData失败但infoData成功，使用infoData
-        finalData = infoData.value;
-        await savePlayerData(uid, currentGame, finalData);
-      } else {
-        // 两个请求都失败，抛出错误
-        throw new Error('获取玩家数据失败');
-      }
+      // 处理完整数据
+      const fullData = await fullDataPromise;
+      // 完整数据获取成功后更新
+      setPlayerData(fullData);
+      await savePlayerData(uid, currentGame, fullData);
     } catch (err: any) {
       setError(err.message || '获取玩家数据失败');
       console.error(err);
@@ -234,24 +222,24 @@ function App() {
         // 尝试使用 parseGachaUrl 解析
         const params = parseGachaUrl(gachaUrl);
         if (params) {
-          records = await fetchGachaRecords(params);
+          records = await fetchGachaRecords(params, currentGame);
         } else {
           // 如果解析失败，直接使用模拟数据
-          records = await fetchGachaRecords({} as any);
+          records = await fetchGachaRecords({} as any, currentGame);
         }
       } else {
         // 通过 UID 获取抽卡记录
-        const gameTypeMap: Record<GameType, 'starrail' | 'zenless' | 'genshin'> = {
+        const gameTypeMap: Record<GameType, string> = {
           [GameType.GENSHIN]: 'genshin',
           [GameType.STARRAIL]: 'starrail',
           [GameType.ZENLESS]: 'zenless',
-          [GameType.WUTHERING]: 'genshin' // 鸣潮暂时使用原神的处理方式
+          [GameType.WUTHERING]: 'wuthering' // 鸣潮
         };
-        records = await gachaService.fetchGachaRecordsByUid(uid, gameTypeMap[currentGame]);
+        // 这里暂时使用模拟数据，实际需要实现通过 UID 获取抽卡记录的功能
+        records = await fetchGachaRecords({} as any, gameTypeMap[currentGame]);
       }
       
       setGachaRecords(records);
-      setGachaStats(calculateGachaStats(records));
       await saveGachaRecords(uid, currentGame, records);
     } catch (err: any) {
       setError(err.message || '获取抽卡记录失败');
@@ -277,13 +265,65 @@ function App() {
         (item: any) => item.avatarId === selectedAvatarId
       );
       if (detail) {
+        // 构建属性数据
+        const properties: Array<{ type: string; value: number; added: number }> = [];
+        
+        // 从角色基础属性中获取属性
+        if (detail.properties) {
+          detail.properties.forEach((prop: any) => {
+            properties.push({
+              type: prop.type,
+              value: prop.value || 0,
+              added: prop.added || 0
+            });
+          });
+        }
+        
+        // 从光锥中获取基础属性
+        if (detail.equipment && detail.equipment._flat && detail.equipment._flat.props) {
+          detail.equipment._flat.props.forEach((prop: any) => {
+            // 查找是否已存在该属性
+            const existingProp = properties.find((p) => p.type === prop.type);
+            if (existingProp) {
+              existingProp.added += prop.value || 0;
+            } else {
+              properties.push({
+                type: prop.type,
+                value: 0,
+                added: prop.value || 0
+              });
+            }
+          });
+        }
+        
+        // 从遗器中获取属性
+        if (detail.relicList) {
+          detail.relicList.forEach((relic: any) => {
+            if (relic._flat && relic._flat.props) {
+              relic._flat.props.forEach((prop: any) => {
+                // 查找是否已存在该属性
+                const existingProp = properties.find((p) => p.type === prop.type);
+                if (existingProp) {
+                  existingProp.added += prop.value || 0;
+                } else {
+                  properties.push({
+                    type: prop.type,
+                    value: 0,
+                    added: prop.value || 0
+                  });
+                }
+              });
+            }
+          });
+        }
+        
         return {
           avatarId: detail.avatarId,
           level: detail.level,
-          rank: detail.rank,
+          rank: detail.promotion || 0,
           equipment: detail.equipment,
           relicList: detail.relicList,
-          properties: detail.properties,
+          properties: properties,
           avatarDetailList: [detail],
           detailInfo: playerData.detailInfo
         };
@@ -301,17 +341,17 @@ function App() {
   // 缓存立绘URL（和原优化一致，仅替换工具函数）
   const avatarSplashUrl = useMemo(() => {
     if (!selectedAvatar) return '';
-    const englishName = getCharacterEnglishName(selectedAvatar.avatarId);
+    const englishName = getCharacterEnglishName(selectedAvatar.avatarId, currentGame);
     if (!englishName) return '';
     return getSplashUrl(englishName); // 用立绘专属URL
-  }, [selectedAvatar]);
+  }, [selectedAvatar, currentGame]);
 
   // 缓存立绘加载中的占位图（用原头像URL，和原优化一致）
   const avatarPlaceholderUrl = useMemo(() => {
     if (!selectedAvatar) return DEFAULT_AVATAR;
-    const englishName = getCharacterEnglishName(selectedAvatar.avatarId);
-    return englishName ? getAvatarUrl(englishName) : DEFAULT_AVATAR;
-  }, [selectedAvatar]);
+    const englishName = getCharacterEnglishName(selectedAvatar.avatarId, currentGame);
+    return englishName ? getAvatarUrl(englishName, currentGame) : DEFAULT_AVATAR;
+  }, [selectedAvatar, currentGame]);
 
   // 选中角色的元素属性
   const characterElement = useMemo(() => {
@@ -365,8 +405,8 @@ function App() {
   // 角色名
   const characterName = useMemo(() => {
     if (!selectedAvatar) return '';
-    return getCharacterName(selectedAvatar.avatarId);
-  }, [selectedAvatar]);
+    return getCharacterName(selectedAvatar.avatarId, currentGame);
+  }, [selectedAvatar, currentGame]);
 
   return (
     <div className="app">
@@ -377,7 +417,14 @@ function App() {
             <label>选择游戏：</label>
             <select 
               value={currentGame} 
-              onChange={(e) => setCurrentGame(e.target.value as GameType)}
+              onChange={(e) => {
+                setCurrentGame(e.target.value as GameType);
+                // 切换游戏时清空数据，避免混乱
+                setPlayerData(null);
+            setGachaRecords([]);
+            setUid('');
+            setGachaUrl('');
+              }}
             >
               <option value={GameType.GENSHIN}>原神</option>
               <option value={GameType.STARRAIL}>崩坏：星穹铁道</option>
@@ -479,15 +526,15 @@ function App() {
         )}
         
         {/* 玩家数据展示 */}
-        {playerData && playerData.playerInfo && (
+        {playerData && (playerData.playerInfo || (currentGame === GameType.STARRAIL && playerData.detailInfo)) && (
           <div className="player-data">
             <h2>玩家信息</h2>
             <div className="player-info-card">
               <div className="player-avatar-container">
                 {/* 使用新的 getPlayerAvatarUrl 函数获取头像 URL */}
                 <img
-                  src={getPlayerAvatarUrl(playerData.playerInfo, currentGame)}
-                  alt={`${playerData.playerInfo.nickname || '玩家'}的头像`}
+                  src={getPlayerAvatarUrl(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo, currentGame)}
+                  alt={`${(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.nickname || '玩家'}的头像`}
                   className="player-avatar-img"
                   // 兜底：加载失败显示默认头像
                   onError={(e) => {
@@ -496,38 +543,38 @@ function App() {
                 />
               </div>
               <div className="player-info-content">
-                <h3 className="player-nickname">{playerData.playerInfo.nickname || '未知玩家'}</h3>
+                <h3 className="player-nickname">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.nickname || '未知玩家'}</h3>
                 <div className="player-levels">
-                  <span>冒险等阶 {playerData.playerInfo.level || 0}</span>
+                  <span>等级 {currentGame === GameType.STARRAIL ? playerData.detailInfo?.level || 0 : playerData.playerInfo?.level || 0}</span>
                   <span className="separator">•</span>
-                  <span>世界等级 {playerData.playerInfo.worldLevel || 0}</span>
+                  <span>世界等级 {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.worldLevel || 0}</span>
                 </div>
-                <p className="player-signature">{playerData.playerInfo.signature || ''}</p>
+                <p className="player-signature">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.signature || ''}</p>
               </div>
             </div>
             <div className="player-stats">
-              {playerData.playerInfo.finishAchievementNum && (
+              {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.finishAchievementNum && (
                 <div className="stat-item">
                   <span className="stat-label">成就数</span>
-                  <span className="stat-value">{playerData.playerInfo.finishAchievementNum}</span>
+                  <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.finishAchievementNum}</span>
                 </div>
               )}
-              {playerData.playerInfo.towerFloorIndex && playerData.playerInfo.towerLevelIndex && (
+              {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerFloorIndex && (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerLevelIndex && (
                 <div className="stat-item">
                   <span className="stat-label">深境螺旋</span>
-                  <span className="stat-value">{playerData.playerInfo.towerFloorIndex}-{playerData.playerInfo.towerLevelIndex}</span>
+                  <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerFloorIndex}-{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerLevelIndex}</span>
                 </div>
               )}
-              {playerData.playerInfo.fetterCount && (
+              {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.fetterCount && (
                 <div className="stat-item">
                   <span className="stat-label">满好感度角色</span>
-                  <span className="stat-value">{playerData.playerInfo.fetterCount}</span>
+                  <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.fetterCount}</span>
                 </div>
               )}
-              {playerData.playerInfo.towerStarIndex && (
+              {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerStarIndex && (
                 <div className="stat-item">
                   <span className="stat-label">深境螺旋星数</span>
-                  <span className="stat-value">{playerData.playerInfo.towerStarIndex}</span>
+                  <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerStarIndex}</span>
                 </div>
               )}
             </div>
@@ -539,18 +586,18 @@ function App() {
                   {currentGame === GameType.STARRAIL && playerData.detailInfo?.avatarDetailList ? playerData.detailInfo.avatarDetailList.map((avatar: any) => {
                     const avatarLevel = avatar.level || 0;
                     const isSelected = avatar.avatarId === selectedAvatarId;
-                    const englishName = getCharacterEnglishName(avatar.avatarId);
+                    const englishName = getCharacterEnglishName(avatar.avatarId, currentGame);
                     return (
                       <button
                         key={avatar.avatarId}
                         className={`avatar-scroll-btn ${isSelected ? 'active' : ''}`}
                         onClick={() => setSelectedAvatarId(avatar.avatarId)}
-                        title={getCharacterName(avatar.avatarId)}
+                        title={getCharacterName(avatar.avatarId, currentGame)}
                       >
                         <div className="avatar-scroll-img-wrapper">
                           <img 
-                            src={englishName ? getAvatarUrl(englishName) : DEFAULT_AVATAR}
-                            alt={getCharacterName(avatar.avatarId)} 
+                            src={englishName ? getAvatarUrl(englishName, currentGame) : DEFAULT_AVATAR}
+                            alt={getCharacterName(avatar.avatarId, currentGame)} 
                             onError={(e) => {
                               (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
                             }}
@@ -562,18 +609,18 @@ function App() {
                   }) : playerData.avatarInfoList.map((avatar: any) => {
                     const avatarLevel = avatar.propMap?.[4001]?.val || 0;
                     const isSelected = avatar.avatarId === selectedAvatarId;
-                    const englishName = getCharacterEnglishName(avatar.avatarId);
+                    const englishName = getCharacterEnglishName(avatar.avatarId, currentGame);
                     return (
                       <button
                         key={avatar.avatarId}
                         className={`avatar-scroll-btn ${isSelected ? 'active' : ''}`}
                         onClick={() => setSelectedAvatarId(avatar.avatarId)}
-                        title={getCharacterName(avatar.avatarId)}
+                        title={getCharacterName(avatar.avatarId, currentGame)}
                       >
                         <div className="avatar-scroll-img-wrapper">
                           <img 
-                            src={englishName ? getAvatarUrl(englishName) : DEFAULT_AVATAR}
-                            alt={getCharacterName(avatar.avatarId)} 
+                            src={englishName ? getAvatarUrl(englishName, currentGame) : DEFAULT_AVATAR}
+                            alt={getCharacterName(avatar.avatarId, currentGame)} 
                             onError={(e) => {
                               (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
                             }}
@@ -608,7 +655,7 @@ function App() {
                           onLoad={() => setIsSplashLoading(false)}
                           onError={(e) => {
                             const target = e.target as HTMLImageElement;
-                            const englishName = getCharacterEnglishName(selectedAvatar.avatarId);
+                            const englishName = getCharacterEnglishName(selectedAvatar.avatarId, currentGame);
                             if (englishName && target.src.includes(IMAGE_CDN.splash.primary)) {
                               target.src = getSplashFallbackUrl(englishName);
                             } else {
@@ -755,38 +802,7 @@ function App() {
         {gachaRecords.length > 0 && (
           <div className="gacha-analysis">
             <h2>抽卡分析</h2>
-            
-            {gachaStats && (
-              <div className="gacha-stats">
-                <h3>统计数据</h3>
-                <div className="stats-grid">
-                  <div className="stat-item">
-                    <span className="stat-label">总抽数</span>
-                    <span className="stat-value">{gachaStats.totalPulls}</span>
-                  </div>
-                  <div className="stat-item">
-                    <span className="stat-label">5星数量</span>
-                    <span className="stat-value">{gachaStats.fiveStars}</span>
-                  </div>
-                  <div className="stat-item">
-                    <span className="stat-label">4星数量</span>
-                    <span className="stat-value">{gachaStats.fourStars}</span>
-                  </div>
-                  <div className="stat-item">
-                    <span className="stat-label">5星概率</span>
-                    <span className="stat-value">{(gachaStats.fiveStarRate * 100).toFixed(2)}%</span>
-                  </div>
-                  <div className="stat-item">
-                    <span className="stat-label">平均垫抽</span>
-                    <span className="stat-value">{gachaStats.averagePity.toFixed(1)}</span>
-                  </div>
-                  <div className="stat-item">
-                    <span className="stat-label">最大垫抽</span>
-                    <span className="stat-value">{gachaStats.maxPity}</span>
-                  </div>
-                </div>
-              </div>
-            )}
+            <GachaStatsChart records={gachaRecords} />
             
             <h3>概率曲线</h3>
             <div className="probability-curve">

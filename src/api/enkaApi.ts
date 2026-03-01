@@ -1,6 +1,6 @@
 import axios from 'axios';
-import type { EnkaResponse, GachaUrlParams, GachaRecord } from '../types';
-import { charactersData, pfpsData } from '../utils/localization';
+import type { EnkaResponse, GachaUrlParams, GachaRecord, Relic, DriveDisk, UIGFData, CacheItem } from '../types';
+import { gameData } from '../utils/localization';
 
 // Enka.Network API 基础 URL（使用本地代理）
 const ENKA_API_BASE = '/enka-api/api';
@@ -8,7 +8,7 @@ const ENKA_API_BASE = '/enka-api/api';
 
 
 // 缓存管理
-const cache = new Map<string, { data: EnkaResponse; expiry: number }>();
+const cache = new Map<string, CacheItem>();
 
 
 
@@ -37,6 +37,9 @@ const RELIQUARY_PROP_MAP: Record<string, string> = {
 // 星穹铁道属性映射表
 export const HSR_PROP_MAP: Record<string, string> = {
   // 基础属性
+  "BaseHP": "基础生命值",
+  "BaseAttack": "基础攻击力",
+  "BaseDefence": "基础防御力",
   "HPDelta": "生命值",
   "HPAddedRatio": "生命值百分比",
   "AttackDelta": "攻击力",
@@ -68,6 +71,29 @@ export const HSR_PROP_MAP: Record<string, string> = {
   "AllDamageTypeAddedRatio": "全属性伤害加成"
 };
 
+// 绝区零属性映射表
+export const ZZZ_PROP_MAP: Record<string, string> = {
+  "HP": "生命值",
+  "Attack": "攻击力",
+  "Defense": "防御力",
+  "CriticalRate": "暴击率",
+  "CriticalDamage": "暴击伤害",
+  "Evasion": "闪避值",
+  "SkillHaste": "技能急速",
+  "ElementalMastery": "元素精通"
+};
+
+// 鸣潮属性映射表
+export const WW_PROP_MAP: Record<string, string> = {
+  "MaxHP": "生命值",
+  "Attack": "攻击力",
+  "Defense": "防御力",
+  "CriticalRate": "暴击率",
+  "CriticalDamage": "暴击伤害",
+  "EnergyRecharge": "能量恢复",
+  "ElementalMastery": "元素精通"
+};
+
 // 圣遗物槽位映射
 const ARTIFACT_SLOT_MAP = {
   EQUIP_BRACER: '生之花',
@@ -75,6 +101,16 @@ const ARTIFACT_SLOT_MAP = {
   EQUIP_SHOES: '时之沙',
   EQUIP_RING: '空之杯',
   EQUIP_DRESS: '理之冠'
+};
+
+// 星铁遗器槽位映射
+const HSR_RELIC_SLOT_MAP = {
+  1: '头部',
+  2: '手部',
+  3: '躯干',
+  4: '脚部',
+  5: '位面球',
+  6: '连结绳'
 };
 
 /**
@@ -86,32 +122,44 @@ const ARTIFACT_SLOT_MAP = {
  */
 export async function getPlayerData(uid: string, game: string, onlyInfo: boolean = false): Promise<EnkaResponse> {
   // 转换游戏类型为 API 路径格式
-  const gamePrefix = game === 'genshin' ? '' : `/${game === 'starrail' ? 'hsr' : game === 'zenless' ? 'zzz' : game}`;
+  const gamePrefix = game === 'genshin' ? '' : `/${game === 'starrail' ? 'hsr' : game === 'zenless' ? 'zzz' : game === 'wuthering' ? 'ww' : game}`;
   const cacheKey = `${game}:${uid}:${onlyInfo ? 'info' : 'full'}`;
   
   // 检查缓存
   const cached = cache.get(cacheKey);
   if (cached && Date.now() < cached.expiry) {
+    console.log(`缓存命中：${cacheKey}`);
     return cached.data;
   }
+  console.log(`缓存未命中，发起新请求：${cacheKey}`);
   
   try {
     const url = `${ENKA_API_BASE}${gamePrefix}/uid/${uid}${onlyInfo ? '?info' : ''}`;
     console.log(`正在请求 ${game} 数据，路径: ${url}`);
+    console.log(`游戏类型: ${game}, 路径前缀: ${gamePrefix}, UID: ${uid}, onlyInfo: ${onlyInfo}`);
+    
     const response = await axios.get<EnkaResponse>(url, {
       timeout: 30000 // 增加到 30 秒超时
     });
     
+    console.log(`${game} 数据请求成功，状态码: ${response.status}`);
+    console.log(`${game} 响应数据预览:`, JSON.stringify(response.data, null, 2).substring(0, 500) + '...');
+    
     // 设置缓存
     const expiry = Date.now() + (response.data.ttl * 1000);
+    console.log(`设置缓存：${cacheKey}，过期时间：${new Date(expiry).toLocaleString()}`);
     cache.set(cacheKey, { data: response.data, expiry });
     
     return response.data;
   } catch (error: any) {
     console.error('Error fetching player data:', error);
+    console.error('错误详情:', error.message);
+    console.error('错误堆栈:', error.stack);
     
     // 处理不同的 HTTP 状态码
     if (error.response) {
+      console.error('响应状态:', error.response.status);
+      console.error('响应数据:', error.response.data);
       const status = error.response.status;
       switch (status) {
         case 400:
@@ -129,6 +177,7 @@ export async function getPlayerData(uid: string, game: string, onlyInfo: boolean
           throw new Error(`获取数据失败：${status}`);
       }
     } else if (error.request) {
+      console.error('请求已发送但没有收到响应');
       throw new Error('网络连接失败，请检查网络设置');
     } else {
       throw new Error('获取数据失败：' + error.message);
@@ -176,25 +225,28 @@ export function getCacheStatus(): {
  * @returns 解析后的属性对象
  */
 export function parseFightProps(props: any, game: string): Record<string, any> {
-  if (game === 'starrail' || game === 'hsr') {
-    // 星铁逻辑：遍历 data.properties
-    const result: Record<string, any> = {};
-    
-    if (props) {
-      props.forEach((p: any) => {
-        const key = HSR_PROP_MAP[p.type] || p.type;
-        result[key] = {
-          base: p.value || 0,
-          add: p.added || 0,
-          total: (p.value || 0) + (p.added || 0)
-        };
-      });
-    }
-    
-    return result;
+  switch (game) {
+    case 'starrail':
+    case 'hsr':
+      return parseHsrProperties(props);
+    case 'zenless':
+    case 'zzz':
+      return parseZzzProperties(props);
+    case 'wuthering':
+    case 'ww':
+      return parseWwProperties(props);
+    case 'genshin':
+    default:
+      return parseGenshinProperties(props);
   }
-  
-  // 原神逻辑
+}
+
+/**
+ * 解析原神角色属性
+ * @param props 原始属性数据
+ * @returns 解析后的属性对象
+ */
+export function parseGenshinProperties(props: any): Record<string, number> {
   // 需要显示在面板上的属性 ID 白名单，按照指定顺序排列
   const displayOrder = [
     { id: 2000, name: '生命值' },
@@ -253,12 +305,65 @@ export function parseHsrProperties(avatar: any) {
 }
 
 /**
+ * 解析绝区零角色属性
+ * @param props 原始属性数据
+ * @returns 解析后的属性对象
+ */
+export function parseZzzProperties(props: any): Record<string, any> {
+  const result: Record<string, any> = {};
+  
+  if (props) {
+    props.forEach((p: any) => {
+      const key = ZZZ_PROP_MAP[p.type] || p.type;
+      result[key] = {
+        base: p.value || 0,
+        add: p.added || 0,
+        total: (p.value || 0) + (p.added || 0)
+      };
+    });
+  }
+  
+  return result;
+}
+
+/**
+ * 解析鸣潮角色属性
+ * @param props 原始属性数据
+ * @returns 解析后的属性对象
+ */
+export function parseWwProperties(props: any): Record<string, any> {
+  const result: Record<string, any> = {};
+  
+  if (props) {
+    props.forEach((p: any) => {
+      const key = WW_PROP_MAP[p.type] || p.type;
+      result[key] = {
+        base: p.value || 0,
+        add: p.added || 0,
+        total: (p.value || 0) + (p.added || 0)
+      };
+    });
+  }
+  
+  return result;
+}
+
+/**
  * 获取圣遗物槽位名称
  * @param slot 槽位 ID
  * @returns 槽位名称
  */
 export function getArtifactSlotName(slot: string): string {
   return ARTIFACT_SLOT_MAP[slot as keyof typeof ARTIFACT_SLOT_MAP] || slot;
+}
+
+/**
+ * 获取星铁遗器槽位名称
+ * @param slot 槽位 ID
+ * @returns 槽位名称
+ */
+export function getHsrRelicSlotName(slot: number): string {
+  return HSR_RELIC_SLOT_MAP[slot as keyof typeof HSR_RELIC_SLOT_MAP] || `槽位 ${slot}`;
 }
 
 /**
@@ -316,13 +421,36 @@ export function parseGachaUrl(url: string): GachaUrlParams | null {
 
 /**
  * 获取抽卡记录
- * @param _params 抽卡记录参数
+ * @param params 抽卡记录参数
+ * @param game 游戏类型
  * @returns 抽卡记录列表
  */
-export async function getGachaRecords(_params: GachaUrlParams): Promise<GachaRecord[]> {
+export async function getGachaRecords(params: GachaUrlParams, game: string = 'genshin'): Promise<GachaRecord[]> {
   try {
-    // 这里需要根据不同游戏的 API 进行适配
-    // 暂时返回模拟数据
+    // 根据游戏类型构建不同的 API 请求
+    let url = '';
+    switch (game) {
+      case 'genshin':
+        url = `https://api.genshin.dev/gacha/${params.player_id}/${params.svr_id}/${params.record_id}`;
+        break;
+      case 'starrail':
+        url = `https://api.honkai.dev/gacha/${params.player_id}/${params.svr_id}/${params.record_id}`;
+        break;
+      case 'zenless':
+        url = `https://api.zenless.dev/gacha/${params.player_id}/${params.svr_id}/${params.record_id}`;
+        break;
+      default:
+        throw new Error('不支持的游戏类型');
+    }
+    
+    const response = await axios.get<GachaRecord[]>(url, {
+      timeout: 30000
+    });
+    
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching gacha records:', error);
+    // 失败时返回模拟数据
     return Array.from({ length: 10 }, (_, i) => ({
       id: `record_${i}`,
       time: new Date(Date.now() - i * 86400000).toISOString(),
@@ -331,11 +459,12 @@ export async function getGachaRecords(_params: GachaUrlParams): Promise<GachaRec
       rarity: i % 5 === 0 ? 5 : 4,
       pity: i + 1,
       isNew: i % 10 === 0,
-      isLimited: i % 5 === 0
+      isLimited: i % 5 === 0,
+      item_id: `${i + 1}`,
+      gacha_type: '100',
+      rank_type: `${i % 5 === 0 ? 5 : 4}`,
+      gacha_id: '1'
     }));
-  } catch (error) {
-    console.error('Error fetching gacha records:', error);
-    throw new Error('Failed to fetch gacha records');
   }
 }
 
@@ -343,16 +472,17 @@ export async function getGachaRecords(_params: GachaUrlParams): Promise<GachaRec
  * 导出抽卡记录为 UIGF/SRGF 格式
  * @param records 抽卡记录列表
  * @param game 游戏类型
+ * @param uid 玩家 UID
  * @returns 格式化的 JSON 字符串
  */
-export function exportGachaRecords(records: GachaRecord[], game: string): string {
+export function exportGachaRecords(records: GachaRecord[], game: string, uid: string): string {
   const format = game === 'genshin' ? 'UIGF' : 'SRGF';
   
-  const exportData = {
+  const exportData: UIGFData = {
     format,
     version: 'v2.3',
     info: {
-      uid: '123456789',
+      uid,
       lang: 'zh-cn',
       export_time: new Date().toISOString()
     },
@@ -369,7 +499,7 @@ export function exportGachaRecords(records: GachaRecord[], game: string): string
  */
 export function importGachaRecords(data: string): GachaRecord[] {
   try {
-    const parsed = JSON.parse(data);
+    const parsed = JSON.parse(data) as UIGFData;
     return parsed.list || [];
   } catch (error) {
     console.error('Error importing gacha records:', error);
@@ -400,7 +530,7 @@ export function formatHsrValue(type: string, value: number): string {
  * @param relicList 遗器列表
  * @returns 解析后的遗器数据
  */
-export function parseHsrRelics(relicList: any[]) {
+export function parseHsrRelics(relicList: any[]): Relic[] {
   return relicList.map(relic => {
     const flat = relic._flat;
     return {
@@ -408,6 +538,7 @@ export function parseHsrRelics(relicList: any[]) {
       level: relic.level,
       rarity: relic.tid.toString().startsWith('6') ? 5 : 4, // 简易判断星级
       setName: flat.setName, // 注意：这是 Hash，需要配合本地化文件
+      icon: flat.icon,
       // 主词条
       mainProp: {
         type: flat.props[0].type,
@@ -422,6 +553,21 @@ export function parseHsrRelics(relicList: any[]) {
       }))
     };
   });
+}
+
+/**
+ * 解析绝区零驱动盘
+ * @param driveDiskList 驱动盘列表
+ * @returns 解析后的驱动盘数据
+ */
+export function parseZzzDriveDisks(driveDiskList: any[]): DriveDisk[] {
+  return driveDiskList.map(disk => ({
+    id: disk.id,
+    name: disk.name,
+    level: disk.level,
+    rarity: disk.rarity,
+    effects: disk.effects || []
+  }));
 }
 
 /**
@@ -530,7 +676,7 @@ export function getPlayerAvatarUrl(playerInfo: any, game: string): string {
   }
   
   // 转换游戏类型为 API 简称
-  const gameApi = game === 'starrail' ? 'hsr' : game === 'zenless' ? 'zzz' : game;
+  const gameApi = game === 'starrail' ? 'hsr' : game === 'zenless' ? 'zzz' : game === 'wuthering' ? 'ww' : game;
   
   if (gameApi === 'genshin') {
     // 1. 适配 4.1 后的新 PFP 系统
@@ -541,6 +687,7 @@ export function getPlayerAvatarUrl(playerInfo: any, game: string): string {
       const idStr = id.toString();
       
       // 2. 尝试在 pfps.json (新头像系统) 中查找
+      const pfpsData = gameData.genshin.pfps;
       if (pfpsData && pfpsData[idStr]) {
         const iconPath = pfpsData[idStr].IconPath;
         if (iconPath) {
@@ -551,6 +698,7 @@ export function getPlayerAvatarUrl(playerInfo: any, game: string): string {
       }
       
       // 3. 尝试在 characters.json (传统角色头像) 中查找
+      const charactersData = gameData.genshin.characters;
       const char = charactersData[idStr];
       if (char && char.SideIconName) {
         // 去掉 _Side 后缀以获得正面图
@@ -567,9 +715,35 @@ export function getPlayerAvatarUrl(playerInfo: any, game: string): string {
   
   if (gameApi === 'hsr') {
     // HSR 需使用 headIcon 字段，并拼接特定子路径
+    console.log('HSR headIcon:', playerInfo.headIcon);
+    console.log('HSR playerInfo:', playerInfo);
     const iconId = playerInfo.headIcon;
     if (iconId) {
-      return `${BASE_URL}AvatarRoundIcon/${iconId}.png`;
+      try {
+        // 尝试从 honkerAvatars 中获取头像
+        if (gameData.starrail && gameData.starrail.honkerAvatars) {
+          console.log('Checking honkerAvatars for HSR avatar');
+          const iconIdStr = iconId.toString();
+          if (gameData.starrail.honkerAvatars[iconIdStr]) {
+            const avatar = gameData.starrail.honkerAvatars[iconIdStr];
+            if (avatar && avatar.Icon) {
+              // 移除 SpriteOutput 前缀
+              const cleanIconPath = avatar.Icon.replace('SpriteOutput/', '');
+              const avatarUrl = `${BASE_URL}${cleanIconPath}`;
+              console.log('Found HSR avatar in honkerAvatars:', avatarUrl);
+              return avatarUrl;
+            }
+          }
+        }
+        // 回退到默认的头像 URL 格式
+        const avatarUrl = `${BASE_URL}AvatarRoundIcon/${iconId}.png`;
+        console.log('Generated HSR avatar URL:', avatarUrl);
+        return avatarUrl;
+      } catch (error) {
+        console.error('Error getting HSR avatar:', error);
+        // 出错时回退到默认头像
+        return `${BASE_URL}UI_AvatarIcon_Unknown.png`;
+      }
     }
   }
   
@@ -578,6 +752,14 @@ export function getPlayerAvatarUrl(playerInfo: any, game: string): string {
     const avatarId = playerInfo.avatarId;
     if (avatarId) {
       return `${BASE_URL}IconAgent_${avatarId}.png`;
+    }
+  }
+  
+  if (gameApi === 'ww') {
+    // WW 需使用特定格式
+    const avatarId = playerInfo.avatarId;
+    if (avatarId) {
+      return `${BASE_URL}IconCharacter_${avatarId}.png`;
     }
   }
   
@@ -597,4 +779,34 @@ export function getPlayerProfilePictureUrl(profilePictureId?: number): string {
   }
   // 兜底：返回默认未知头像
   return `https://enka.network/ui/UI_AvatarIcon_Unknown.png`;
+}
+
+/**
+ * 批量获取多个玩家数据
+ * @param uids 玩家 UID 列表
+ * @param game 游戏类型
+ * @returns 玩家数据映射
+ */
+export async function getMultiplePlayerData(uids: string[], game: string): Promise<Record<string, EnkaResponse>> {
+  const results: Record<string, EnkaResponse> = {};
+  const errors: Record<string, string> = {};
+  
+  // 并行请求所有 UID
+  const promises = uids.map(async (uid) => {
+    try {
+      const data = await getPlayerData(uid, game);
+      results[uid] = data;
+    } catch (error: any) {
+      errors[uid] = error.message;
+    }
+  });
+  
+  await Promise.all(promises);
+  
+  // 处理错误
+  if (Object.keys(errors).length > 0) {
+    console.warn('部分 UID 获取失败:', errors);
+  }
+  
+  return results;
 }

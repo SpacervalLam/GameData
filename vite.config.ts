@@ -11,6 +11,7 @@ export default defineConfig({
         target: 'https://enka.network',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/enka-api/, ''),
+        secure: false, // 允许代理 HTTPS 请求
         // 在服务器侧设置 User-Agent，规避浏览器限制
         headers: {
           'User-Agent': 'GameDataAnalyzer/1.0 (contact@example.com)'

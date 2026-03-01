@@ -167,10 +167,7 @@ const GenshinCard = ({ selectedAvatar, element = 'electro' }: GenshinCardProps) 
       2002: 'FIGHT_PROP_DEFENSE',
     };
     
-    // 反向映射字符串键到数值ID
-    const reverseIdMap: Record<string, number> = Object.fromEntries(
-      Object.entries(idMap).map(([key, value]) => [value, parseInt(key)])
-    );
+
     
     // 元素伤害加成键
     const elementKeyMap: Record<string, number> = {
@@ -326,7 +323,7 @@ const GenshinCard = ({ selectedAvatar, element = 'electro' }: GenshinCardProps) 
               </div>
               <div className="weapon-level-refine">
                 <span>Lv. {weapon.weapon?.level || 0} / 90</span>
-                <span>R{weapon.weapon?.affixMap ? Object.values(weapon.weapon.affixMap)[0] + 1 : 1}</span>
+                <span>R{weapon.weapon?.affixMap ? Object.values(weapon.weapon.affixMap as Record<string, number>)[0] + 1 : 1}</span>
               </div>
             </div>
           </div>
