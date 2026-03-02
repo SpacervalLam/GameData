@@ -254,7 +254,7 @@ function App() {
         element.removeEventListener('mouseleave', handleMouseLeave as EventListener);
       });
     };
-  }, [playerData]);
+  }, [selectedAvatarId]);
 
   // 处理玩家数据获取
   const handleGetPlayerData = async () => {
@@ -280,19 +280,12 @@ function App() {
       });
       
       // 处理完整数据
-      console.log('开始获取完整数据...');
       const fullData = await fullDataPromise;
-      console.log('完整数据获取成功，开始更新状态...');
-      console.log('完整数据预览:', JSON.stringify(fullData, null, 2).substring(0, 300) + '...');
       // 完整数据获取成功后更新
       setPlayerData(fullData);
-      console.log('状态更新完成，开始保存数据...');
       await savePlayerData(uid, currentGame, fullData);
-      console.log('数据保存完成');
-      console.log('完整数据处理流程结束');
       // 强制触发一次重渲染
       setTimeout(() => {
-        console.log('强制重渲染');
         setPlayerData({...fullData});
       }, 100);
     } catch (err: any) {
@@ -1325,7 +1318,7 @@ const selectedAvatar = useMemo(() => {
                                           />
                                         )}
                                       </div>
-                                      <div className="artifact-main-info-hsr">
+                                      <div className="artifact-main-info-hsr" data-stat-type={STAT_MAP[relic.mainProp.type]?.type || 'unknown'}>
                                         <div className="artifact-main-value-hsr">{relic.mainProp.value}</div>
                                         <div className="artifact-main-name-hsr">{relic.mainProp.name}</div>
                                       </div>
@@ -1340,7 +1333,7 @@ const selectedAvatar = useMemo(() => {
                                     </div>
                                     <div className="artifact-sub-stats-hsr">
                                       {relic.subProps.map((sub, subIndex) => (
-                                        <div key={subIndex} className="sub-stat-item-hsr">
+                                        <div key={subIndex} className="sub-stat-item-hsr" data-stat-type={STAT_MAP[sub.type]?.type || 'unknown'}>
                                           <div className="sub-stat-info-hsr">
                                             <span className="sub-stat-icon-hsr">{STAT_MAP[sub.type]?.icon || <AtkIcon />}</span>
                                             <span className="sub-stat-name-hsr">{sub.name}</span>

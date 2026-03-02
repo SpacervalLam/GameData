@@ -4,30 +4,8 @@ react-dom-client.development.js:28004 Download the React DevTools for a better d
 localization.ts:131 开始加载本地化文件...
 localization.ts:135 loc.json 响应状态: 200
 localization.ts:139 loc.json 加载成功，包含 17 种语言
-App.tsx:92 relicsRes状态: 200 OK
-App.tsx:93 relicsRes.url: http://localhost:5173/API-docs/store/hsr/relics.json
 localization.ts:144 gi/locs.json 响应状态: 200
-App.tsx:92 relicsRes状态: 200 OK
-App.tsx:93 relicsRes.url: http://localhost:5173/API-docs/store/hsr/relics.json
-App.tsx:104 relics数据: {Items: {…}, Sets: {…}}
-App.tsx:105 relics.Sets: {101: {…}, 102: {…}, 103: {…}, 104: {…}, 105: {…}, 106: {…}, 107: {…}, 108: {…}, 109: {…}, 110: {…}, 111: {…}, 112: {…}, 113: {…}, 114: {…}, 115: {…}, 116: {…}, 117: {…}, 118: {…}, 119: {…}, 120: {…}, 121: {…}, 122: {…}, 123: {…}, 124: {…}, 125: {…}, 126: {…}, 127: {…}, 128: {…}, 129: {…}, 130: {…}, 301: {…}, 302: {…}, 303: {…}, 304: {…}, 305: {…}, 306: {…}, 307: {…}, 308: {…}, 309: {…}, 310: {…}, 311: {…}, 312: {…}, 313: {…}, 314: {…}, 315: {…}, 316: {…}, 317: {…}, 318: {…}, 319: {…}, 320: {…}, 321: {…}, 322: {…}, 323: {…}, 324: {…}}
-App.tsx:106 relics.Sets["101"]: {Name: '17317659818484992751', SetSkills: {…}}
-App.tsx:108 relics.Sets的键长度: 54
-App.tsx:109 relics.Sets["101"]: {Name: '17317659818484992751', SetSkills: {…}}
-App.tsx:110 relics.Sets["101"].SetSkills: {2: {…}, 4: {…}}
-App.tsx:111 relics.Sets["101"].SetSkills["2"]: {props: {…}}
-App.tsx:112 relics.Sets["101"].SetSkills["2"].props: {HealRatioBase: 0.1}
-App.tsx:129 hsrData加载完成: {relics: null, ranks: null, tree: null, skills: null, avatars: null, …}
 localization.ts:157 gi/locs.json 加载成功，合并到本地化数据
-App.tsx:104 relics数据: {Items: {…}, Sets: {…}}
-App.tsx:105 relics.Sets: {101: {…}, 102: {…}, 103: {…}, 104: {…}, 105: {…}, 106: {…}, 107: {…}, 108: {…}, 109: {…}, 110: {…}, 111: {…}, 112: {…}, 113: {…}, 114: {…}, 115: {…}, 116: {…}, 117: {…}, 118: {…}, 119: {…}, 120: {…}, 121: {…}, 122: {…}, 123: {…}, 124: {…}, 125: {…}, 126: {…}, 127: {…}, 128: {…}, 129: {…}, 130: {…}, 301: {…}, 302: {…}, 303: {…}, 304: {…}, 305: {…}, 306: {…}, 307: {…}, 308: {…}, 309: {…}, 310: {…}, 311: {…}, 312: {…}, 313: {…}, 314: {…}, 315: {…}, 316: {…}, 317: {…}, 318: {…}, 319: {…}, 320: {…}, 321: {…}, 322: {…}, 323: {…}, 324: {…}}
-App.tsx:106 relics.Sets["101"]: {Name: '17317659818484992751', SetSkills: {…}}
-App.tsx:108 relics.Sets的键长度: 54
-App.tsx:109 relics.Sets["101"]: {Name: '17317659818484992751', SetSkills: {…}}
-App.tsx:110 relics.Sets["101"].SetSkills: {2: {…}, 4: {…}}
-App.tsx:111 relics.Sets["101"].SetSkills["2"]: {props: {…}}
-App.tsx:112 relics.Sets["101"].SetSkills["2"].props: {HealRatioBase: 0.1}
-App.tsx:129 hsrData加载完成: {relics: null, ranks: null, tree: null, skills: null, avatars: null, …}
 localization.ts:162 hsr.json 响应状态: 200
 localization.ts:167 hsr.json 加载成功，保存到 hsrLocalizationData
 localization.ts:198 原神角色数据加载成功，包含 134 个角色
@@ -56,7 +34,7 @@ enkaApi.ts:139 游戏类型: starrail, 路径前缀: /hsr, UID: 106105403, onlyI
 enkaApi.ts:134 缓存未命中，发起新请求：starrail:106105403:full
 enkaApi.ts:138 正在请求 starrail 数据，路径: /enka-api/api/hsr/uid/106105403
 enkaApi.ts:139 游戏类型: starrail, 路径前缀: /hsr, UID: 106105403, onlyInfo: false
-App.tsx:298 开始获取完整数据...
+App.tsx:283 开始获取完整数据...
 enkaApi.ts:145 starrail 数据请求成功，状态码: 200
 enkaApi.ts:146 starrail 响应数据预览: {
   "detailInfo": {
@@ -80,9 +58,41 @@ enkaApi.ts:146 starrail 响应数据预览: {
               },
               {
               ...
-enkaApi.ts:150 设置缓存：starrail:106105403:full，过期时间：2026/3/3 02:50:03
-App.tsx:300 完整数据获取成功，开始更新状态...
-App.tsx:301 完整数据预览: {
+enkaApi.ts:150 设置缓存：starrail:106105403:info，过期时间：2026/3/3 03:29:34
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:145 starrail 数据请求成功，状态码: 200
+enkaApi.ts:146 starrail 响应数据预览: {
+  "detailInfo": {
+    "worldLevel": 6,
+    "privacySettingInfo": {
+      "displayCollection": true,
+      "displayOnlineStatus": true
+    },
+    "headIcon": 200148,
+    "signature": "Something to believe in to fight for .",
+    "avatarDetailList": [
+      {
+        "relicList": [
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 2,
+                "step": 4
+              },
+              {
+              ...
+enkaApi.ts:150 设置缓存：starrail:106105403:full，过期时间：2026/3/3 03:29:34
+App.tsx:285 完整数据获取成功，开始更新状态...
+App.tsx:286 完整数据预览: {
   "detailInfo": {
     "worldLevel": 6,
     "privacySettingInfo": {
@@ -96,151 +106,7 @@ App.tsx:301 完整数据预览: {
         "relicList": [
           {
      ...
-App.tsx:304 状态更新完成，开始保存数据...
-enkaApi.ts:735 HSR headIcon: 200148
-enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
-enkaApi.ts:742 Checking pfps.json for HSR avatar
-enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
-enkaApi.ts:735 HSR headIcon: 200148
-enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
-enkaApi.ts:742 Checking pfps.json for HSR avatar
-enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
-enkaApi.ts:145 starrail 数据请求成功，状态码: 200
-enkaApi.ts:146 starrail 响应数据预览: {
-  "detailInfo": {
-    "worldLevel": 6,
-    "privacySettingInfo": {
-      "displayCollection": true,
-      "displayOnlineStatus": true
-    },
-    "headIcon": 200148,
-    "signature": "Something to believe in to fight for .",
-    "avatarDetailList": [
-      {
-        "relicList": [
-          {
-            "mainAffixId": 1,
-            "subAffixList": [
-              {
-                "affixId": 2,
-                "cnt": 2,
-                "step": 4
-              },
-              {
-              ...
-enkaApi.ts:150 设置缓存：starrail:106105403:info，过期时间：2026/3/3 02:50:03
-App.tsx:391 开始计算星铁角色属性，hsrData.loaded: true
-App.tsx:392 playerData.detailInfo.avatarDetailList: (8) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}]
-App.tsx:397 找到的detail对象: {relicList: Array(6), rank: 3, level: 80, promotion: 6, skillTreeList: Array(20), …}
-App.tsx:615 detail.relicList: (6) [{…}, {…}, {…}, {…}, {…}, {…}]
-App.tsx:617 detail.relicList长度: 6
-App.tsx:619 relic[0]: {mainAffixId: 1, subAffixList: Array(4), tid: 61241, type: 1, level: 15, …}
-App.tsx:620 relic[0].setId: undefined
-App.tsx:621 relic[0].setID: undefined
-App.tsx:622 relic[0].hasOwnProperty('setId'): false
-App.tsx:623 relic[0].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[0]的setID为undefined，跳过
-App.tsx:619 relic[1]: {mainAffixId: 1, subAffixList: Array(4), tid: 61242, type: 2, level: 15, …}
-App.tsx:620 relic[1].setId: undefined
-App.tsx:621 relic[1].setID: undefined
-App.tsx:622 relic[1].hasOwnProperty('setId'): false
-App.tsx:623 relic[1].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[1]的setID为undefined，跳过
-App.tsx:619 relic[2]: {mainAffixId: 5, subAffixList: Array(4), tid: 61243, type: 3, level: 15, …}
-App.tsx:620 relic[2].setId: undefined
-App.tsx:621 relic[2].setID: undefined
-App.tsx:622 relic[2].hasOwnProperty('setId'): false
-App.tsx:623 relic[2].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[2]的setID为undefined，跳过
-App.tsx:619 relic[3]: {mainAffixId: 1, subAffixList: Array(4), tid: 61244, type: 4, level: 15, …}
-App.tsx:620 relic[3].setId: undefined
-App.tsx:621 relic[3].setID: undefined
-App.tsx:622 relic[3].hasOwnProperty('setId'): false
-App.tsx:623 relic[3].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[3]的setID为undefined，跳过
-App.tsx:619 relic[4]: {mainAffixId: 9, subAffixList: Array(4), tid: 63195, type: 5, level: 15, …}
-App.tsx:620 relic[4].setId: undefined
-App.tsx:621 relic[4].setID: undefined
-App.tsx:622 relic[4].hasOwnProperty('setId'): false
-App.tsx:623 relic[4].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[4]的setID为undefined，跳过
-App.tsx:619 relic[5]: {mainAffixId: 3, subAffixList: Array(4), tid: 63196, type: 6, level: 15, …}
-App.tsx:620 relic[5].setId: undefined
-App.tsx:621 relic[5].setID: undefined
-App.tsx:622 relic[5].hasOwnProperty('setId'): false
-App.tsx:623 relic[5].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[5]的setID为undefined，跳过
-App.tsx:635 生成的套装数量映射: []
-App.tsx:646 初始setBonus: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:649 套装数量映射: []
-App.tsx:650 hsrData.relics是否存在: true
-App.tsx:651 hsrData.relics.Sets是否存在: true
-App.tsx:653 hsrData.relics.Sets的键: (54) ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115', '116', '117', '118', '119', '120', '121', '122', '123', '124', '125', '126', '127', '128', '129', '130', '301', '302', '303', '304', '305', '306', '307', '308', '309', '310', '311', '312', '313', '314', '315', '316', '317', '318', '319', '320', '321', '322', '323', '324']
-App.tsx:727 计算后的setBonus: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:793 最终属性计算完成，套装效果: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:794 最终属性: {HP: 7632.69421824, Attack: 1482.1155840000001, Defence: 1013.242219, Speed: 102.2} {CriticalChance: 0.7327199980000002, CriticalDamage: 2.00028, BreakDamageAddedRatio: 0.11016, StatusResistance: 0.08208, StatusProbability: 0, …}
-App.tsx:391 开始计算星铁角色属性，hsrData.loaded: true
-App.tsx:392 playerData.detailInfo.avatarDetailList: (8) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}]
-App.tsx:397 找到的detail对象: {relicList: Array(6), rank: 3, level: 80, promotion: 6, skillTreeList: Array(20), …}
-App.tsx:615 detail.relicList: (6) [{…}, {…}, {…}, {…}, {…}, {…}]
-App.tsx:617 detail.relicList长度: 6
-App.tsx:619 relic[0]: {mainAffixId: 1, subAffixList: Array(4), tid: 61241, type: 1, level: 15, …}
-App.tsx:620 relic[0].setId: undefined
-App.tsx:621 relic[0].setID: undefined
-App.tsx:622 relic[0].hasOwnProperty('setId'): false
-App.tsx:623 relic[0].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[0]的setID为undefined，跳过
-App.tsx:619 relic[1]: {mainAffixId: 1, subAffixList: Array(4), tid: 61242, type: 2, level: 15, …}
-App.tsx:620 relic[1].setId: undefined
-App.tsx:621 relic[1].setID: undefined
-App.tsx:622 relic[1].hasOwnProperty('setId'): false
-App.tsx:623 relic[1].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[1]的setID为undefined，跳过
-App.tsx:619 relic[2]: {mainAffixId: 5, subAffixList: Array(4), tid: 61243, type: 3, level: 15, …}
-App.tsx:620 relic[2].setId: undefined
-App.tsx:621 relic[2].setID: undefined
-App.tsx:622 relic[2].hasOwnProperty('setId'): false
-App.tsx:623 relic[2].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[2]的setID为undefined，跳过
-App.tsx:619 relic[3]: {mainAffixId: 1, subAffixList: Array(4), tid: 61244, type: 4, level: 15, …}
-App.tsx:620 relic[3].setId: undefined
-App.tsx:621 relic[3].setID: undefined
-App.tsx:622 relic[3].hasOwnProperty('setId'): false
-App.tsx:623 relic[3].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[3]的setID为undefined，跳过
-App.tsx:619 relic[4]: {mainAffixId: 9, subAffixList: Array(4), tid: 63195, type: 5, level: 15, …}
-App.tsx:620 relic[4].setId: undefined
-App.tsx:621 relic[4].setID: undefined
-App.tsx:622 relic[4].hasOwnProperty('setId'): false
-App.tsx:623 relic[4].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[4]的setID为undefined，跳过
-App.tsx:619 relic[5]: {mainAffixId: 3, subAffixList: Array(4), tid: 63196, type: 6, level: 15, …}
-App.tsx:620 relic[5].setId: undefined
-App.tsx:621 relic[5].setID: undefined
-App.tsx:622 relic[5].hasOwnProperty('setId'): false
-App.tsx:623 relic[5].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[5]的setID为undefined，跳过
-App.tsx:635 生成的套装数量映射: []
-App.tsx:646 初始setBonus: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:649 套装数量映射: []
-App.tsx:650 hsrData.relics是否存在: true
-App.tsx:651 hsrData.relics.Sets是否存在: true
-App.tsx:653 hsrData.relics.Sets的键: (54) ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115', '116', '117', '118', '119', '120', '121', '122', '123', '124', '125', '126', '127', '128', '129', '130', '301', '302', '303', '304', '305', '306', '307', '308', '309', '310', '311', '312', '313', '314', '315', '316', '317', '318', '319', '320', '321', '322', '323', '324']
-App.tsx:727 计算后的setBonus: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:793 最终属性计算完成，套装效果: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:794 最终属性: {HP: 7632.69421824, Attack: 1482.1155840000001, Defence: 1013.242219, Speed: 102.2} {CriticalChance: 0.7327199980000002, CriticalDamage: 2.00028, BreakDamageAddedRatio: 0.11016, StatusResistance: 0.08208, StatusProbability: 0, …}
+App.tsx:289 状态更新完成，开始保存数据...
 enkaApi.ts:735 HSR headIcon: 200148
 enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
 enkaApi.ts:742 Checking pfps.json for HSR avatar
@@ -253,7 +119,7 @@ HsrCard.tsx:174 === parsedRelics ===
 HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
 HsrCard.tsx:174 === parsedRelics ===
 HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
-App.tsx:1338  Each child in a list should have a unique "key" prop.
+App.tsx:1316  Each child in a list should have a unique "key" prop.
 
 Check the render method of `App`. See https://react.dev/link/warning-keys for more information.
 (匿名) @ react-dom-client.development.js:26084
@@ -274,8 +140,8 @@ performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:18957
 performWorkUntilDeadline @ scheduler.development.js:45
 <>
 exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
-(匿名) @ App.tsx:1338
-App @ App.tsx:1337
+(匿名) @ App.tsx:1316
+App @ App.tsx:1315
 react_stack_bottom_frame @ react-dom-client.development.js:25904
 renderWithHooksAgain @ react-dom-client.development.js:7762
 renderWithHooks @ react-dom-client.development.js:7674
@@ -291,8 +157,8 @@ performWorkUntilDeadline @ scheduler.development.js:45
 <App>
 exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
 (匿名) @ main.tsx:8
-App.tsx:306 数据保存完成
-App.tsx:307 完整数据处理流程结束
+App.tsx:291 数据保存完成
+App.tsx:292 完整数据处理流程结束
 enkaApi.ts:735 HSR headIcon: 200148
 enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
 enkaApi.ts:742 Checking pfps.json for HSR avatar
@@ -317,119 +183,7 @@ HsrCard.tsx:174 === parsedRelics ===
 HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
 HsrCard.tsx:174 === parsedRelics ===
 HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
-App.tsx:310 强制重渲染
-App.tsx:391 开始计算星铁角色属性，hsrData.loaded: true
-App.tsx:392 playerData.detailInfo.avatarDetailList: (8) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}]
-App.tsx:397 找到的detail对象: {relicList: Array(6), rank: 3, level: 80, promotion: 6, skillTreeList: Array(20), …}
-App.tsx:615 detail.relicList: (6) [{…}, {…}, {…}, {…}, {…}, {…}]
-App.tsx:617 detail.relicList长度: 6
-App.tsx:619 relic[0]: {mainAffixId: 1, subAffixList: Array(4), tid: 61241, type: 1, level: 15, …}
-App.tsx:620 relic[0].setId: undefined
-App.tsx:621 relic[0].setID: undefined
-App.tsx:622 relic[0].hasOwnProperty('setId'): false
-App.tsx:623 relic[0].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[0]的setID为undefined，跳过
-App.tsx:619 relic[1]: {mainAffixId: 1, subAffixList: Array(4), tid: 61242, type: 2, level: 15, …}
-App.tsx:620 relic[1].setId: undefined
-App.tsx:621 relic[1].setID: undefined
-App.tsx:622 relic[1].hasOwnProperty('setId'): false
-App.tsx:623 relic[1].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[1]的setID为undefined，跳过
-App.tsx:619 relic[2]: {mainAffixId: 5, subAffixList: Array(4), tid: 61243, type: 3, level: 15, …}
-App.tsx:620 relic[2].setId: undefined
-App.tsx:621 relic[2].setID: undefined
-App.tsx:622 relic[2].hasOwnProperty('setId'): false
-App.tsx:623 relic[2].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[2]的setID为undefined，跳过
-App.tsx:619 relic[3]: {mainAffixId: 1, subAffixList: Array(4), tid: 61244, type: 4, level: 15, …}
-App.tsx:620 relic[3].setId: undefined
-App.tsx:621 relic[3].setID: undefined
-App.tsx:622 relic[3].hasOwnProperty('setId'): false
-App.tsx:623 relic[3].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[3]的setID为undefined，跳过
-App.tsx:619 relic[4]: {mainAffixId: 9, subAffixList: Array(4), tid: 63195, type: 5, level: 15, …}
-App.tsx:620 relic[4].setId: undefined
-App.tsx:621 relic[4].setID: undefined
-App.tsx:622 relic[4].hasOwnProperty('setId'): false
-App.tsx:623 relic[4].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[4]的setID为undefined，跳过
-App.tsx:619 relic[5]: {mainAffixId: 3, subAffixList: Array(4), tid: 63196, type: 6, level: 15, …}
-App.tsx:620 relic[5].setId: undefined
-App.tsx:621 relic[5].setID: undefined
-App.tsx:622 relic[5].hasOwnProperty('setId'): false
-App.tsx:623 relic[5].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[5]的setID为undefined，跳过
-App.tsx:635 生成的套装数量映射: []
-App.tsx:646 初始setBonus: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:649 套装数量映射: []
-App.tsx:650 hsrData.relics是否存在: true
-App.tsx:651 hsrData.relics.Sets是否存在: true
-App.tsx:653 hsrData.relics.Sets的键: (54) ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115', '116', '117', '118', '119', '120', '121', '122', '123', '124', '125', '126', '127', '128', '129', '130', '301', '302', '303', '304', '305', '306', '307', '308', '309', '310', '311', '312', '313', '314', '315', '316', '317', '318', '319', '320', '321', '322', '323', '324']
-App.tsx:727 计算后的setBonus: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:793 最终属性计算完成，套装效果: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:794 最终属性: {HP: 7632.69421824, Attack: 1482.1155840000001, Defence: 1013.242219, Speed: 102.2} {CriticalChance: 0.7327199980000002, CriticalDamage: 2.00028, BreakDamageAddedRatio: 0.11016, StatusResistance: 0.08208, StatusProbability: 0, …}
-App.tsx:391 开始计算星铁角色属性，hsrData.loaded: true
-App.tsx:392 playerData.detailInfo.avatarDetailList: (8) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}]
-App.tsx:397 找到的detail对象: {relicList: Array(6), rank: 3, level: 80, promotion: 6, skillTreeList: Array(20), …}
-App.tsx:615 detail.relicList: (6) [{…}, {…}, {…}, {…}, {…}, {…}]
-App.tsx:617 detail.relicList长度: 6
-App.tsx:619 relic[0]: {mainAffixId: 1, subAffixList: Array(4), tid: 61241, type: 1, level: 15, …}
-App.tsx:620 relic[0].setId: undefined
-App.tsx:621 relic[0].setID: undefined
-App.tsx:622 relic[0].hasOwnProperty('setId'): false
-App.tsx:623 relic[0].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[0]的setID为undefined，跳过
-App.tsx:619 relic[1]: {mainAffixId: 1, subAffixList: Array(4), tid: 61242, type: 2, level: 15, …}
-App.tsx:620 relic[1].setId: undefined
-App.tsx:621 relic[1].setID: undefined
-App.tsx:622 relic[1].hasOwnProperty('setId'): false
-App.tsx:623 relic[1].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[1]的setID为undefined，跳过
-App.tsx:619 relic[2]: {mainAffixId: 5, subAffixList: Array(4), tid: 61243, type: 3, level: 15, …}
-App.tsx:620 relic[2].setId: undefined
-App.tsx:621 relic[2].setID: undefined
-App.tsx:622 relic[2].hasOwnProperty('setId'): false
-App.tsx:623 relic[2].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[2]的setID为undefined，跳过
-App.tsx:619 relic[3]: {mainAffixId: 1, subAffixList: Array(4), tid: 61244, type: 4, level: 15, …}
-App.tsx:620 relic[3].setId: undefined
-App.tsx:621 relic[3].setID: undefined
-App.tsx:622 relic[3].hasOwnProperty('setId'): false
-App.tsx:623 relic[3].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[3]的setID为undefined，跳过
-App.tsx:619 relic[4]: {mainAffixId: 9, subAffixList: Array(4), tid: 63195, type: 5, level: 15, …}
-App.tsx:620 relic[4].setId: undefined
-App.tsx:621 relic[4].setID: undefined
-App.tsx:622 relic[4].hasOwnProperty('setId'): false
-App.tsx:623 relic[4].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[4]的setID为undefined，跳过
-App.tsx:619 relic[5]: {mainAffixId: 3, subAffixList: Array(4), tid: 63196, type: 6, level: 15, …}
-App.tsx:620 relic[5].setId: undefined
-App.tsx:621 relic[5].setID: undefined
-App.tsx:622 relic[5].hasOwnProperty('setId'): false
-App.tsx:623 relic[5].hasOwnProperty('setID'): false
-App.tsx:626 使用的setId: undefined
-App.tsx:631 relic[5]的setID为undefined，跳过
-App.tsx:635 生成的套装数量映射: []
-App.tsx:646 初始setBonus: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:649 套装数量映射: []
-App.tsx:650 hsrData.relics是否存在: true
-App.tsx:651 hsrData.relics.Sets是否存在: true
-App.tsx:653 hsrData.relics.Sets的键: (54) ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115', '116', '117', '118', '119', '120', '121', '122', '123', '124', '125', '126', '127', '128', '129', '130', '301', '302', '303', '304', '305', '306', '307', '308', '309', '310', '311', '312', '313', '314', '315', '316', '317', '318', '319', '320', '321', '322', '323', '324']
-App.tsx:727 计算后的setBonus: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:793 最终属性计算完成，套装效果: {HP: 0, Attack: 0, Defence: 0, Speed: 0, CriticalChance: 0, …}
-App.tsx:794 最终属性: {HP: 7632.69421824, Attack: 1482.1155840000001, Defence: 1013.242219, Speed: 102.2} {CriticalChance: 0.7327199980000002, CriticalDamage: 2.00028, BreakDamageAddedRatio: 0.11016, StatusResistance: 0.08208, StatusProbability: 0, …}
+App.tsx:295 强制重渲染
 enkaApi.ts:735 HSR headIcon: 200148
 enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
 enkaApi.ts:742 Checking pfps.json for HSR avatar
@@ -444,29 +198,9 @@ HsrCard.tsx:174 === parsedRelics ===
 HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
 enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1407.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1407.png net::ERR_CONNECTION_ABORTED
 Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
-react_stack_bottom_frame @ react-dom-client.development.js:25989
-runWithFiberInDEV @ react-dom-client.development.js:871
-commitHookEffectListMount @ react-dom-client.development.js:13249
-commitHookPassiveMountEffects @ react-dom-client.development.js:13336
-commitPassiveMountOnFiber @ react-dom-client.development.js:15484
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15718
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15519
-flushPassiveEffects @ react-dom-client.development.js:18432
-(匿名) @ react-dom-client.development.js:17923
-performWorkUntilDeadline @ scheduler.development.js:45
-<App>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
-(匿名) @ main.tsx:8
-enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1112.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1112.png net::ERR_CONNECTION_ABORTED
-Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
+(匿名) @ App.tsx:134
+(匿名) @ App.tsx:123
+(匿名) @ App.tsx:166
 react_stack_bottom_frame @ react-dom-client.development.js:25989
 runWithFiberInDEV @ react-dom-client.development.js:871
 commitHookEffectListMount @ react-dom-client.development.js:13249
@@ -484,9 +218,9 @@ exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
 (匿名) @ main.tsx:8
 enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1308.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1308.png net::ERR_CONNECTION_ABORTED
 Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
+(匿名) @ App.tsx:134
+(匿名) @ App.tsx:123
+(匿名) @ App.tsx:166
 react_stack_bottom_frame @ react-dom-client.development.js:25989
 runWithFiberInDEV @ react-dom-client.development.js:871
 commitHookEffectListMount @ react-dom-client.development.js:13249
@@ -504,9 +238,9 @@ exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
 (匿名) @ main.tsx:8
 enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1415.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1415.png net::ERR_CONNECTION_ABORTED
 Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
+(匿名) @ App.tsx:134
+(匿名) @ App.tsx:123
+(匿名) @ App.tsx:166
 react_stack_bottom_frame @ react-dom-client.development.js:25989
 runWithFiberInDEV @ react-dom-client.development.js:871
 commitHookEffectListMount @ react-dom-client.development.js:13249
@@ -524,9 +258,9 @@ exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
 (匿名) @ main.tsx:8
 enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1310.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1310.png net::ERR_CONNECTION_ABORTED
 Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
+(匿名) @ App.tsx:134
+(匿名) @ App.tsx:123
+(匿名) @ App.tsx:166
 react_stack_bottom_frame @ react-dom-client.development.js:25989
 runWithFiberInDEV @ react-dom-client.development.js:871
 commitHookEffectListMount @ react-dom-client.development.js:13249
@@ -544,9 +278,9 @@ exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
 (匿名) @ main.tsx:8
 enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1221.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1221.png net::ERR_CONNECTION_ABORTED
 Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
+(匿名) @ App.tsx:134
+(匿名) @ App.tsx:123
+(匿名) @ App.tsx:166
 react_stack_bottom_frame @ react-dom-client.development.js:25989
 runWithFiberInDEV @ react-dom-client.development.js:871
 commitHookEffectListMount @ react-dom-client.development.js:13249
@@ -564,9 +298,9 @@ exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
 (匿名) @ main.tsx:8
 enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1306.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1306.png net::ERR_CONNECTION_ABORTED
 Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
+(匿名) @ App.tsx:134
+(匿名) @ App.tsx:123
+(匿名) @ App.tsx:166
 react_stack_bottom_frame @ react-dom-client.development.js:25989
 runWithFiberInDEV @ react-dom-client.development.js:871
 commitHookEffectListMount @ react-dom-client.development.js:13249
@@ -584,157 +318,9 @@ exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
 (匿名) @ main.tsx:8
 enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1309.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1309.png net::ERR_CONNECTION_ABORTED
 Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
-react_stack_bottom_frame @ react-dom-client.development.js:25989
-runWithFiberInDEV @ react-dom-client.development.js:871
-commitHookEffectListMount @ react-dom-client.development.js:13249
-commitHookPassiveMountEffects @ react-dom-client.development.js:13336
-commitPassiveMountOnFiber @ react-dom-client.development.js:15484
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15718
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15519
-flushPassiveEffects @ react-dom-client.development.js:18432
-(匿名) @ react-dom-client.development.js:17923
-performWorkUntilDeadline @ scheduler.development.js:45
-<App>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
-(匿名) @ main.tsx:8
-enkaApi.ts:735 HSR headIcon: 200148
-enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
-enkaApi.ts:742 Checking pfps.json for HSR avatar
-enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
-enkaApi.ts:735 HSR headIcon: 200148
-enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
-enkaApi.ts:742 Checking pfps.json for HSR avatar
-enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
-enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1407.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1407.png net::ERR_CONNECTION_ABORTED
-Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
-react_stack_bottom_frame @ react-dom-client.development.js:25989
-runWithFiberInDEV @ react-dom-client.development.js:871
-commitHookEffectListMount @ react-dom-client.development.js:13249
-commitHookPassiveMountEffects @ react-dom-client.development.js:13336
-commitPassiveMountOnFiber @ react-dom-client.development.js:15484
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15718
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15519
-flushPassiveEffects @ react-dom-client.development.js:18432
-(匿名) @ react-dom-client.development.js:17923
-performWorkUntilDeadline @ scheduler.development.js:45
-<App>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
-(匿名) @ main.tsx:8
-enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1308.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1308.png net::ERR_CONNECTION_ABORTED
-Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
-react_stack_bottom_frame @ react-dom-client.development.js:25989
-runWithFiberInDEV @ react-dom-client.development.js:871
-commitHookEffectListMount @ react-dom-client.development.js:13249
-commitHookPassiveMountEffects @ react-dom-client.development.js:13336
-commitPassiveMountOnFiber @ react-dom-client.development.js:15484
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15718
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15519
-flushPassiveEffects @ react-dom-client.development.js:18432
-(匿名) @ react-dom-client.development.js:17923
-performWorkUntilDeadline @ scheduler.development.js:45
-<App>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
-(匿名) @ main.tsx:8
-enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1415.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1415.png net::ERR_CONNECTION_ABORTED
-Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
-react_stack_bottom_frame @ react-dom-client.development.js:25989
-runWithFiberInDEV @ react-dom-client.development.js:871
-commitHookEffectListMount @ react-dom-client.development.js:13249
-commitHookPassiveMountEffects @ react-dom-client.development.js:13336
-commitPassiveMountOnFiber @ react-dom-client.development.js:15484
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15718
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15519
-flushPassiveEffects @ react-dom-client.development.js:18432
-(匿名) @ react-dom-client.development.js:17923
-performWorkUntilDeadline @ scheduler.development.js:45
-<App>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
-(匿名) @ main.tsx:8
-enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1310.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1310.png net::ERR_CONNECTION_ABORTED
-Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
-react_stack_bottom_frame @ react-dom-client.development.js:25989
-runWithFiberInDEV @ react-dom-client.development.js:871
-commitHookEffectListMount @ react-dom-client.development.js:13249
-commitHookPassiveMountEffects @ react-dom-client.development.js:13336
-commitPassiveMountOnFiber @ react-dom-client.development.js:15484
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15718
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15519
-flushPassiveEffects @ react-dom-client.development.js:18432
-(匿名) @ react-dom-client.development.js:17923
-performWorkUntilDeadline @ scheduler.development.js:45
-<App>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
-(匿名) @ main.tsx:8
-enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1221.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1221.png net::ERR_CONNECTION_ABORTED
-Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
-react_stack_bottom_frame @ react-dom-client.development.js:25989
-runWithFiberInDEV @ react-dom-client.development.js:871
-commitHookEffectListMount @ react-dom-client.development.js:13249
-commitHookPassiveMountEffects @ react-dom-client.development.js:13336
-commitPassiveMountOnFiber @ react-dom-client.development.js:15484
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15718
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15519
-flushPassiveEffects @ react-dom-client.development.js:18432
-(匿名) @ react-dom-client.development.js:17923
-performWorkUntilDeadline @ scheduler.development.js:45
-<App>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
-(匿名) @ main.tsx:8
-enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1306.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1306.png net::ERR_CONNECTION_ABORTED
-Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
-react_stack_bottom_frame @ react-dom-client.development.js:25989
-runWithFiberInDEV @ react-dom-client.development.js:871
-commitHookEffectListMount @ react-dom-client.development.js:13249
-commitHookPassiveMountEffects @ react-dom-client.development.js:13336
-commitPassiveMountOnFiber @ react-dom-client.development.js:15484
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15718
-recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:15439
-commitPassiveMountOnFiber @ react-dom-client.development.js:15519
-flushPassiveEffects @ react-dom-client.development.js:18432
-(匿名) @ react-dom-client.development.js:17923
-performWorkUntilDeadline @ scheduler.development.js:45
-<App>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
-(匿名) @ main.tsx:8
-enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1309.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1309.png net::ERR_CONNECTION_ABORTED
-Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
+(匿名) @ App.tsx:134
+(匿名) @ App.tsx:123
+(匿名) @ App.tsx:166
 react_stack_bottom_frame @ react-dom-client.development.js:25989
 runWithFiberInDEV @ react-dom-client.development.js:871
 commitHookEffectListMount @ react-dom-client.development.js:13249
@@ -752,9 +338,9 @@ exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
 (匿名) @ main.tsx:8
 enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1112.png:1   GET https://enka.mirrors.gg-services.cn/ui/UI_Gacha_AvatarImg_avatar_1112.png net::ERR_CONNECTION_ABORTED
 Image
-(匿名) @ App.tsx:149
-(匿名) @ App.tsx:138
-(匿名) @ App.tsx:181
+(匿名) @ App.tsx:134
+(匿名) @ App.tsx:123
+(匿名) @ App.tsx:166
 react_stack_bottom_frame @ react-dom-client.development.js:25989
 runWithFiberInDEV @ react-dom-client.development.js:871
 commitHookEffectListMount @ react-dom-client.development.js:13249
@@ -770,3 +356,471 @@ performWorkUntilDeadline @ scheduler.development.js:45
 <App>
 exports.jsxDEV @ react-jsx-dev-runtime.development.js:335
 (匿名) @ main.tsx:8
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+enkaApi.ts:758 Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+HsrCard.tsx:174 === parsedRelics ===
+HsrCard.tsx:175 (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+enkaApi.ts:735 HSR headIcon: 200148
+enkaApi.ts:736 HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+enkaApi.ts:742 Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ === parsedRelics ===
+ (6) [{…}, {…}, {…}, {…}, {…}, {…}]
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png
+ HSR headIcon: 200148
+ HSR playerInfo: {worldLevel: 6, privacySettingInfo: {…}, headIcon: 200148, signature: 'Something to believe in to fight for .', avatarDetailList: Array(8), …}
+ Checking pfps.json for HSR avatar
+ Found HSR avatar in pfps.json: https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Series/200148.png

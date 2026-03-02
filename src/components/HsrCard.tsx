@@ -114,38 +114,38 @@ export const STAT_MAP: Record<string, {
   isFlat?: boolean; 
 }> = { 
   // 游戏内优先显示的基础属性
-  HP: { icon: <HpIcon />, name: '生命值', type: 'hp', maxValue: 20000, isFlat: true }, 
-  Attack: { icon: <AtkIcon />, name: '攻击力', type: 'atk', maxValue: 4000, isFlat: true }, 
-  Defence: { icon: <DefIcon />, name: '防御力', type: 'def', maxValue: 3000, isFlat: true }, 
+  HP: { icon: <HpIcon />, name: '生命值', type: 'hp', maxValue: 11000, isFlat: true }, 
+  Attack: { icon: <AtkIcon />, name: '攻击力', type: 'atk', maxValue: 4250, isFlat: true }, 
+  Defence: { icon: <DefIcon />, name: '防御力', type: 'def', maxValue: 4250, isFlat: true }, 
   Speed: { icon: <SpeedIcon />, name: '速度', type: 'speed', maxValue: 200, isFlat: true }, 
   SpeedDelta: { icon: <SpeedIcon />, name: '速度', type: 'speed', maxValue: 200, isFlat: true }, 
   
   // 核心双爆属性
   CriticalChance: { icon: <CritRateIcon />, name: '暴击率', type: 'crit_rate', maxValue: 100 }, 
-  CriticalDamage: { icon: <CritDmgIcon />, name: '暴击伤害', type: 'crit_dmg', maxValue: 300 }, 
+  CriticalDamage: { icon: <CritDmgIcon />, name: '暴击伤害', type: 'crit_dmg', maxValue: 250 }, 
   
   // 功能性属性（严格对齐游戏内顺序）
-  BreakDamageAddedRatio: { icon: <BreakDamageIcon />, name: '击破特攻', type: 'break_damage', maxValue: 300 }, 
-  SPRatioBase: { icon: <EnergyRechargeIcon />, name: '能量恢复效率', type: 'energy_recharge', maxValue: 200 }, 
+  BreakDamageAddedRatio: { icon: <BreakDamageIcon />, name: '击破特攻', type: 'break_damage', maxValue: 275 }, 
+  SPRatioBase: { icon: <EnergyRechargeIcon />, name: '能量恢复效率', type: 'energy_recharge', maxValue: 150 }, 
   StatusResistance: { icon: <StatusResistanceIcon />, name: '效果抵抗', type: 'status_resistance', maxValue: 100 }, 
   StatusProbability: { icon: <StatusProbabilityIcon />, name: '效果命中', type: 'status_probability', maxValue: 100 }, 
   
   // 属性增伤
-  QuantumAddedRatio: { icon: <ElementDamageIcon />, name: '量子属性伤害提高', type: 'quantum_damage', maxValue: 200 }, 
-  FireAddedRatio: { icon: <ElementDamageIcon />, name: '火属性伤害提高', type: 'fire_damage', maxValue: 200 }, 
-  IceAddedRatio: { icon: <ElementDamageIcon />, name: '冰属性伤害提高', type: 'ice_damage', maxValue: 200 }, 
-  ThunderAddedRatio: { icon: <ElementDamageIcon />, name: '雷属性伤害提高', type: 'thunder_damage', maxValue: 200 }, 
-  WindAddedRatio: { icon: <ElementDamageIcon />, name: '风属性伤害提高', type: 'wind_damage', maxValue: 200 }, 
-  ImaginaryAddedRatio: { icon: <ElementDamageIcon />, name: '虚数属性伤害提高', type: 'imaginary_damage', maxValue: 200 }, 
-  PhysicalAddedRatio: { icon: <ElementDamageIcon />, name: '物理属性伤害提高', type: 'physical_damage', maxValue: 200 }, 
+  QuantumAddedRatio: { icon: <ElementDamageIcon />, name: '量子属性伤害提高', type: 'quantum_damage', maxValue: 100 }, 
+  FireAddedRatio: { icon: <ElementDamageIcon />, name: '火属性伤害提高', type: 'fire_damage', maxValue: 100 }, 
+  IceAddedRatio: { icon: <ElementDamageIcon />, name: '冰属性伤害提高', type: 'ice_damage', maxValue: 100 }, 
+  ThunderAddedRatio: { icon: <ElementDamageIcon />, name: '雷属性伤害提高', type: 'thunder_damage', maxValue: 100 }, 
+  WindAddedRatio: { icon: <ElementDamageIcon />, name: '风属性伤害提高', type: 'wind_damage', maxValue: 100 }, 
+  ImaginaryAddedRatio: { icon: <ElementDamageIcon />, name: '虚数属性伤害提高', type: 'imaginary_damage', maxValue: 100 }, 
+  PhysicalAddedRatio: { icon: <ElementDamageIcon />, name: '物理属性伤害提高', type: 'physical_damage', maxValue: 100 }, 
   
   // 次要属性（排序靠后，不优先显示）
   HPDelta: { icon: <HpIcon />, name: '固定生命值', type: 'hp', maxValue: 10000, isFlat: true }, 
-  HPAddedRatio: { icon: <HpIcon />, name: '生命值百分比', type: 'hp', maxValue: 200 }, 
+  HPAddedRatio: { icon: <HpIcon />, name: '生命值百分比', type: 'hp', maxValue: 100 }, 
   AttackDelta: { icon: <AtkIcon />, name: '固定攻击力', type: 'atk', maxValue: 2000, isFlat: true }, 
-  AttackAddedRatio: { icon: <AtkIcon />, name: '攻击力百分比', type: 'atk', maxValue: 200 }, 
+  AttackAddedRatio: { icon: <AtkIcon />, name: '攻击力百分比', type: 'atk', maxValue: 100 }, 
   DefenceDelta: { icon: <DefIcon />, name: '固定防御力', type: 'def', maxValue: 2000, isFlat: true }, 
-  DefenceAddedRatio: { icon: <DefIcon />, name: '防御力百分比', type: 'def', maxValue: 200 }, 
+  DefenceAddedRatio: { icon: <DefIcon />, name: '防御力百分比', type: 'def', maxValue: 100 }, 
   HealExp: { icon: <HealExpIcon />, name: '治疗量加成', type: 'heal_exp', maxValue: 100 }, 
  };
 
@@ -171,8 +171,6 @@ const HsrCard: React.FC<HsrCardProps> = ({ selectedAvatar }) => {
   
   // 处理遗器数据
   const parsedRelics: Relic[] = relicList ? parseHsrRelics(relicList) : [];
-  console.log('=== parsedRelics ===');
-  console.log(parsedRelics);
 
   return (
     <div className="hsr-card-container">
@@ -315,6 +313,7 @@ const HsrCard: React.FC<HsrCardProps> = ({ selectedAvatar }) => {
                     <div 
                       key={index} 
                       className="weapon-stat-item-hsr" 
+                      data-stat-type={displayStat.type}
                     >
                       <div className="weapon-stat-info-hsr">
                         <span className="stat-icon-hsr">{displayStat.icon}</span>

@@ -1298,6 +1298,9 @@ body::before {
 
 .player-data-hsr .artifact-main-info-hsr {
   flex: 1;
+  padding: 0.4rem;
+  border-radius: 6px;
+  transition: all 0.3s ease;
 }
 
 .player-data-hsr .artifact-main-value-hsr {
@@ -1355,7 +1358,11 @@ body::before {
 }
 
 .player-data-hsr .sub-stat-item-hsr:hover,
-.player-data-hsr .sub-stat-item-hsr.hovered {
+.player-data-hsr .sub-stat-item-hsr.hovered,
+.player-data-hsr .weapon-stat-item-hsr:hover,
+.player-data-hsr .weapon-stat-item-hsr.hovered,
+.player-data-hsr .artifact-main-info-hsr:hover,
+.player-data-hsr .artifact-main-info-hsr.hovered {
   background: rgba(255, 255, 255, 0.08);
   transform: translateX(4px);
 }

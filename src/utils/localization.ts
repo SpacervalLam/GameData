@@ -128,20 +128,15 @@ const gameData: Record<string, {
  */
 export async function loadLocalizationData() {
   try {
-    console.log('开始加载本地化文件...');
-    
     // 加载通用本地化文件
     const locResponse = await fetch('/API-docs/store/loc.json');
-    console.log('loc.json 响应状态:', locResponse.status);
     if (locResponse.ok) {
       const locData = await locResponse.json();
       localizationData = locData;
-      console.log('loc.json 加载成功，包含', Object.keys(localizationData).length, '种语言');
     }
     
     // 加载原神本地化文件
     const giLocsResponse = await fetch('/API-docs/store/gi/locs.json');
-    console.log('gi/locs.json 响应状态:', giLocsResponse.status);
     if (giLocsResponse.ok) {
       const giLocsData = await giLocsResponse.json();
       // 合并数据，优先使用原神的本地化数据
@@ -154,17 +149,14 @@ export async function loadLocalizationData() {
           ...giLocsData[lang]
         };
       }
-      console.log('gi/locs.json 加载成功，合并到本地化数据');
     }
     
     // 加载星铁本地化文件
     const hsrLocsResponse = await fetch('/API-docs/store/hsr/hsr.json');
-    console.log('hsr.json 响应状态:', hsrLocsResponse.status);
     if (hsrLocsResponse.ok) {
       const hsrLocsData = await hsrLocsResponse.json();
       // 保存星铁本地化数据到专用对象
       hsrLocalizationData = hsrLocsData;
-      console.log('hsr.json 加载成功，保存到 hsrLocalizationData');
     }
     
     // 加载原神数据
@@ -195,28 +187,24 @@ async function loadGenshinData() {
     const charactersResponse = await fetch('/API-docs/store/characters.json');
     if (charactersResponse.ok) {
       gameData.genshin.characters = await charactersResponse.json();
-      console.log('原神角色数据加载成功，包含', Object.keys(gameData.genshin.characters).length, '个角色');
     }
     
     // 加载武器数据
     const weaponsResponse = await fetch('/API-docs/store/gi/weapons.json');
     if (weaponsResponse.ok) {
       gameData.genshin.weapons = await weaponsResponse.json();
-      console.log('原神武器数据加载成功，包含', Object.keys(gameData.genshin.weapons).length, '个武器');
     }
     
     // 加载圣遗物数据
       const artifactsResponse = await fetch('/API-docs/store/gi/relics.json');
       if (artifactsResponse.ok) {
         gameData.genshin.artifacts = await artifactsResponse.json();
-        console.log('原神圣遗物数据加载成功，包含', gameData.genshin.artifacts ? Object.keys(gameData.genshin.artifacts).length : 0, '个圣遗物');
       }
     
     // 加载头像数据
     const pfpsResponse = await fetch('/API-docs/store/gi/pfps.json');
     if (pfpsResponse.ok) {
       gameData.genshin.pfps = await pfpsResponse.json();
-      console.log('原神头像数据加载成功，包含', Object.keys(gameData.genshin.pfps).length, '个头像');
     }
   } catch (error) {
     console.error('Error loading Genshin data:', error);
@@ -232,71 +220,60 @@ async function loadStarRailData() {
     const charactersResponse = await fetch('/API-docs/store/hsr/avatars.json');
     if (charactersResponse.ok) {
       gameData.starrail.characters = await charactersResponse.json();
-      console.log('星铁角色数据加载成功，包含', Object.keys(gameData.starrail.characters).length, '个角色');
     }
     
     // 加载武器数据
     const weaponsResponse = await fetch('/API-docs/store/hsr/weapons.json');
     if (weaponsResponse.ok) {
       gameData.starrail.weapons = await weaponsResponse.json();
-      console.log('星铁武器数据加载成功，包含', Object.keys(gameData.starrail.weapons).length, '个武器');
     }
     
     // 加载遗器数据
     const relicsResponse = await fetch('/API-docs/store/hsr/relics.json');
-    console.log('relics.json 响应状态:', relicsResponse.status);
     if (relicsResponse.ok) {
       gameData.starrail.relics = await relicsResponse.json();
-      console.log('星铁遗器数据加载成功，包含', gameData.starrail.relics ? Object.keys(gameData.starrail.relics).length : 0, '个遗器');
     }
     
     // 加载头像数据
     const pfpsResponse = await fetch('/API-docs/store/hsr/pfps.json');
     if (pfpsResponse.ok) {
       gameData.starrail.pfps = await pfpsResponse.json();
-      console.log('星铁头像数据加载成功，包含', Object.keys(gameData.starrail.pfps).length, '个头像');
     }
     
     // 加载 ranks.json 数据
     const ranksResponse = await fetch('/API-docs/store/hsr/ranks.json');
     if (ranksResponse.ok) {
       gameData.starrail.ranks = await ranksResponse.json();
-      console.log('星铁 ranks 数据加载成功');
     }
     
     // 加载 skills.json 数据
     const skillsResponse = await fetch('/API-docs/store/hsr/skills.json');
     if (skillsResponse.ok) {
       gameData.starrail.skills = await skillsResponse.json();
-      console.log('星铁 skills 数据加载成功');
     }
     
     // 加载 tree.json 数据
     const treeResponse = await fetch('/API-docs/store/hsr/tree.json');
     if (treeResponse.ok) {
       gameData.starrail.tree = await treeResponse.json();
-      console.log('星铁 tree 数据加载成功');
     }
     
     // 加载 affixes.json 数据
     const affixesResponse = await fetch('/API-docs/store/hsr/affixes.json');
     if (affixesResponse.ok) {
       gameData.starrail.affixes = await affixesResponse.json();
-      console.log('星铁 affixes 数据加载成功');
     }
     
     // 加载honker_avatars数据（用于头像）
     const honkerAvatarsResponse = await fetch('/API-docs/store/hsr/honker_avatars.json');
     if (honkerAvatarsResponse.ok) {
       gameData.starrail.honkerAvatars = await honkerAvatarsResponse.json();
-      console.log('星铁honker_avatars数据加载成功');
     }
     
     // 加载honker_characters数据（用于角色信息）
     const honkerCharactersResponse = await fetch('/API-docs/store/hsr/honker_characters.json');
     if (honkerCharactersResponse.ok) {
       gameData.starrail.honkerCharacters = await honkerCharactersResponse.json();
-      console.log('星铁honker_characters数据加载成功');
     }
   } catch (error) {
     console.error('Error loading Star Rail data:', error);
@@ -312,28 +289,24 @@ async function loadZenlessData() {
     const charactersResponse = await fetch('/API-docs/store/zzz/avatars.json');
     if (charactersResponse.ok) {
       gameData.zenless.characters = await charactersResponse.json();
-      console.log('绝区零角色数据加载成功，包含', Object.keys(gameData.zenless.characters).length, '个角色');
     }
     
     // 加载武器数据
     const weaponsResponse = await fetch('/API-docs/store/zzz/weapons.json');
     if (weaponsResponse.ok) {
       gameData.zenless.weapons = await weaponsResponse.json();
-      console.log('绝区零武器数据加载成功，包含', Object.keys(gameData.zenless.weapons).length, '个武器');
     }
     
     // 加载装备数据
-      const equipmentsResponse = await fetch('/API-docs/store/zzz/equipments.json');
-      if (equipmentsResponse.ok) {
-        gameData.zenless.equipments = await equipmentsResponse.json();
-        console.log('绝区零装备数据加载成功，包含', gameData.zenless.equipments ? Object.keys(gameData.zenless.equipments).length : 0, '个装备');
-      }
+    const equipmentsResponse = await fetch('/API-docs/store/zzz/equipments.json');
+    if (equipmentsResponse.ok) {
+      gameData.zenless.equipments = await equipmentsResponse.json();
+    }
     
     // 加载头像数据
     const pfpsResponse = await fetch('/API-docs/store/zzz/pfps.json');
     if (pfpsResponse.ok) {
       gameData.zenless.pfps = await pfpsResponse.json();
-      console.log('绝区零头像数据加载成功，包含', Object.keys(gameData.zenless.pfps).length, '个头像');
     }
   } catch (error) {
     console.error('Error loading Zenless data:', error);
@@ -346,7 +319,6 @@ async function loadZenlessData() {
 async function loadWutheringData() {
   try {
     // 鸣潮数据暂时使用原神的结构
-    console.log('鸣潮数据加载中...');
   } catch (error) {
     console.error('Error loading Wuthering data:', error);
   }

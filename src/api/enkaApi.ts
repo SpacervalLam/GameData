@@ -128,38 +128,24 @@ export async function getPlayerData(uid: string, game: string, onlyInfo: boolean
   // 检查缓存
   const cached = cache.get(cacheKey);
   if (cached && Date.now() < cached.expiry) {
-    console.log(`缓存命中：${cacheKey}`);
     return cached.data;
   }
-  console.log(`缓存未命中，发起新请求：${cacheKey}`);
   
   try {
     const url = `${ENKA_API_BASE}${gamePrefix}/uid/${uid}${onlyInfo ? '?info' : ''}`;
-    console.log(`正在请求 ${game} 数据，路径: ${url}`);
-    console.log(`游戏类型: ${game}, 路径前缀: ${gamePrefix}, UID: ${uid}, onlyInfo: ${onlyInfo}`);
     
     const response = await axios.get<EnkaResponse>(url, {
       timeout: 30000 // 增加到 30 秒超时
     });
     
-    console.log(`${game} 数据请求成功，状态码: ${response.status}`);
-    console.log(`${game} 响应数据预览:`, JSON.stringify(response.data, null, 2).substring(0, 500) + '...');
-    
     // 设置缓存
     const expiry = Date.now() + (response.data.ttl * 1000);
-    console.log(`设置缓存：${cacheKey}，过期时间：${new Date(expiry).toLocaleString()}`);
     cache.set(cacheKey, { data: response.data, expiry });
     
     return response.data;
   } catch (error: any) {
-    console.error('Error fetching player data:', error);
-    console.error('错误详情:', error.message);
-    console.error('错误堆栈:', error.stack);
-    
     // 处理不同的 HTTP 状态码
     if (error.response) {
-      console.error('响应状态:', error.response.status);
-      console.error('响应数据:', error.response.data);
       const status = error.response.status;
       switch (status) {
         case 400:
@@ -732,14 +718,11 @@ export function getPlayerAvatarUrl(playerInfo: any, game: string): string {
   
   if (gameApi === 'hsr') {
     // HSR 需使用 headIcon 字段，并从 pfps.json 中查找
-    console.log('HSR headIcon:', playerInfo.headIcon);
-    console.log('HSR playerInfo:', playerInfo);
     const iconId = playerInfo.headIcon;
     if (iconId) {
       try {
         // 尝试从 pfps.json 中获取头像
         if (gameData.starrail && gameData.starrail.pfps) {
-          console.log('Checking pfps.json for HSR avatar');
           const iconIdStr = iconId.toString();
           if (gameData.starrail.pfps[iconIdStr]) {
             const pfp = gameData.starrail.pfps[iconIdStr];
@@ -755,14 +738,12 @@ export function getPlayerAvatarUrl(playerInfo: any, game: string): string {
                 // 如果 Icon 不以 / 开头，使用 BASE_URL 拼接
                 avatarUrl = `${BASE_URL}${pfp.Icon}`;
               }
-              console.log('Found HSR avatar in pfps.json:', avatarUrl);
               return avatarUrl;
             }
           }
         }
         // 回退到默认的头像 URL 格式
         const avatarUrl = `https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Avatar/${iconId}.png`;
-        console.log('Generated HSR avatar URL:', avatarUrl);
         return avatarUrl;
       } catch (error) {
         console.error('Error getting HSR avatar:', error);

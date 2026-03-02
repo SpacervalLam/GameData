@@ -133,10 +133,6 @@ const GenshinCard = ({ selectedAvatar, element = 'electro' }: GenshinCardProps) 
   // 武器数据
   const weapon = useMemo(() => {
     const foundWeapon = selectedAvatar.equipList?.find((item: any) => item.flat.itemType === 'ITEM_WEAPON');
-    // 打印武器数据结构，特别是weaponStats
-    if (foundWeapon && foundWeapon.flat?.weaponStats) {
-      console.log('Weapon Stats:', foundWeapon.flat.weaponStats);
-    }
     return foundWeapon;
   }, [selectedAvatar]);
 
