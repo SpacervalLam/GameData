@@ -1,13 +1,20 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { GameType } from './types';
-import { getPlayerData as fetchPlayerData, parseGachaUrl, getGachaRecords as fetchGachaRecords, clearExpiredCache, getPlayerAvatarUrl, getArtifactPropName, getArtifactPropType } from './api/enkaApi';
+import { getPlayerData as fetchPlayerData, parseGachaUrl, getGachaRecords as fetchGachaRecords, clearExpiredCache, getPlayerAvatarUrl, getArtifactPropName, getArtifactPropType, parseHsrRelics } from './api/enkaApi';
 import GenshinCard from './components/GenshinCard';
-import HsrCard from './components/HsrCard';
+import HsrCard, { AtkIcon, STAT_MAP } from './components/HsrCard';
 import { GachaStatsChart } from './components/GachaStatsChart';
 import { savePlayerData, getPlayerData as getStoredPlayerData, saveGachaRecords, getGachaRecords as getStoredGachaRecords } from './utils/storage';
 import { getGachaConfig, generateProbabilityCurve } from './utils/gachaProbability';
-import { getCharacterName, getCharacterEnglishName, getArtifactName, getCharacterElement, getSkillIconUrls, getConstellationIconUrls } from './utils/localization';
+import { getCharacterName, getCharacterEnglishName, getArtifactName, getCharacterElement, getSkillIconUrls, getConstellationIconUrls, getHsrRelicSetName, getHsrRelicIcon, getHsrAvatarCutin, getHsrAvatarIcon } from './utils/localization';
+
+
+
+// 导入样式
 import './App.css';
+import './App.hsr.css';
+
+
 
 
 
@@ -21,11 +28,17 @@ const IMAGE_CDN = {
 };
 
 // 工具函数：生成头像URL（根据游戏类型生成不同格式）
-const getAvatarUrl = (englishName: string, game: string = 'genshin') => {
+const getAvatarUrl = (avatarId: number | string, game: string = 'genshin') => {
   if (game === 'starrail') {
-    return `${IMAGE_CDN.avatar}/AvatarRoundIcon/${englishName}.png`;
+    // 回退到原方法
+    const englishName = typeof avatarId === 'string' ? avatarId : getCharacterEnglishName(avatarId, game);
+    if (englishName) {
+      return `${IMAGE_CDN.avatar}/AvatarRoundIcon/${englishName}.png`;
+    }
   }
-  return `${IMAGE_CDN.avatar}/UI_AvatarIcon_${englishName}.png`;
+  // 原神逻辑
+  const englishName = typeof avatarId === 'string' ? avatarId : getCharacterEnglishName(avatarId, game);
+  return englishName ? `${IMAGE_CDN.avatar}/UI_AvatarIcon_${englishName}.png` : DEFAULT_AVATAR;
 };
 // 工具函数：生成立绘URL（国内镜像优先，海外兜底）
 const getSplashUrl = (englishName: string) => `${IMAGE_CDN.splash.primary}/UI_Gacha_AvatarImg_${englishName}.png`;
@@ -46,6 +59,63 @@ function App() {
   const [selectedAvatarId, setSelectedAvatarId] = useState<number | null>(null);
   // ========== 优化3：新增立绘加载状态 ==========
   const [isSplashLoading, setIsSplashLoading] = useState(true);
+  // 控制输入组件的显示状态
+  const [inputsVisible, setInputsVisible] = useState(true);
+  // 拖拽状态
+  const [isDragging, setIsDragging] = useState(false);
+  const [startY, setStartY] = useState(0);
+  
+  // 星穹铁道元数据状态
+  const [hsrData, setHsrData] = useState({
+    relics: null,
+    ranks: null,
+    tree: null,
+    skills: null,
+    avatars: null,
+    weapons: null,
+    loaded: false
+  });
+
+  // 加载星穹铁道元数据
+  useEffect(() => {
+    const loadHsrData = async () => {
+      try {
+        const [relicsRes, ranksRes, treeRes, skillsRes, avatarsRes, weaponsRes] = await Promise.all([
+          fetch('/API-docs/store/hsr/relics.json'),
+          fetch('/API-docs/store/hsr/ranks.json'),
+          fetch('/API-docs/store/hsr/tree.json'),
+          fetch('/API-docs/store/hsr/skills.json'),
+          fetch('/API-docs/store/hsr/avatars.json'),
+          fetch('/API-docs/store/hsr/weapons.json')
+        ]);
+        
+        const [relics, ranks, tree, skills, avatars, weapons] = await Promise.all([
+          relicsRes.json(),
+          ranksRes.json(),
+          treeRes.json(),
+          skillsRes.json(),
+          avatarsRes.json(),
+          weaponsRes.json()
+        ]);
+        
+        setHsrData({
+          relics,
+          ranks,
+          tree,
+          skills,
+          avatars,
+          weapons,
+          loaded: true
+        });
+      } catch (error) {
+        console.error('加载星穹铁道元数据失败:', error);
+      }
+    };
+    
+    loadHsrData();
+  }, []);
+
+
 
   // ========== 预加载函数：同时预加载头像小图+立绘大图（核心修改） ==========
   const preloadAllImages = useCallback((avatarList: any[]) => {
@@ -55,7 +125,7 @@ function App() {
       if (!englishName) return;
       // 1. 预加载头像小图（原CDN，小图，无压力）
       const avatarImg = new Image();
-      avatarImg.src = getAvatarUrl(englishName);
+      avatarImg.src = getAvatarUrl(avatar.avatarId, currentGame);
       avatarImg.onerror = () => {
         avatarImg.src = DEFAULT_AVATAR; // 头像兜底到未知图
       };
@@ -66,7 +136,7 @@ function App() {
         splashImg.src = getSplashFallbackUrl(englishName);
       };
     });
-  }, []);
+  }, [currentGame]);
 
   // 加载存储的数据
   useEffect(() => {
@@ -112,6 +182,39 @@ function App() {
     }, 60000);
     return () => clearInterval(interval);
   }, []);
+
+
+
+  // 当playerData加载完成时，隐藏输入组件
+  useEffect(() => {
+    if (playerData) {
+      setInputsVisible(false);
+    }
+  }, [playerData]);
+
+  // 拖拽事件处理函数
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setIsDragging(true);
+    setStartY(e.clientY);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (isDragging) {
+      const deltaY = e.clientY - startY;
+      // 如果向下拖拽超过50px，显示输入组件
+      if (deltaY > 50) {
+        setInputsVisible(true);
+      }
+      // 如果向上拖拽超过50px，隐藏输入组件
+      if (deltaY < -50) {
+        setInputsVisible(false);
+      }
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
 
   // 添加联动悬浮效果的事件处理
   useEffect(() => {
@@ -177,10 +280,21 @@ function App() {
       });
       
       // 处理完整数据
+      console.log('开始获取完整数据...');
       const fullData = await fullDataPromise;
+      console.log('完整数据获取成功，开始更新状态...');
+      console.log('完整数据预览:', JSON.stringify(fullData, null, 2).substring(0, 300) + '...');
       // 完整数据获取成功后更新
       setPlayerData(fullData);
+      console.log('状态更新完成，开始保存数据...');
       await savePlayerData(uid, currentGame, fullData);
+      console.log('数据保存完成');
+      console.log('完整数据处理流程结束');
+      // 强制触发一次重渲染
+      setTimeout(() => {
+        console.log('强制重渲染');
+        setPlayerData({...fullData});
+      }, 100);
     } catch (err: any) {
       setError(err.message || '获取玩家数据失败');
       console.error(err);
@@ -255,103 +369,438 @@ function App() {
     return generateProbabilityCurve(config);
   };
 
-  // ========== 优化4：useMemo缓存选中角色数据，避免重复计算 ==========
-  const selectedAvatar = useMemo(() => {
-    if (!selectedAvatarId) return null;
-    
-    if (currentGame === GameType.STARRAIL && playerData?.detailInfo?.avatarDetailList) {
-      // 处理星铁数据结构
-      const detail = playerData.detailInfo.avatarDetailList.find(
-        (item: any) => item.avatarId === selectedAvatarId
-      );
-      if (detail) {
-        // 构建属性数据
-        const properties: Array<{ type: string; value: number; added: number }> = [];
-        
-        // 从角色基础属性中获取属性
-        if (detail.properties) {
-          detail.properties.forEach((prop: any) => {
-            properties.push({
-              type: prop.type,
-              value: prop.value || 0,
-              added: prop.added || 0
-            });
-          });
-        }
-        
-        // 从光锥中获取基础属性
-        if (detail.equipment && detail.equipment._flat && detail.equipment._flat.props) {
-          detail.equipment._flat.props.forEach((prop: any) => {
-            // 查找是否已存在该属性
-            const existingProp = properties.find((p) => p.type === prop.type);
-            if (existingProp) {
-              existingProp.added += prop.value || 0;
-            } else {
-              properties.push({
-                type: prop.type,
-                value: 0,
-                added: prop.value || 0
-              });
-            }
-          });
-        }
-        
-        // 从遗器中获取属性
-        if (detail.relicList) {
-          detail.relicList.forEach((relic: any) => {
-            if (relic._flat && relic._flat.props) {
-              relic._flat.props.forEach((prop: any) => {
-                // 查找是否已存在该属性
-                const existingProp = properties.find((p) => p.type === prop.type);
-                if (existingProp) {
-                  existingProp.added += prop.value || 0;
-                } else {
-                  properties.push({
-                    type: prop.type,
-                    value: 0,
-                    added: prop.value || 0
-                  });
-                }
-              });
-            }
-          });
-        }
-        
-        return {
-          avatarId: detail.avatarId,
-          level: detail.level,
-          rank: detail.promotion || 0,
-          equipment: detail.equipment,
-          relicList: detail.relicList,
-          properties: properties,
-          avatarDetailList: [detail],
-          detailInfo: playerData.detailInfo
-        };
-      }
-    } else if (playerData?.avatarInfoList) {
-      // 处理原神数据结构
-      return playerData.avatarInfoList.find(
-        (avatar: any) => avatar.avatarId === selectedAvatarId
-      );
-    }
-    
-    return null;
-  }, [playerData?.avatarInfoList, playerData?.detailInfo?.avatarDetailList, selectedAvatarId, currentGame]);
+const selectedAvatar = useMemo(() => {
+  if (!selectedAvatarId) return null;
+  
+  if (currentGame === GameType.STARRAIL && playerData?.detailInfo?.avatarDetailList && hsrData.loaded) {
+    // 处理星铁数据结构
+    const detail = playerData.detailInfo.avatarDetailList.find(
+      (item: any) => item.avatarId === selectedAvatarId
+    );
+    if (detail) {
+      // ===================== 1. 初始化基础数据（严格对齐星铁公式）=====================
+      // 基础属性结构：{ base: 基础白值, flat: 固定加成, percent: 百分比加成 }
+      const baseStats = {
+        HP: { base: 0, flat: 0, percent: 0 },
+        Attack: { base: 0, flat: 0, percent: 0 },
+        Defence: { base: 0, flat: 0, percent: 0 },
+        Speed: { base: 0, flat: 0, percent: 0 },
+      };
 
+      // 百分比属性结构（基础值+额外加成）
+      const percentStats = {
+        CriticalChance: { base: 0.05, add: 0 }, // 全角色基础暴击率5%
+        CriticalDamage: { base: 0.5, add: 0 },   // 全角色基础暴伤50%
+        BreakDamageAddedRatio: { base: 0, add: 0 },
+        StatusResistance: { base: 0, add: 0 },
+        StatusProbability: { base: 0, add: 0 },
+        SPRatioBase: { base: 1.0, add: 0 }, // 基础能量恢复100%
+        HealExp: { base: 0, add: 0 },
+        // 全元素增伤
+        QuantumAddedRatio: { base: 0, add: 0 },
+        FireAddedRatio: { base: 0, add: 0 },
+        IceAddedRatio: { base: 0, add: 0 },
+        ThunderAddedRatio: { base: 0, add: 0 },
+        WindAddedRatio: { base: 0, add: 0 },
+        ImaginaryAddedRatio: { base: 0, add: 0 },
+        PhysicalAddedRatio: { base: 0, add: 0 },
+      };
+
+      // ===================== 2. 加载角色基础白值（从元数据，无修改）=====================
+      const avatarData = hsrData.avatars ? hsrData.avatars[detail.avatarId] : null;
+      const promotion = detail.promotion || 0;
+      const level = detail.level || 80;
+      if (avatarData && avatarData.Promotion && avatarData.Promotion[promotion]) {
+        const promoData = avatarData.Promotion[promotion];
+        baseStats.HP.base = promoData.HPBase + (promoData.HPAdd || 0) * (level - 1);
+        baseStats.Attack.base = promoData.AttackBase + (promoData.AttackAdd || 0) * (level - 1);
+        baseStats.Defence.base = promoData.DefenceBase + (promoData.DefenceAdd || 0) * (level - 1);
+        baseStats.Speed.base = promoData.SpeedBase || 100;
+      }
+
+      // ===================== 3. 叠加光锥基础属性（移除触发型buff，仅保留常驻）=====================
+    if (detail.equipment) {
+      const lightConeTid = detail.equipment.tid;
+      const lightConePromotion = detail.equipment.promotion || 0;
+      const lightConeLevel = detail.equipment.level || 80;
+      const weaponData = hsrData.weapons ? hsrData.weapons[lightConeTid] : null;
+      
+      // 光锥基础白值叠加（无修改）
+      if (weaponData && weaponData.Promotion && weaponData.Promotion[lightConePromotion]) {
+        const weaponPromo = weaponData.Promotion[lightConePromotion];
+        baseStats.HP.base += weaponPromo.BaseHP + (weaponPromo.BaseHPAdd || 0) * (lightConeLevel - 1);
+        baseStats.Attack.base += weaponPromo.BaseAttack + (weaponPromo.BaseAttackAdd || 0) * (lightConeLevel - 1);
+        baseStats.Defence.base += weaponPromo.BaseDefence + (weaponPromo.BaseDefenceAdd || 0) * (lightConeLevel - 1);
+      } else if (detail.equipment._flat && detail.equipment._flat.props) {
+        // 从_flat中获取光锥属性
+        detail.equipment._flat.props.forEach((prop: any) => {
+          const { type, value } = prop;
+          const val = Number(value) || 0;
+          switch (type) {
+            case 'BaseHP': baseStats.HP.base += val; break;
+            case 'BaseAttack': baseStats.Attack.base += val; break;
+            case 'BaseDefence': baseStats.Defence.base += val; break;
+          }
+        });
+      }
+
+      // 仅保留光锥无条件常驻加成，移除所有触发型buff
+      const lightConeRank = detail.equipment.rank || 1;
+      // 从weapons.json中读取光锥效果
+      if (weaponData && weaponData.EquipmentSkill && weaponData.EquipmentSkill[lightConeRank] && weaponData.EquipmentSkill[lightConeRank].props) {
+        const skillProps = weaponData.EquipmentSkill[lightConeRank].props;
+        Object.entries(skillProps).forEach(([propType, value]) => {
+          const val = Number(value) || 0;
+          switch (propType) {
+            case 'HPAddedRatio': baseStats.HP.percent += val; break;
+            case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
+            case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
+            case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
+            case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
+            case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
+            case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
+            case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
+            case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
+            case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
+            case 'HealExpBase': percentStats.HealExp.add += val; break;
+            case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
+            case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
+            case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
+            case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
+            case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
+            case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
+            case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
+          }
+        });
+      }
+    }
+
+      // ===================== 4. 累加遗器属性（修复：补全属性映射，移除错误累加）=====================
+      if (detail.relicList) {
+        detail.relicList.forEach((relic: any) => {
+          if (relic._flat && relic._flat.props) {
+            relic._flat.props.forEach((prop: any) => {
+              const { type, value } = prop;
+              const val = Number(value) || 0;
+              
+              switch (type) {
+                // 固定值属性
+                case 'HPDelta': baseStats.HP.flat += val; break;
+                case 'AttackDelta': baseStats.Attack.flat += val; break;
+                case 'DefenceDelta': baseStats.Defence.flat += val; break;
+                case 'SpeedDelta': baseStats.Speed.flat += val; break;
+                // 百分比属性
+                case 'HPAddedRatio': baseStats.HP.percent += val; break;
+                case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
+                case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
+                case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
+                // 暴击/暴伤
+                case 'CriticalChance':
+                case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
+                case 'CriticalDamage':
+                case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
+                // 功能性属性
+                case 'BreakDamageAddedRatio':
+                case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
+                case 'StatusResistance': percentStats.StatusResistance.add += val; break;
+                case 'StatusProbability': percentStats.StatusProbability.add += val; break;
+                case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
+                case 'HealExp':
+                case 'HealExpBase': percentStats.HealExp.add += val; break;
+                // 全元素增伤
+                case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
+                case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
+                case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
+                case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
+                case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
+                case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
+                case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
+              }
+            });
+          }
+        });
+      }
+
+      // ===================== 5. 累加行迹/星魂属性（修复：补全全属性映射，无遗漏）=====================
+      // 行迹属性（全属性覆盖，无遗漏）
+      if (detail.skillTreeList) {
+        detail.skillTreeList.forEach(skillTree => {
+          const pointId = skillTree.pointId;
+          const level = skillTree.level;
+          const treeInfo = hsrData.tree ? hsrData.tree[pointId] : null;
+          if (treeInfo && treeInfo[level] && treeInfo[level].props) {
+            Object.entries(treeInfo[level].props).forEach(([propType, value]) => {
+              const val = Number(value) || 0;
+              switch (propType) {
+                case 'HPAddedRatio': baseStats.HP.percent += val; break;
+                case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
+                case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
+                case 'SpeedDelta': baseStats.Speed.flat += val; break;
+                case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
+                case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
+                case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
+                case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
+                case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
+                case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
+                case 'HealExpBase': percentStats.HealExp.add += val; break;
+                case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
+                // 全元素增伤覆盖
+                case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
+                case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
+                case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
+                case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
+                case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
+                case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
+                case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
+              }
+            });
+          }
+        });
+      }
+
+      // 星魂属性（仅添加无条件常驻面板加成，触发型一律不计入）
+      const rank = detail.rank || 0;
+      // 从ranks.json中读取星魂效果
+      if (hsrData.ranks && hsrData.ranks[detail.avatarId]) {
+        const rankData = hsrData.ranks[detail.avatarId];
+        for (let i = 1; i <= rank; i++) {
+          if (rankData[i] && rankData[i].props) {
+            Object.entries(rankData[i].props).forEach(([propType, value]) => {
+              const val = Number(value) || 0;
+              switch (propType) {
+                case 'HPAddedRatio': baseStats.HP.percent += val; break;
+                case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
+                case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
+                case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
+                case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
+                case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
+                case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
+                case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
+                case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
+                case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
+                case 'HealExpBase': percentStats.HealExp.add += val; break;
+                case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
+                case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
+                case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
+                case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
+                case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
+                case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
+                case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
+              }
+            });
+          }
+        }
+      }
+
+      // ===================== 6. 计算套装数量 ======================
+      // 修复：使用tid查找对应的遗器，获取SetID
+      const setCountMap = new Map<number, number>();
+      if (detail.relicList) {
+        detail.relicList.forEach((relic: any) => {
+          let setId = undefined;
+          if (relic.tid && hsrData.relics?.Items) {
+            const relicItem = hsrData.relics.Items[relic.tid.toString()];
+            if (relicItem) {
+              setId = relicItem.SetID;
+            }
+          }
+          if (setId !== undefined) {
+            setCountMap.set(setId, (setCountMap.get(setId) || 0) + 1);
+          }
+        });
+      }
+
+      // ===================== 7. 套装效果处理 ======================
+      const setBonus = {
+        HP: 0, Attack: 0, Defence: 0, Speed: 0,
+        CriticalChance: 0, CriticalDamage: 0, BreakDamage: 0,
+        EnergyRecharge: 0, StatusProbability: 0, StatusResistance: 0, HealExp: 0,
+        // 元素增伤统一存储，无重复累加
+        QuantumAddedRatio: 0, FireAddedRatio: 0, IceAddedRatio: 0,
+        ThunderAddedRatio: 0, WindAddedRatio: 0, ImaginaryAddedRatio: 0, PhysicalAddedRatio: 0
+      };
+
+      // 遍历套装，仅处理2/4件套无条件常驻效果，移除所有特殊战斗内逻辑
+      setCountMap.forEach((count, setId) => {
+        // 检查setId是否为undefined
+        if (setId === undefined) {
+          return;
+        }
+        const setIdStr = setId.toString();
+        const setData = hsrData.relics?.Sets ? hsrData.relics.Sets[setIdStr] : null;
+        if (!setData || !setData.SetSkills) return;
+
+        // 2件套效果
+        if (count >= 2 && setData.SetSkills['2']?.props) {
+          Object.entries(setData.SetSkills['2'].props).forEach(([propType, value]) => {
+            const val = Number(value) || 0;
+            // 【修复】switch无重复case，无穿透，每个case带break
+            switch (propType) {
+              case 'HPAddedRatio': setBonus.HP += val; break;
+              case 'AttackAddedRatio': setBonus.Attack += val; break;
+              case 'DefenceAddedRatio': setBonus.Defence += val; break;
+              case 'SpeedAddedRatio': setBonus.Speed += val; break;
+              case 'CriticalChanceBase': setBonus.CriticalChance += val; break;
+              case 'CriticalDamageBase': setBonus.CriticalDamage += val; break;
+              case 'BreakDamageAddedRatioBase': setBonus.BreakDamage += val; break;
+              case 'SPRatioBase': setBonus.EnergyRecharge += val; break;
+              case 'StatusProbabilityBase': setBonus.StatusProbability += val; break;
+              case 'StatusResistanceBase': setBonus.StatusResistance += val; break;
+              case 'HealExpBase': setBonus.HealExp += val; break;
+              case 'HealRatioBase': setBonus.HealExp += val; break;
+              // 元素增伤直接赋值到setBonus，无重复累加
+              case 'QuantumAddedRatio': setBonus.QuantumAddedRatio += val; break;
+              case 'FireAddedRatio': setBonus.FireAddedRatio += val; break;
+              case 'IceAddedRatio': setBonus.IceAddedRatio += val; break;
+              case 'ThunderAddedRatio': setBonus.ThunderAddedRatio += val; break;
+              case 'WindAddedRatio': setBonus.WindAddedRatio += val; break;
+              case 'ImaginaryAddedRatio': setBonus.ImaginaryAddedRatio += val; break;
+              case 'PhysicalAddedRatio': setBonus.PhysicalAddedRatio += val; break;
+            }
+          });
+        }
+
+        // 4件套效果
+        if (count >= 4 && setData.SetSkills['4']?.props) {
+          Object.entries(setData.SetSkills['4'].props).forEach(([propType, value]) => {
+            const val = Number(value) || 0;
+            switch (propType) {
+              case 'HPAddedRatio': setBonus.HP += val; break;
+              case 'AttackAddedRatio': setBonus.Attack += val; break;
+              case 'DefenceAddedRatio': setBonus.Defence += val; break;
+              case 'SpeedAddedRatio': setBonus.Speed += val; break;
+              case 'CriticalChanceBase': setBonus.CriticalChance += val; break;
+              case 'CriticalDamageBase': setBonus.CriticalDamage += val; break;
+              case 'BreakDamageAddedRatioBase': setBonus.BreakDamage += val; break;
+              case 'SPRatioBase': setBonus.EnergyRecharge += val; break;
+              case 'StatusProbabilityBase': setBonus.StatusProbability += val; break;
+              case 'StatusResistanceBase': setBonus.StatusResistance += val; break;
+              case 'HealExpBase': setBonus.HealExp += val; break;
+              case 'HealRatioBase': setBonus.HealExp += val; break;
+              case 'QuantumAddedRatio': setBonus.QuantumAddedRatio += val; break;
+              case 'FireAddedRatio': setBonus.FireAddedRatio += val; break;
+              case 'IceAddedRatio': setBonus.IceAddedRatio += val; break;
+              case 'ThunderAddedRatio': setBonus.ThunderAddedRatio += val; break;
+              case 'WindAddedRatio': setBonus.WindAddedRatio += val; break;
+              case 'ImaginaryAddedRatio': setBonus.ImaginaryAddedRatio += val; break;
+              case 'PhysicalAddedRatio': setBonus.PhysicalAddedRatio += val; break;
+            }
+          });
+        }
+      });
+
+      // ===================== 8. 计算最终属性（严格遵循星铁官方公式）=====================
+      // 基础属性最终公式：最终值 = 基础白值 × (1 + 自身百分比 + 套装百分比) + 固定值
+      const finalStats = {
+        HP: baseStats.HP.base * (1 + baseStats.HP.percent + setBonus.HP) + baseStats.HP.flat,
+        Attack: baseStats.Attack.base * (1 + baseStats.Attack.percent + setBonus.Attack) + baseStats.Attack.flat,
+        Defence: baseStats.Defence.base * (1 + baseStats.Defence.percent + setBonus.Defence) + baseStats.Defence.flat,
+        Speed: baseStats.Speed.base * (1 + baseStats.Speed.percent + setBonus.Speed) + baseStats.Speed.flat,
+      };
+
+      // 百分比属性最终公式：最终值 = 基础值 + 自身加成 + 套装加成
+      const finalPercentStats = {
+        CriticalChance: percentStats.CriticalChance.base + percentStats.CriticalChance.add + setBonus.CriticalChance,
+        CriticalDamage: percentStats.CriticalDamage.base + percentStats.CriticalDamage.add + setBonus.CriticalDamage,
+        BreakDamageAddedRatio: percentStats.BreakDamageAddedRatio.base + percentStats.BreakDamageAddedRatio.add + setBonus.BreakDamage,
+        StatusResistance: percentStats.StatusResistance.base + percentStats.StatusResistance.add + setBonus.StatusResistance,
+        StatusProbability: percentStats.StatusProbability.base + percentStats.StatusProbability.add + setBonus.StatusProbability,
+        SPRatioBase: percentStats.SPRatioBase.base + percentStats.SPRatioBase.add + setBonus.EnergyRecharge,
+        HealExp: percentStats.HealExp.base + percentStats.HealExp.add + setBonus.HealExp,
+        // 元素增伤最终值
+        QuantumAddedRatio: percentStats.QuantumAddedRatio.base + percentStats.QuantumAddedRatio.add + setBonus.QuantumAddedRatio,
+        FireAddedRatio: percentStats.FireAddedRatio.base + percentStats.FireAddedRatio.add + setBonus.FireAddedRatio,
+        IceAddedRatio: percentStats.IceAddedRatio.base + percentStats.IceAddedRatio.add + setBonus.IceAddedRatio,
+        ThunderAddedRatio: percentStats.ThunderAddedRatio.base + percentStats.ThunderAddedRatio.add + setBonus.ThunderAddedRatio,
+        WindAddedRatio: percentStats.WindAddedRatio.base + percentStats.WindAddedRatio.add + setBonus.WindAddedRatio,
+        ImaginaryAddedRatio: percentStats.ImaginaryAddedRatio.base + percentStats.ImaginaryAddedRatio.add + setBonus.ImaginaryAddedRatio,
+        PhysicalAddedRatio: percentStats.PhysicalAddedRatio.base + percentStats.PhysicalAddedRatio.add + setBonus.PhysicalAddedRatio,
+      };
+
+      // ===================== 9. 构建最终属性数组（对齐游戏显示格式）=====================
+      const properties = [];
+      // 基础属性渲染
+      Object.entries(finalStats).forEach(([type, totalValue]) => {
+        const base = baseStats[type as keyof typeof baseStats].base;
+        const flat = baseStats[type as keyof typeof baseStats].flat;
+        const percent = baseStats[type as keyof typeof baseStats].percent + (setBonus[type as keyof typeof setBonus] || 0);
+        const extraValue = base * percent + flat; // 绿字总值
+        
+        properties.push({
+          type,
+          baseValue: base,
+          extraValue: parseFloat(extraValue.toFixed(type === 'Speed' ? 2 : 0)),
+          totalValue: parseFloat(totalValue.toFixed(type === 'Speed' ? 2 : 0)),
+          isFlat: true,
+          decimal: type === 'Speed' ? 2 : 0,
+        });
+      });
+
+      // 百分比属性渲染（仅显示有数值的）
+      Object.entries(finalPercentStats).forEach(([type, totalValue]) => {
+        if (totalValue <= 0 && type !== 'SPRatioBase') return;
+        
+        const base = percentStats[type as keyof typeof percentStats].base;
+        const add = percentStats[type as keyof typeof percentStats].add + (setBonus[type as keyof typeof setBonus] || 0);
+        
+        properties.push({
+          type,
+          baseValue: base,
+          extraValue: parseFloat(add.toFixed(3)),
+          totalValue: parseFloat(totalValue.toFixed(3)),
+          isFlat: false,
+          decimal: 1,
+        });
+      });
+
+      return {
+        avatarId: detail.avatarId,
+        level: detail.level,
+        rank: detail.rank || 0,
+        equipment: detail.equipment,
+        relicList: detail.relicList,
+        properties: properties,
+        avatarDetailList: [detail],
+        detailInfo: playerData.detailInfo,
+        setCountMap: setCountMap,
+        // 调试用中间值，上线可删除
+        debug: { baseStats, setBonus, finalStats, finalPercentStats }
+      };
+    }
+  } else if (playerData?.avatarInfoList) {
+    // 原神数据结构保持不变
+    return playerData.avatarInfoList.find(
+      (avatar: any) => avatar.avatarId === selectedAvatarId
+    );
+  }
+  
+  return null;
+}, [playerData?.avatarInfoList, playerData?.detailInfo, selectedAvatarId, currentGame, hsrData.loaded]);
   // 缓存立绘URL（和原优化一致，仅替换工具函数）
   const avatarSplashUrl = useMemo(() => {
     if (!selectedAvatar) return '';
-    const englishName = getCharacterEnglishName(selectedAvatar.avatarId, currentGame);
-    if (!englishName) return '';
-    return getSplashUrl(englishName); // 用立绘专属URL
+    if (currentGame === GameType.STARRAIL) {
+      // 使用星铁立绘URL
+      return getHsrAvatarCutin(selectedAvatar.avatarId);
+    } else {
+      // 其他游戏使用原有逻辑
+      const englishName = getCharacterEnglishName(selectedAvatar.avatarId, currentGame);
+      if (!englishName) return '';
+      return getSplashUrl(englishName); // 用立绘专属URL
+    }
   }, [selectedAvatar, currentGame]);
 
   // 缓存立绘加载中的占位图（用原头像URL，和原优化一致）
   const avatarPlaceholderUrl = useMemo(() => {
     if (!selectedAvatar) return DEFAULT_AVATAR;
-    const englishName = getCharacterEnglishName(selectedAvatar.avatarId, currentGame);
-    return englishName ? getAvatarUrl(englishName, currentGame) : DEFAULT_AVATAR;
-  }, [selectedAvatar, currentGame]);
+    if (currentGame === GameType.STARRAIL) {
+      // 使用星铁头像URL，传递完整的playerData作为apiData
+      return getHsrAvatarIcon(selectedAvatar.avatarId, playerData);
+    } else {
+      // 其他游戏使用原有逻辑
+      return getAvatarUrl(selectedAvatar.avatarId, currentGame);
+    }
+  }, [selectedAvatar, currentGame, playerData]);
 
   // 选中角色的元素属性
   const characterElement = useMemo(() => {
@@ -389,8 +838,8 @@ function App() {
 
   // 命座图标URL列表
   const constellationIcons = useMemo(() => {
-    if (!selectedAvatar || currentGame !== GameType.GENSHIN) return [];
-    return getConstellationIconUrls(selectedAvatar.avatarId);
+    if (!selectedAvatar) return [];
+    return getConstellationIconUrls(selectedAvatar.avatarId, currentGame);
   }, [selectedAvatar, currentGame]);
 
   // 角色等级
@@ -413,7 +862,7 @@ function App() {
       <main className="main">
         <div className="content-container">
           {/* 游戏选择 */}
-          <div className="game-selector">
+          <div className={`game-selector ${inputsVisible ? 'visible' : 'hidden'}`}>
             <label>选择游戏：</label>
             <select 
               value={currentGame} 
@@ -421,9 +870,11 @@ function App() {
                 setCurrentGame(e.target.value as GameType);
                 // 切换游戏时清空数据，避免混乱
                 setPlayerData(null);
-            setGachaRecords([]);
-            setUid('');
-            setGachaUrl('');
+                setGachaRecords([]);
+                setUid('');
+                setGachaUrl('');
+                // 切换游戏时强制显示输入组件，不触发动画
+                setInputsVisible(true);
               }}
             >
               <option value={GameType.GENSHIN}>原神</option>
@@ -434,14 +885,14 @@ function App() {
           </div>
         
         {/* 玩家数据输入 */}
-        <div className="player-input">
+        <div className={`player-input ${inputsVisible ? 'visible' : 'hidden'}`}>
           <h2>玩家数据</h2>
           <div className="input-group">
             <label>玩家 UID：</label>
             <input 
               type="text" 
               value={uid} 
-              onChange={(e) => setUid(e.target.value)}
+              onChange={(e) => setUid(e.target.value.replace(/[^0-9]/g, ''))}
               onKeyPress={(e) => e.key === 'Enter' && handleGetPlayerData()}
               placeholder="输入玩家 UID"
             />
@@ -462,7 +913,7 @@ function App() {
         </div>
         
         {/* 抽卡记录输入 */}
-        <div className="gacha-input">
+        <div className={`gacha-input ${inputsVisible ? 'visible' : 'hidden'}`}>
           <h2>抽卡记录</h2>
           <div className="gacha-query-mode">
             <label className={`mode-option ${gachaQueryMode === 'url' ? 'active' : ''}`}>
@@ -490,19 +941,19 @@ function App() {
             <label>{gachaQueryMode === 'url' ? '抽卡记录 URL：' : '玩家 UID：'}</label>
             {gachaQueryMode === 'url' ? (
               <input 
-                type="text" 
-                value={gachaUrl} 
-                onChange={(e) => setGachaUrl(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
-                placeholder="输入抽卡记录 URL"
-                style={{ flex: 1 }}
-                disabled={loading}
-              />
+              type="text" 
+              value={gachaUrl} 
+              onChange={(e) => setGachaUrl(e.target.value.replace(/[^a-zA-Z0-9]/g, ''))}
+              onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
+              placeholder="输入抽卡记录 URL"
+              style={{ flex: 1 }}
+              disabled={loading}
+            />
             ) : (
               <input 
                 type="text" 
                 value={uid} 
-                onChange={(e) => setUid(e.target.value)}
+                onChange={(e) => setUid(e.target.value.replace(/[^0-9]/g, ''))}
                 onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
                 placeholder="输入玩家 UID"
                 style={{ flex: 1 }}
@@ -527,7 +978,13 @@ function App() {
         
         {/* 玩家数据展示 */}
         {playerData && (playerData.playerInfo || (currentGame === GameType.STARRAIL && playerData.detailInfo)) && (
-          <div className="player-data">
+          <div 
+            className={`player-data ${currentGame === GameType.STARRAIL ? 'player-data-hsr' : 'player-data-genshin'} ${isDragging ? 'dragging' : ''}`}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+          >
             <h2>玩家信息</h2>
             <div className="player-info-card">
               <div className="player-avatar-container">
@@ -547,7 +1004,7 @@ function App() {
                 <div className="player-levels">
                   <span>等级 {currentGame === GameType.STARRAIL ? playerData.detailInfo?.level || 0 : playerData.playerInfo?.level || 0}</span>
                   <span className="separator">•</span>
-                  <span>世界等级 {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.worldLevel || 0}</span>
+                  <span>{currentGame === GameType.STARRAIL ? '均衡等级' : '世界等级'} {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.worldLevel || 0}</span>
                 </div>
                 <p className="player-signature">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.signature || ''}</p>
               </div>
@@ -586,7 +1043,6 @@ function App() {
                   {currentGame === GameType.STARRAIL && playerData.detailInfo?.avatarDetailList ? playerData.detailInfo.avatarDetailList.map((avatar: any) => {
                     const avatarLevel = avatar.level || 0;
                     const isSelected = avatar.avatarId === selectedAvatarId;
-                    const englishName = getCharacterEnglishName(avatar.avatarId, currentGame);
                     return (
                       <button
                         key={avatar.avatarId}
@@ -596,7 +1052,7 @@ function App() {
                       >
                         <div className="avatar-scroll-img-wrapper">
                           <img 
-                            src={englishName ? getAvatarUrl(englishName, currentGame) : DEFAULT_AVATAR}
+                            src={currentGame === GameType.STARRAIL ? getHsrAvatarIcon(avatar.avatarId, playerData) : getAvatarUrl(avatar.avatarId, currentGame)}
                             alt={getCharacterName(avatar.avatarId, currentGame)} 
                             onError={(e) => {
                               (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
@@ -609,7 +1065,6 @@ function App() {
                   }) : playerData.avatarInfoList.map((avatar: any) => {
                     const avatarLevel = avatar.propMap?.[4001]?.val || 0;
                     const isSelected = avatar.avatarId === selectedAvatarId;
-                    const englishName = getCharacterEnglishName(avatar.avatarId, currentGame);
                     return (
                       <button
                         key={avatar.avatarId}
@@ -619,7 +1074,7 @@ function App() {
                       >
                         <div className="avatar-scroll-img-wrapper">
                           <img 
-                            src={englishName ? getAvatarUrl(englishName, currentGame) : DEFAULT_AVATAR}
+                            src={currentGame === GameType.STARRAIL ? getHsrAvatarIcon(avatar.avatarId, playerData) : getAvatarUrl(avatar.avatarId, currentGame)}
                             alt={getCharacterName(avatar.avatarId, currentGame)} 
                             onError={(e) => {
                               (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
@@ -668,10 +1123,10 @@ function App() {
                         <div className="character-base-info">
                           <div className="character-name-row">
                             <h1 className="character-name">{characterName}</h1>
-                            <span className="character-level">Lv. {characterLevel} / 90</span>
+                            <span className="character-level">Lv. {characterLevel} / {currentGame === GameType.STARRAIL ? 80 : 90}</span>
                           </div>
                           <div className="character-meta-row">
-                            <span>好感度：{selectedAvatar.fetterInfo?.expLevel || 0}</span>
+
                           </div>
                           
                           {/* 命座和技能布局 */}
@@ -679,9 +1134,16 @@ function App() {
                             {/* 左侧命座 */}
                             <div className="constellations-section">
                               {Array.from({ length: 6 }).map((_, index) => {
-                                const isUnlocked = index < (selectedAvatar.talentIdList?.length || 0);
+                                let isUnlocked = false;
+                                if (currentGame === GameType.STARRAIL) {
+                                  // 星铁使用 rank 字段
+                                  isUnlocked = index < (selectedAvatar.rank || 0);
+                                } else {
+                                  // 原神使用 talentIdList 的长度
+                                  isUnlocked = index < (selectedAvatar.talentIdList?.length || 0);
+                                }
                                 return (
-                                  <div key={`constellation-${index}`} className={`constellation-item ${!isUnlocked ? 'constellation-lock' : ''}`}>
+                                  <div key={`constellation-${index}`} className={`constellation-item ${isUnlocked ? 'constellation-unlocked' : 'constellation-locked'}`}>
                                     <div className="constellation-icon">
                                       {constellationIcons[index] ? (
                                         <img 
@@ -690,9 +1152,6 @@ function App() {
                                           onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
                                         />
                                       ) : '⭐'}
-                                      {!isUnlocked && (
-                                        <div className="constellation-lock-overlay">🔒</div>
-                                      )}
                                     </div>
                                   </div>
                                 );
@@ -700,39 +1159,41 @@ function App() {
                             </div>
                             
                             {/* 右侧技能 */}
-                            <div className="skills-section">
-                              {selectedAvatar.skillLevelMap ? Object.values(selectedAvatar.skillLevelMap).slice(0, 3).map((level: any, index: number) => (
-                                <div key={index} className="skill-item">
-                                  <div className="skill-icon">
-                                    {skillIcons[index] ? (
-                                      <img 
-                                        src={skillIcons[index]} 
-                                        alt={`技能 ${index + 1}`}
-                                        onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
-                                      />
-                                    ) : ['⚔️', '👁️', '✨'][index]}
+                            {currentGame !== GameType.STARRAIL && (
+                              <div className="skills-section">
+                                {selectedAvatar.skillLevelMap ? Object.values(selectedAvatar.skillLevelMap).slice(0, 3).map((level: any, index: number) => (
+                                  <div key={index} className="skill-item">
+                                    <div className="skill-icon">
+                                      {skillIcons[index] ? (
+                                        <img 
+                                          src={skillIcons[index]} 
+                                          alt={`技能 ${index + 1}`}
+                                          onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                                        />
+                                      ) : ['⚔️', '👁️', '✨'][index]}
+                                    </div>
+                                    <span className="skill-level">{level}</span>
                                   </div>
-                                  <span className="skill-level">{level}</span>
-                                </div>
-                              )) : [
-                                { icon: '⚔️', level: 8 },
-                                { icon: '👁️', level: 10 },
-                                { icon: '✨', level: 10 },
-                              ].map((talent, index) => (
-                                <div key={index} className="skill-item">
-                                  <div className="skill-icon">
-                                    {skillIcons[index] ? (
-                                      <img 
-                                        src={skillIcons[index]} 
-                                        alt={`技能 ${index + 1}`}
-                                        onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
-                                      />
-                                    ) : talent.icon}
+                                )) : [
+                                  { icon: '⚔️', level: 8 },
+                                  { icon: '👁️', level: 10 },
+                                  { icon: '✨', level: 10 },
+                                ].map((talent, index) => (
+                                  <div key={index} className="skill-item">
+                                    <div className="skill-icon">
+                                      {skillIcons[index] ? (
+                                        <img 
+                                          src={skillIcons[index]} 
+                                          alt={`技能 ${index + 1}`}
+                                          onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                                        />
+                                      ) : talent.icon}
+                                    </div>
+                                    <span className="skill-level">{talent.level}</span>
                                   </div>
-                                  <span className="skill-level">{talent.level}</span>
-                                </div>
-                              ))}
-                            </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -747,8 +1208,9 @@ function App() {
                         )}
                       </div>
 
-                      {/* 右栏：圣遗物列表 */}
+                      {/* 右栏：圣遗物/遗器列表 */}
                       <div className="artifact-section">
+                        {/* 原神模式：圣遗物 */}
                         {currentGame === GameType.GENSHIN && selectedAvatar.equipList?.filter((item: any) => item.flat.itemType === 'ITEM_RELIQUARY').map((artifact: any) => (
                           <div key={artifact.itemId} className="artifact-card-new">
                             <div className="artifact-header-new">
@@ -761,7 +1223,7 @@ function App() {
                               </div>
                               <div className="artifact-main-stat" data-stat-type={artifact.flat.reliquaryMainstat?.mainPropId ? getArtifactPropType(artifact.flat.reliquaryMainstat.mainPropId) : 'unknown'}>
                                 <div className="artifact-main-value">
-                                  {artifact.flat.reliquaryMainstat?.statValue}{artifact.flat.reliquaryMainstat?.mainPropId?.includes('PERCENT') ? '%' : ''}
+                                  {artifact.flat.reliquaryMainstat?.statValue}{artifact.flat.reliquaryMainstat?.mainPropId?.includes('PERCENT') || artifact.flat.reliquaryMainstat?.mainPropId?.includes('CRITICAL') || artifact.flat.reliquaryMainstat?.mainPropId?.includes('CHARGE_EFFICIENCY') || artifact.flat.reliquaryMainstat?.mainPropId?.includes('ADD_HURT') ? '%' : ''}
                                 </div>
                                 <div className="artifact-main-name">
                                   {artifact.flat.reliquaryMainstat?.mainPropId ? getArtifactPropName(artifact.flat.reliquaryMainstat.mainPropId) : ''}
@@ -782,13 +1244,103 @@ function App() {
                                   <span className="sub-stat-icon">✦</span>
                                   <span className="sub-stat-name">{substat.appendPropId ? getArtifactPropName(substat.appendPropId) : ''}</span>
                                   <span className="sub-stat-value">
-                                    {substat.statValue}{substat.appendPropId?.includes('PERCENT') ? '%' : ''}
+                                    {substat.statValue}{substat.appendPropId?.includes('PERCENT') || substat.appendPropId?.includes('CRITICAL') || substat.appendPropId?.includes('CHARGE_EFFICIENCY') || substat.appendPropId?.includes('ADD_HURT') ? '%' : ''}
                                   </span>
                                 </div>
                               ))}
                             </div>
                           </div>
                         ))}
+                        
+                        {/* 星铁模式：遗器 */}
+                        {currentGame === GameType.STARRAIL && selectedAvatar.relicList && (
+                          <div className="artifact-section-hsr">
+                            <h4 className="stats-panel-title">遗器</h4>
+                            {/* 遗器套装信息 */}
+                            {(() => {
+                              const setMap: Record<number, number> = {};
+                              selectedAvatar.relicList.forEach((relic: any) => {
+                                if (relic.setId) {
+                                  setMap[relic.setId] = (setMap[relic.setId] || 0) + 1;
+                                }
+                              });
+                              const relicSetCount = Object.entries(setMap)
+                                .map(([setId, count]) => ({
+                                  setId: Number(setId),
+                                  name: getHsrRelicSetName(Number(setId), 'zh-cn'),
+                                  count,
+                                }))
+                                .filter(item => item.count >= 2);
+                              return relicSetCount.length > 0 ? (
+                                <div className="artifact-set-info-hsr">
+                                  <div className="set-name-hsr">
+                                    {relicSetCount.map((set, index) => (
+                                      <span key={index} className="set-item-hsr">
+                                        {set.name}
+                                      </span>
+                                    ))}
+                                  </div>
+                                  <div className="set-count-hsr">
+                                    {relicSetCount
+                                      .map(set => {
+                                        const displayCount = set.count === 1 ? '' : Math.floor(set.count / 2) * 2;
+                                        return displayCount ? `${displayCount}件套` : '';
+                                      })
+                                      .filter(Boolean)
+                                      .join(' + ')}
+                                  </div>
+                                </div>
+                              ) : null;
+                            })()}
+                            {/* 遗器卡片列表 */}
+                            <div className="artifacts-list">
+                              {parseHsrRelics(selectedAvatar.relicList).map((relic, index) => (
+                                <>
+                                  <div key={index} className="artifact-card-hsr">
+                                    <div className="artifact-header-hsr">
+                                      <div className="artifact-icon-hsr">
+                                        {relic.setId && relic.type && (
+                                          <img 
+                                            src={getHsrRelicIcon(relic.setId, relic.type.toString())}
+                                            alt="遗器图标"
+                                            onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                                          />
+                                        )}
+                                      </div>
+                                      <div className="artifact-main-info-hsr">
+                                        <div className="artifact-main-value-hsr">{relic.mainProp.value}</div>
+                                        <div className="artifact-main-name-hsr">{relic.mainProp.name}</div>
+                                      </div>
+                                      <div className="artifact-meta-hsr">
+                                        <div className="artifact-level-hsr">+{relic.level}</div>
+                                        <div className="artifact-star-hsr">
+                                          {Array.from({ length: relic.rarity || 0 }).map((_, i) => (
+                                            <span key={i} className="star-icon">★</span>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <div className="artifact-sub-stats-hsr">
+                                      {relic.subProps.map((sub, subIndex) => (
+                                        <div key={subIndex} className="sub-stat-item-hsr">
+                                          <div className="sub-stat-info-hsr">
+                                            <span className="sub-stat-icon-hsr">{STAT_MAP[sub.type]?.icon || <AtkIcon />}</span>
+                                            <span className="sub-stat-name-hsr">{sub.name}</span>
+                                          </div>
+                                          <span className="sub-stat-value-hsr">{sub.value}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  {/* 在第四个遗器后添加分割线 */}
+                                  {index === 3 && (
+                                    <div className="artifact-divider"></div>
+                                  )}
+                                </>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>

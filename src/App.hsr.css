@@ -1,0 +1,1581 @@
+/* 全局样式 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+:root {
+  /* 星铁UI核心色值 */
+  --hsr-bg-main: rgba(15, 20, 35, 0.85);
+  --hsr-bg-card: rgba(22, 30, 50, 0.7);
+  --hsr-bg-card-hover: rgba(32, 42, 68, 0.85);
+  --hsr-border: rgba(120, 150, 220, 0.3);
+  --hsr-border-glow: rgba(160, 190, 255, 0.6);
+  --hsr-text-main: #e6e9f2;
+  --hsr-text-secondary: #a8b2d1;
+  --hsr-text-highlight: #ffd76e;
+  --hsr-text-add: #4ade80;
+  --hsr-progress-bg: rgba(255, 255, 255, 0.08);
+  --hsr-progress-fill: linear-gradient(90deg, #7498f0, #a4c2ff);
+  --hsr-blur: blur(20px);
+  --hsr-radius-sm: 8px;
+  --hsr-radius-md: 12px;
+  --hsr-radius-lg: 16px;
+  --hsr-radius-xl: 20px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: linear-gradient(135deg, #0a0e1f 0%, #121a33 50%, #0f172a 100%);
+  color: var(--hsr-text-main);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* 全局噪点纹理 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0.5 0"/></filter><rect width="200" height="200" filter="url(%23noise)" opacity="0.15"/></svg>');
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: 999;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 头部 */
+.header {
+  background: var(--hsr-bg-main);
+  color: var(--hsr-text-main);
+  padding: 1.25rem 1.5rem;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  border-bottom: 1px solid var(--hsr-border);
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: var(--hsr-blur);
+}
+
+.header h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  letter-spacing: 1px;
+  color: var(--hsr-text-highlight);
+}
+
+/* 主内容 */
+.main {
+  flex: 1;
+  padding: 1.5rem;
+  max-width: 100%;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.content-container {
+  max-width: 1920px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* 游戏选择器 */
+.game-selector {
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.5rem;
+  background: var(--hsr-bg-card);
+  border-radius: var(--hsr-radius-md);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: var(--hsr-blur);
+  border: 1px solid var(--hsr-border);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  transition: all 0.5s ease;
+  overflow: hidden;
+}
+
+.game-selector.hidden {
+  animation: slideUp 0.5s ease forwards;
+}
+
+.game-selector.visible {
+  animation: slideDown 0.5s ease forwards;
+}
+
+.game-selector label {
+  font-weight: 600;
+  min-width: 100px;
+  color: var(--hsr-text-highlight);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.game-selector select {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--hsr-border);
+  border-radius: var(--hsr-radius-sm);
+  font-size: 1rem;
+  flex: 1;
+  min-width: 200px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--hsr-text-main);
+  transition: all 0.3s ease;
+}
+
+.game-selector select:hover {
+  border-color: var(--hsr-border-glow);
+  box-shadow: 0 0 10px rgba(160, 190, 255, 0.2);
+}
+
+.game-selector select:focus {
+  outline: none;
+  border-color: var(--hsr-text-highlight);
+}
+
+.game-selector select option {
+  background: #121a33;
+  color: var(--hsr-text-main);
+}
+
+/* 输入区域 */
+.player-input, .gacha-input {
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  background: var(--hsr-bg-card);
+  border-radius: var(--hsr-radius-md);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: var(--hsr-blur);
+  border: 1px solid var(--hsr-border);
+  transition: all 0.5s ease;
+  overflow: hidden;
+}
+
+.player-input.hidden, .gacha-input.hidden {
+  animation: slideUp 0.5s ease forwards;
+}
+
+.player-input.visible, .gacha-input.visible {
+  animation: slideDown 0.5s ease forwards;
+}
+
+.gacha-query-mode {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mode-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  border-radius: var(--hsr-radius-sm);
+  transition: all 0.3s ease;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mode-option:hover {
+  background: rgba(0, 0, 0, 0.3);
+  border-color: var(--hsr-border);
+}
+
+.mode-option.active {
+  background: rgba(255, 215, 110, 0.15);
+  border-color: var(--hsr-text-highlight);
+  box-shadow: 0 0 10px rgba(255, 215, 110, 0.2);
+}
+
+.mode-option input[type="radio"] {
+  cursor: pointer;
+  accent-color: var(--hsr-text-highlight);
+}
+
+.mode-option span {
+  color: var(--hsr-text-main);
+  font-weight: 500;
+}
+
+.player-input h2,
+.gacha-input h2 {
+  margin-bottom: 1.25rem;
+  color: var(--hsr-text-highlight);
+  font-size: 1.35rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  position: relative;
+  padding-bottom: 0.5rem;
+}
+
+.player-input h2::after,
+.gacha-input h2::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 80px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--hsr-text-highlight), transparent);
+  border-radius: 2px;
+}
+
+.input-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.input-group label {
+  font-weight: 600;
+  min-width: 120px;
+  color: var(--hsr-text-main);
+}
+
+.input-group input {
+  flex: 1;
+  min-width: 250px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--hsr-border);
+  border-radius: var(--hsr-radius-sm);
+  font-size: 1rem;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--hsr-text-main);
+  transition: all 0.3s ease;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: var(--hsr-text-highlight);
+  box-shadow: 0 0 15px rgba(255, 215, 110, 0.2);
+}
+
+.input-group button {
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #ffd76e, #ffed9e);
+  color: #0f172a;
+  border: none;
+  border-radius: var(--hsr-radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(255, 215, 110, 0.3);
+}
+
+.input-group button:hover {
+  background: linear-gradient(135deg, #ffed9e, #ffd76e);
+  box-shadow: 0 6px 20px rgba(255, 215, 110, 0.4);
+  transform: translateY(-2px);
+}
+
+.input-group button:disabled {
+  background: rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.5);
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* 错误提示 */
+.error {
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  background: rgba(255, 80, 80, 0.15);
+  border: 1px solid rgba(255, 80, 80, 0.4);
+  border-radius: var(--hsr-radius-sm);
+  color: #ff8080;
+  font-weight: 600;
+  word-wrap: break-word;
+  backdrop-filter: var(--hsr-blur);
+}
+
+/* 玩家信息卡片 */
+.player-info-card {
+  display: flex;
+  align-items: center;
+  background: var(--hsr-bg-card);
+  border-radius: var(--hsr-radius-lg);
+  padding: 1.5rem;
+  margin: 1rem 0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--hsr-border);
+  backdrop-filter: var(--hsr-blur);
+  position: relative;
+  overflow: hidden;
+}
+
+.player-avatar-container {
+  margin-right: 1.5rem;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.player-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid var(--hsr-text-highlight);
+  object-fit: cover;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 12px rgba(255, 215, 110, 0.3);
+}
+
+.player-info-content {
+  flex: 1;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.player-nickname {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--hsr-text-main);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.player-levels {
+  display: flex;
+  align-items: center;
+  margin: 0 0 0.5rem 0;
+  color: var(--hsr-text-highlight);
+  font-size: 0.9rem;
+}
+
+.separator {
+  margin: 0 0.5rem;
+  opacity: 0.6;
+}
+
+.player-signature {
+  margin: 0;
+  color: var(--hsr-text-secondary);
+  font-style: italic;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.player-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.player-stats .stat-item {
+  background: rgba(0, 0, 0, 0.25);
+  padding: 1rem;
+  border-radius: var(--hsr-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+  transition: all 0.3s ease;
+}
+
+.player-stats .stat-item:hover {
+  border-color: var(--hsr-border-glow);
+  transform: translateY(-2px);
+}
+
+.player-stats .stat-label {
+  display: block;
+  color: var(--hsr-text-secondary);
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+}
+
+.player-stats .stat-value {
+  display: block;
+  color: var(--hsr-text-highlight);
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+/* 角色头像栏 */
+.avatar-scroll-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem 0.5rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.avatar-scroll-btn {
+  position: relative;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 0;
+}
+
+.avatar-scroll-btn:hover {
+  transform: translateY(-3px);
+  border-color: var(--hsr-border-glow);
+  box-shadow: 0 6px 15px rgba(160, 190, 255, 0.3);
+}
+
+.avatar-scroll-btn.active {
+  border-color: var(--hsr-text-highlight);
+  box-shadow: 0 0 20px rgba(255, 215, 110, 0.5);
+}
+
+.avatar-scroll-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80%;
+  height: 3px;
+  background: var(--hsr-text-highlight);
+  border-radius: 2px;
+}
+
+.avatar-scroll-img-wrapper {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.avatar-scroll-img-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatar-level-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  background: rgba(15, 20, 35, 0.9);
+  border: 1px solid var(--hsr-text-highlight);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--hsr-text-main);
+  white-space: nowrap;
+}
+
+/* ==================== 核心：角色详情卡片（星铁原生风格） ==================== */
+.avatar-detail-card {
+  position: relative;
+  margin-top: 1rem;
+  padding: 0;
+  border-radius: var(--hsr-radius-xl);
+  border: 1px solid var(--hsr-border);
+  box-shadow: 0 10px 60px rgba(0, 0, 0, 0.6);
+  backdrop-filter: var(--hsr-blur);
+  overflow: hidden;
+  min-height: 780px;
+  background: var(--hsr-bg-main);
+}
+
+/* 背景纹理 */
+.avatar-detail-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0.3 0"/></filter><rect width="200" height="200" filter="url(%23noise)" opacity="0.2"/></svg>');
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* 三栏核心布局 */
+.avatar-detail-content-wrapper {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 28% 37% 35%;
+  gap: 0;
+  height: 100%;
+  min-height: 780px;
+}
+
+/* ==================== 左栏：角色立绘+基础信息 ==================== */
+.player-data-hsr .character-splash-section {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 2rem 1.5rem;
+  border-right: 1px solid var(--hsr-border);
+}
+
+.player-data-hsr .character-main-splash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 140%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  z-index: -1;
+  transition: opacity 0.4s ease-in-out;
+  -webkit-mask-image: linear-gradient(to right, black 60%, transparent 100%);
+  mask-image: linear-gradient(to right, black 60%, transparent 100%);
+}
+
+.player-data-hsr .splash-loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  background: rgba(0,0,0,0.5);
+}
+
+.player-data-hsr .splash-loading-overlay.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 角色基础信息 */
+.player-data-hsr .character-base-info {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+.player-data-hsr .character-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.player-data-hsr .character-name {
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 4px 15px rgba(0,0,0,0.8);
+  margin: 0;
+  letter-spacing: 1px;
+}
+
+.player-data-hsr .character-level {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.9);
+  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+}
+
+.player-data-hsr .character-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  font-size: 1rem;
+  color: rgba(255,255,255,0.85);
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+}
+
+/* 行迹/技能模块 */
+.player-data-hsr .character-talents {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 2rem;
+}
+
+.player-data-hsr .talent-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem;
+  border-radius: var(--hsr-radius-sm);
+  transition: all 0.3s ease;
+}
+
+.player-data-hsr .talent-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.player-data-hsr .talent-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid var(--hsr-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  backdrop-filter: var(--hsr-blur);
+}
+
+.player-data-hsr .talent-level {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  min-width: 30px;
+}
+
+/* 命座和技能容器 */
+.player-data-hsr .character-talents-container {
+  display: flex;
+  gap: 2rem;
+  width: 100%;
+  margin-top: 1.5rem;
+  align-items: flex-start;
+}
+
+/* 左侧命座 */
+.player-data-hsr .constellations-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  margin-bottom: 2rem;
+  align-items: flex-start;
+}
+
+.player-data-hsr .constellation-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.5rem;
+  border-radius: var(--hsr-radius-sm);
+}
+
+.player-data-hsr .constellation-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid var(--hsr-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  backdrop-filter: var(--hsr-blur);
+}
+
+.player-data-hsr .constellation-icon img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+
+
+.player-data-hsr .constellation-unlocked .constellation-icon {
+  border-color: var(--hsr-text-highlight);
+  box-shadow: 0 0 10px rgba(255, 215, 110, 0.5);
+  background: rgba(255, 215, 110, 0.1);
+}
+
+.player-data-hsr .constellation-unlocked .constellation-icon img {
+  filter: brightness(1.2);
+}
+
+.player-data-hsr .constellation-locked .constellation-icon {
+  opacity: 0.4;
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.player-data-hsr .constellation-locked .constellation-icon img {
+  filter: grayscale(100%) brightness(0.7);
+}
+
+
+
+/* 右侧技能 */
+.player-data-hsr .skills-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  flex: 1;
+  align-items: flex-end;
+}
+
+.player-data-hsr .skill-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  justify-content: flex-end;
+  align-items: flex-end;
+}
+
+.player-data-hsr .skill-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid var(--hsr-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  backdrop-filter: var(--hsr-blur);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.player-data-hsr .skill-icon img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+
+
+.player-data-hsr .skill-level {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--hsr-text-main);
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  min-width: 22px;
+  position: absolute;
+  bottom: -12px;
+  right: 15px;
+  transform: translateX(50%);
+  z-index: 2;
+  padding: 2px 4px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 4px;
+  border: 1px solid var(--hsr-border);
+}
+
+/* ==================== 中栏：属性面板+光锥卡片 ==================== */
+.player-data-hsr .character-stats-section {
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 100%;
+  border-right: 1px solid var(--hsr-border);
+}
+
+/* HSR卡片容器：让属性面板和遗器列表并排显示 */
+.hsr-card-container {
+  display: flex;
+  gap: 2rem;
+  height: 100%;
+  align-items: flex-start;
+}
+
+.hsr-card-container .stats-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.hsr-card-container .artifact-section-hsr {
+  flex: 1;
+  padding: 0;
+  overflow-y: auto;
+  min-width: 0;
+  max-height: 700px;
+}
+
+/* 响应式适配 */
+@media (max-width: 1200px) {
+  .hsr-card-container {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  
+  .hsr-card-container .artifact-section-hsr {
+    padding: 1.5rem 0 0 0;
+    border-top: 1px solid var(--hsr-border);
+    max-height: none;
+  }
+}
+
+/* 优化遗器卡片布局 */
+.hsr-card-container .artifact-card-hsr {
+  margin-bottom: 1rem;
+}
+
+/* 优化光锥卡片布局 */
+.hsr-card-container .weapon-card-hsr {
+  margin-top: auto;
+}
+
+/* 属性面板标题 */
+.player-data-hsr .stats-panel-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--hsr-text-main);
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--hsr-border);
+}
+
+/* 属性行核心样式（对齐参考图） */
+.player-data-hsr .stat-row-hsr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.4rem;
+  border-radius: var(--hsr-radius-sm);
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.player-data-hsr .stat-row-hsr:hover,
+.player-data-hsr .stat-row-hsr.hovered {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateX(4px);
+}
+
+/* 属性左侧：图标+名称 */
+.player-data-hsr .stat-info-hsr {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  z-index: 2;
+  min-width: 120px;
+}
+
+.player-data-hsr .stat-icon-hsr {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1em;
+  color: var(--hsr-text-secondary);
+  min-width: 20px;
+}
+
+.player-data-hsr .stat-name-hsr {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--hsr-text-secondary);
+}
+
+/* 中间引导线 */
+.player-data-hsr .stat-guide-line {
+  flex: 1;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,0.2) 0px, rgba(255,255,255,0.2) 2px, transparent 2px, transparent 6px);
+  margin: 0 0.75rem;
+  z-index: 1;
+}
+
+/* 属性右侧：数值 */
+.player-data-hsr .stat-value-wrapper-hsr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  z-index: 2;
+  min-width: 100px;
+}
+
+.player-data-hsr .stat-total-hsr {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--hsr-text-main);
+  line-height: 1;
+}
+
+.player-data-hsr .stat-base-add-hsr {
+  font-size: 0.75rem;
+  color: var(--hsr-text-secondary);
+  line-height: 1;
+}
+
+.player-data-hsr .stat-add-hsr {
+  color: var(--hsr-text-add);
+  margin-left: 0.25rem;
+}
+
+/* 属性进度条 */
+.player-data-hsr .stat-progress-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--hsr-progress-fill);
+  border-radius: 2px;
+  transition: width 0.6s ease;
+  z-index: 0;
+}
+
+/* 光锥卡片（现代化游戏美感） */
+.player-data-hsr .weapon-card-hsr {
+  padding: 1.5rem;
+  border-radius: var(--hsr-radius-lg);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--hsr-border);
+  margin-top: auto;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+/* 卡片背景效果 */
+.player-data-hsr .weapon-card-hsr::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  transition: left 0.6s ease;
+  z-index: 0;
+}
+
+.player-data-hsr .weapon-card-hsr:hover::before {
+  left: 100%;
+}
+
+.player-data-hsr .weapon-card-hsr:hover {
+  border-color: var(--hsr-border-glow);
+  transform: translateY(-5px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.player-data-hsr .weapon-header-hsr {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+  z-index: 2;
+}
+
+/* 武器图标 - 更大的显示空间 */
+.player-data-hsr .weapon-icon-hsr {
+  width: 80px;
+  height: 110px;
+  border-radius: var(--hsr-radius-lg);
+  overflow: visible;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 0.3s ease;
+  box-shadow: none;
+  z-index: 1;
+}
+
+/* 图标发光效果 */
+.player-data-hsr .weapon-icon-hsr::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--hsr-radius-lg);
+  background: linear-gradient(45deg, var(--hsr-border-glow), transparent, var(--hsr-border-glow));
+  opacity: 0.3;
+  animation: glowPulse 3s ease-in-out infinite;
+  z-index: -1;
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.6; }
+}
+
+.player-data-hsr .weapon-icon-hsr img {
+  width: 70px;
+  height: 100px;
+  object-fit: contain;
+  transition: all 0.3s ease;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
+}
+
+.player-data-hsr .weapon-icon-hsr:hover img {
+  transform: scale(1.15);
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.8));
+}
+
+.player-data-hsr .weapon-name-info-hsr {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 2;
+}
+
+/* 武器名称 */
+.player-data-hsr .weapon-name-hsr {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--hsr-text-main);
+  margin: 0 0 0.75rem 0;
+  text-shadow: 0 3px 6px rgba(0, 0, 0, 0.8);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  position: relative;
+  z-index: 2;
+}
+
+/* 星级显示 */
+.player-data-hsr .weapon-star-hsr {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  position: relative;
+  z-index: 2;
+}
+
+.player-data-hsr .weapon-star-hsr .star-icon {
+  color: var(--hsr-text-highlight);
+  font-size: 1.1rem;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+  transition: all 0.3s ease;
+}
+
+.player-data-hsr .weapon-card-hsr:hover .star-icon {
+  transform: scale(1.1);
+  text-shadow: 0 4px 8px rgba(255, 215, 0, 0.6);
+}
+
+/* 武器元数据 */
+.player-data-hsr .weapon-meta-hsr {
+  display: flex;
+  gap: 1.25rem;
+  font-size: 1rem;
+  color: var(--hsr-text-secondary);
+  position: relative;
+  z-index: 2;
+}
+
+.player-data-hsr .weapon-meta-hsr span {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 0.25rem 0.75rem;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease;
+}
+
+.player-data-hsr .weapon-card-hsr:hover .weapon-meta-hsr span {
+  background: rgba(0, 0, 0, 0.5);
+  border-color: var(--hsr-border-glow);
+}
+
+/* 光锥属性 */
+.player-data-hsr .weapon-stats-hsr {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--hsr-border);
+  position: relative;
+  z-index: 2;
+}
+
+.player-data-hsr .weapon-stat-item-hsr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-radius: var(--hsr-radius-md);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.player-data-hsr .weapon-stat-item-hsr::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  transition: left 0.6s ease;
+  z-index: 0;
+}
+
+.player-data-hsr .weapon-stat-item-hsr:hover::before {
+  left: 100%;
+}
+
+.player-data-hsr .weapon-stat-item-hsr:hover,
+.player-data-hsr .weapon-stat-item-hsr.hovered {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateX(6px);
+  border-color: var(--hsr-border-glow);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.player-data-hsr .weapon-stat-info-hsr {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  position: relative;
+  z-index: 1;
+}
+
+.player-data-hsr .weapon-stat-value-hsr {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--hsr-text-main);
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+/* ==================== 右栏：遗器列表 ==================== */
+.player-data-hsr .artifact-section-hsr {
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* 遗器套装信息 */
+.player-data-hsr .artifact-set-info-hsr {
+  padding: 1rem 1.25rem;
+  background: var(--hsr-bg-card);
+  border-radius: var(--hsr-radius-md);
+  border: 1px solid var(--hsr-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.player-data-hsr .set-name-hsr {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--hsr-text-highlight);
+}
+
+.player-data-hsr .set-item-hsr {
+  margin-right: 1rem;
+}
+
+.player-data-hsr .set-count-hsr {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--hsr-text-main);
+}
+
+/* 遗器卡片（对齐参考图） */
+.player-data-hsr .artifact-card-hsr {
+  padding: 1rem;
+  background: var(--hsr-bg-card);
+  border-radius: var(--hsr-radius-md);
+  border: 1px solid var(--hsr-border);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+.player-data-hsr .artifact-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hsr-border), transparent);
+  margin: 2rem 0;
+  position: relative;
+}
+
+.player-data-hsr .artifact-divider::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 1px;
+  background: var(--hsr-text-highlight);
+}
+
+.player-data-hsr .artifact-card-hsr::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  transition: left 0.6s ease;
+  z-index: 0;
+}
+
+.player-data-hsr .artifact-card-hsr:hover::before {
+  left: 100%;
+}
+
+.player-data-hsr .artifact-card-hsr:hover {
+  background: var(--hsr-bg-card-hover);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+  border-color: var(--hsr-border-glow);
+}
+
+.player-data-hsr .artifact-header-hsr {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+  position: relative;
+  z-index: 1;
+}
+
+.player-data-hsr .artifact-icon-hsr {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--hsr-radius-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--hsr-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.player-data-hsr .artifact-icon-hsr img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.player-data-hsr .artifact-main-info-hsr {
+  flex: 1;
+}
+
+.player-data-hsr .artifact-main-value-hsr {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--hsr-text-main);
+  margin-bottom: 0.25rem;
+}
+
+.player-data-hsr .artifact-main-name-hsr {
+  font-size: 0.85rem;
+  color: var(--hsr-text-secondary);
+}
+
+.player-data-hsr .artifact-meta-hsr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+
+.player-data-hsr .artifact-level-hsr {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--hsr-text-highlight);
+}
+
+.player-data-hsr .artifact-star-hsr {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.player-data-hsr .artifact-star-hsr .star-icon {
+  color: var(--hsr-text-highlight);
+  font-size: 0.85rem;
+}
+
+/* 遗器副词条 */
+.player-data-hsr .artifact-sub-stats-hsr {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+.player-data-hsr .sub-stat-item-hsr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+}
+
+.player-data-hsr .sub-stat-item-hsr:hover,
+.player-data-hsr .sub-stat-item-hsr.hovered {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateX(4px);
+}
+
+.player-data-hsr .sub-stat-info-hsr {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.player-data-hsr .sub-stat-icon-hsr {
+  font-size: 0.9rem;
+  color: var(--hsr-text-secondary);
+  flex-shrink: 0;
+}
+
+.player-data-hsr .sub-stat-name-hsr {
+  font-size: 0.85rem;
+  color: var(--hsr-text-secondary);
+  flex: 1;
+}
+
+.player-data-hsr .sub-stat-value-hsr {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--hsr-text-main);
+  flex-shrink: 0;
+  text-align: right;
+}
+
+/* 滚动条美化 */
+.player-data-hsr .artifact-section-hsr::-webkit-scrollbar {
+  width: 6px;
+}
+
+.player-data-hsr .artifact-section-hsr::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+}
+
+.player-data-hsr .artifact-section-hsr::-webkit-scrollbar-thumb {
+  background: var(--hsr-border);
+  border-radius: 10px;
+}
+
+.player-data-hsr .artifact-section-hsr::-webkit-scrollbar-thumb:hover {
+  background: var(--hsr-border-glow);
+}
+
+/* 底部 */
+.footer {
+  background: var(--hsr-bg-main);
+  color: var(--hsr-text-secondary);
+  padding: 1rem 1.5rem;
+  text-align: center;
+  margin-top: auto;
+  font-size: 0.9rem;
+  border-top: 1px solid var(--hsr-border);
+  backdrop-filter: var(--hsr-blur);
+}
+
+/* 响应式适配 */
+@media (max-width: 1400px) {
+  .avatar-detail-content-wrapper {
+    grid-template-columns: 30% 35% 35%;
+  }
+}
+
+@media (max-width: 1200px) {
+  .player-data-hsr .avatar-detail-content-wrapper {
+    grid-template-columns: 1fr;
+  }
+  .player-data-hsr .character-splash-section,
+  .player-data-hsr .character-stats-section,
+  .player-data-hsr .artifact-section-hsr {
+    border-right: none;
+    border-bottom: 1px solid var(--hsr-border);
+  }
+  .player-data-hsr .character-main-splash {
+    width: 100%;
+    -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+  }
+}
+
+@media (max-width: 768px) {
+  .main {
+    padding: 1rem;
+  }
+  .header h1 {
+    font-size: 1.25rem;
+  }
+  .input-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .input-group label {
+    min-width: auto;
+    margin-bottom: 0.5rem;
+  }
+  .input-group input {
+    min-width: auto;
+  }
+  .avatar-scroll-btn {
+    width: 60px;
+    height: 60px;
+  }
+  .character-name {
+    font-size: 2rem;
+  }
+  .artifact-sub-stats-hsr {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 动画效果 */
+@keyframes slideUp {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100%);
+    opacity: 0;
+    height: 0;
+    margin-bottom: 0;
+    padding: 0;
+  }
+}
+
+@keyframes slideDown {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+    height: 0;
+    margin-bottom: 0;
+    padding: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+    height: auto;
+    margin-bottom: 1.5rem;
+    padding: 1.5rem;
+  }
+}
+
+@keyframes fadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 玩家数据展示 */
+.player-data {
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  background: var(--hsr-bg-card);
+  border-radius: var(--hsr-radius-md);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: var(--hsr-blur);
+  border: 1px solid var(--hsr-border);
+  animation: fadeIn 0.8s ease-out;
+  transition: all 0.3s ease;
+}
+
+.player-data.dragging {
+  transform: translateY(5px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+}
+
+/* 光锥大图模态框 */
+.light-cone-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease;
+}
+
+.modal-content {
+  position: relative;
+  max-width: 90%;
+  max-height: 90%;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--hsr-radius-lg);
+  padding: 1rem;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--hsr-border-glow);
+}
+
+
+
+.light-cone-large {
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+  border-radius: var(--hsr-radius-md);
+  animation: scaleIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}

@@ -520,8 +520,10 @@ export function formatHsrValue(type: string, value: number): string {
   if (isFlat) {
     return Math.floor(value).toString();
   } else {
-    // 百分比保留一位小数
-    return (value * 100).toFixed(1) + "%";
+    // 百分比保留一位小数，使用丢弃尾数的方式
+    const multiplied = value * 100;
+    const floored = Math.floor(multiplied * 10) / 10;
+    return floored.toFixed(1) + "%";
   }
 }
 
@@ -531,13 +533,28 @@ export function formatHsrValue(type: string, value: number): string {
  * @returns 解析后的遗器数据
  */
 export function parseHsrRelics(relicList: any[]): Relic[] {
+  // 遗器部位类型映射
+  const relicTypeMap: Record<number, string> = {
+    1: 'HEAD',
+    2: 'HAND',
+    3: 'BODY',
+    4: 'FOOT',
+    5: 'NECK',
+    6: 'OBJECT'
+  };
+  
   return relicList.map(relic => {
     const flat = relic._flat;
+    // 直接使用 API 返回的 setName，不进行任何转换
+    // 确保它是字符串类型，避免 JavaScript 解析大数字时的精度问题
+    const setName = typeof flat.setName === 'string' ? flat.setName : flat.setName.toString();
     return {
       slot: relic.type, // 1-6
+      type: relicTypeMap[relic.type] || 'HEAD', // 转换为字符串类型
       level: relic.level,
       rarity: relic.tid.toString().startsWith('6') ? 5 : 4, // 简易判断星级
-      setName: flat.setName, // 注意：这是 Hash，需要配合本地化文件
+      setName: setName, // 直接使用 API 返回的 setName，确保是字符串
+      setId: flat.setID, // 从 API 数据中提取套装 ID
       icon: flat.icon,
       // 主词条
       mainProp: {
@@ -689,7 +706,7 @@ export function getPlayerAvatarUrl(playerInfo: any, game: string): string {
       // 2. 尝试在 pfps.json (新头像系统) 中查找
       const pfpsData = gameData.genshin.pfps;
       if (pfpsData && pfpsData[idStr]) {
-        const iconPath = pfpsData[idStr].IconPath;
+        const iconPath = (pfpsData[idStr] as { IconPath?: string }).IconPath;
         if (iconPath) {
           // 移除开头的 /ui/ 前缀
           const cleanPath = iconPath.replace(/^\/ui\//, '');
@@ -714,29 +731,37 @@ export function getPlayerAvatarUrl(playerInfo: any, game: string): string {
   }
   
   if (gameApi === 'hsr') {
-    // HSR 需使用 headIcon 字段，并拼接特定子路径
+    // HSR 需使用 headIcon 字段，并从 pfps.json 中查找
     console.log('HSR headIcon:', playerInfo.headIcon);
     console.log('HSR playerInfo:', playerInfo);
     const iconId = playerInfo.headIcon;
     if (iconId) {
       try {
-        // 尝试从 honkerAvatars 中获取头像
-        if (gameData.starrail && gameData.starrail.honkerAvatars) {
-          console.log('Checking honkerAvatars for HSR avatar');
+        // 尝试从 pfps.json 中获取头像
+        if (gameData.starrail && gameData.starrail.pfps) {
+          console.log('Checking pfps.json for HSR avatar');
           const iconIdStr = iconId.toString();
-          if (gameData.starrail.honkerAvatars[iconIdStr]) {
-            const avatar = gameData.starrail.honkerAvatars[iconIdStr];
-            if (avatar && avatar.Icon) {
-              // 移除 SpriteOutput 前缀
-              const cleanIconPath = avatar.Icon.replace('SpriteOutput/', '');
-              const avatarUrl = `${BASE_URL}${cleanIconPath}`;
-              console.log('Found HSR avatar in honkerAvatars:', avatarUrl);
+          if (gameData.starrail.pfps[iconIdStr]) {
+            const pfp = gameData.starrail.pfps[iconIdStr];
+            if (pfp.Icon) {
+              // 构建正确的头像 URL，确保没有重复的 /ui/
+              let avatarUrl;
+              if (pfp.Icon.startsWith('/')) {
+                // 如果 Icon 以 / 开头，直接拼接，BASE_URL 已经包含 /ui/
+                // 移除 Icon 开头的 / 避免重复的 /
+                const cleanIcon = pfp.Icon.substring(1);
+                avatarUrl = `https://enka.network/${cleanIcon}`;
+              } else {
+                // 如果 Icon 不以 / 开头，使用 BASE_URL 拼接
+                avatarUrl = `${BASE_URL}${pfp.Icon}`;
+              }
+              console.log('Found HSR avatar in pfps.json:', avatarUrl);
               return avatarUrl;
             }
           }
         }
         // 回退到默认的头像 URL 格式
-        const avatarUrl = `${BASE_URL}AvatarRoundIcon/${iconId}.png`;
+        const avatarUrl = `https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/Avatar/${iconId}.png`;
         console.log('Generated HSR avatar URL:', avatarUrl);
         return avatarUrl;
       } catch (error) {

@@ -1,15 +1,98 @@
 // 本地化数据缓存
 let localizationData: Record<string, Record<string, string>> = {};
 let hsrLocalizationData: Record<string, Record<string, string>> = {};
+
+// 定义 affixes 数据类型
+interface AffixProperty {
+  Property: string;
+  BaseValue: number;
+  LevelAdd?: number;
+  StepValue?: number;
+}
+
+interface AffixType {
+  [key: string]: AffixProperty;
+}
+
+interface AffixesData {
+  MainAffix: Record<string, AffixType>;
+  SubAffix: Record<string, AffixType>;
+}
+
+// 定义角色数据类型
+interface Character {
+  AvatarName?: {
+    Hash: string;
+  };
+  AvatarFullName?: {
+    Hash: string;
+  };
+  SideIconName?: string;
+  Costumes?: Record<string, {
+    icon: string;
+  }>;
+  englishName?: string;
+  AvatarSideIconPath?: string;
+  ActionAvatarHeadIconPath?: string;
+  AvatarCutinFrontImgPath?: string;
+  Icon?: string;
+  headIcon?: string;
+  Element?: string;
+  element?: string;
+  SkillOrder?: number[];
+  Skills?: Record<string, string>;
+  skills?: Array<{
+    icon: string;
+  }>;
+  Consts?: string[];
+  constellations?: Array<{
+    icon: string;
+  }>;
+  Skins?: Record<string, {
+    AvatarSideIconPath: string;
+    AvatarCutinFrontImgPath: string;
+  }>;
+}
+
+// 定义PFP数据类型
+interface PFP {
+  Icon: string;
+}
+
+// 定义遗器套装类型
+interface RelicSet {
+  Name: string;
+  SetSkills: Record<string, {
+    props: Record<string, number>;
+  }>;
+}
+
+// 定义遗器数据类型
+interface RelicData {
+  Items: Record<string, {
+    Rarity: number;
+    Type: string;
+    MainAffixGroup: number;
+    SubAffixGroup: number;
+    Icon: string;
+    SetID: number;
+  }>;
+  Sets: Record<string, RelicSet>;
+}
+
 const gameData: Record<string, {
-  characters: Record<string, any>;
-  weapons: Record<string, any>;
-  artifacts?: Record<string, any>;
-  relics?: Record<string, any>;
-  equipments?: Record<string, any>;
-  pfps: Record<string, any>;
-  honkerAvatars?: Record<string, any>;
-  honkerCharacters?: Record<string, any>;
+  characters: Record<string, Character>;
+  weapons: Record<string, unknown>;
+  artifacts?: Record<string, unknown>;
+  relics?: RelicData;
+  equipments?: Record<string, Record<string, string>>;
+  pfps: Record<string, PFP>;
+  ranks?: Record<string, unknown>;
+  skills?: Record<string, unknown>;
+  tree?: Record<string, unknown>;
+  affixes?: AffixesData;
+  honkerAvatars?: Record<string, unknown>;
+  honkerCharacters?: Record<string, unknown>;
 }> = {
   genshin: {
     characters: {},
@@ -20,7 +103,10 @@ const gameData: Record<string, {
   starrail: {
     characters: {},
     weapons: {},
-    relics: {},
+    relics: {
+      Items: {},
+      Sets: {}
+    },
     pfps: {}
   },
   zenless: {
@@ -95,14 +181,8 @@ export async function loadLocalizationData() {
     
   } catch (error) {
     console.error('Error loading localization data:', error);
-    // 使用默认映射作为 fallback
-    localizationData = {
-      'zh-cn': {
-        '3755004051': '雷电将军',
-        '1070740759': '温迪',
-        '1775882679': '刻晴'
-      }
-    };
+    // 使用空对象作为 fallback
+    localizationData = {};
   }
 }
 
@@ -163,17 +243,46 @@ async function loadStarRailData() {
     }
     
     // 加载遗器数据
-      const relicsResponse = await fetch('/API-docs/store/hsr/relics.json');
-      if (relicsResponse.ok) {
-        gameData.starrail.relics = await relicsResponse.json();
-        console.log('星铁遗器数据加载成功，包含', gameData.starrail.relics ? Object.keys(gameData.starrail.relics).length : 0, '个遗器');
-      }
+    const relicsResponse = await fetch('/API-docs/store/hsr/relics.json');
+    console.log('relics.json 响应状态:', relicsResponse.status);
+    if (relicsResponse.ok) {
+      gameData.starrail.relics = await relicsResponse.json();
+      console.log('星铁遗器数据加载成功，包含', gameData.starrail.relics ? Object.keys(gameData.starrail.relics).length : 0, '个遗器');
+    }
     
     // 加载头像数据
     const pfpsResponse = await fetch('/API-docs/store/hsr/pfps.json');
     if (pfpsResponse.ok) {
       gameData.starrail.pfps = await pfpsResponse.json();
       console.log('星铁头像数据加载成功，包含', Object.keys(gameData.starrail.pfps).length, '个头像');
+    }
+    
+    // 加载 ranks.json 数据
+    const ranksResponse = await fetch('/API-docs/store/hsr/ranks.json');
+    if (ranksResponse.ok) {
+      gameData.starrail.ranks = await ranksResponse.json();
+      console.log('星铁 ranks 数据加载成功');
+    }
+    
+    // 加载 skills.json 数据
+    const skillsResponse = await fetch('/API-docs/store/hsr/skills.json');
+    if (skillsResponse.ok) {
+      gameData.starrail.skills = await skillsResponse.json();
+      console.log('星铁 skills 数据加载成功');
+    }
+    
+    // 加载 tree.json 数据
+    const treeResponse = await fetch('/API-docs/store/hsr/tree.json');
+    if (treeResponse.ok) {
+      gameData.starrail.tree = await treeResponse.json();
+      console.log('星铁 tree 数据加载成功');
+    }
+    
+    // 加载 affixes.json 数据
+    const affixesResponse = await fetch('/API-docs/store/hsr/affixes.json');
+    if (affixesResponse.ok) {
+      gameData.starrail.affixes = await affixesResponse.json();
+      console.log('星铁 affixes 数据加载成功');
     }
     
     // 加载honker_avatars数据（用于头像）
@@ -358,51 +467,433 @@ export function translateHash(hash: string | number, language: string = 'zh-cn',
  * @param avatarId 角色 ID
  * @param game 游戏类型
  * @param language 语言代码，默认为 zh-cn
+ * @param apiData API返回的JSON数据（可选）
  * @returns 角色名称
  */
-export function getCharacterName(avatarId: number, game: string = 'genshin', language: string = 'zh-cn'): string {
-  // 特殊处理：对于星铁角色1407，直接返回"遐蝶"
-  if (game === 'starrail' && avatarId === 1407) {
-    return "遐蝶";
-  }
-  
-  const character = gameData[game]?.characters[avatarId.toString()];
-  if (character) {
-    if (game === 'genshin' && character.NameTextMapHash) {
-      return translateHash(character.NameTextMapHash, language, game);
-    } else if (game === 'starrail') {
-      // 尝试从 honker_characters 中获取名称
-      if (gameData.starrail && gameData.starrail.honkerCharacters && gameData.starrail.honkerCharacters[avatarId.toString()]) {
-        const honkerChar = gameData.starrail.honkerCharacters[avatarId.toString()];
-        if (honkerChar.AvatarName && honkerChar.AvatarName.Hash) {
-          const hash = honkerChar.AvatarName.Hash;
-          // 尝试直接翻译哈希值
-          const translated = translateHash(hash, language, game);
-          // 如果翻译成功，返回翻译结果
-          if (translated !== hash.toString()) {
-            return translated;
-          }
-        }
+export function getCharacterName(avatarId: number, game: string = 'genshin', language: string = 'zh-cn', apiData?: unknown): string {
+  // 处理星穹铁道游戏的角色名称获取
+  if (game === 'starrail') {
+    // 步骤1: 从API返回数据或本地缓存中获取角色数据
+    let characterData: unknown;
+    
+    // 优先使用API返回的数据
+    if (apiData) {
+      const apiDataObj = apiData as Record<string, any>;
+      if (apiDataObj.characters) {
+        characterData = apiDataObj.characters[avatarId.toString()];
       }
-      // 尝试从 AvatarName.Hash 中获取名称
-      if (character.AvatarName && character.AvatarName.Hash) {
-        const hash = character.AvatarName.Hash;
-        // 尝试直接翻译哈希值
+    }
+    
+    // 如果API数据中没有，使用本地缓存的数据
+    if (!characterData) {
+      characterData = gameData.starrail?.characters[avatarId.toString()];
+    }
+    
+    // 步骤2: 尝试从honker_characters中获取名称（优先级更高）
+    let honkerChar: unknown;
+    if (apiData) {
+      const apiDataObj = apiData as Record<string, any>;
+      if (apiDataObj.honkerCharacters) {
+        honkerChar = apiDataObj.honkerCharacters[avatarId.toString()];
+      }
+    }
+    if (!honkerChar && gameData.starrail && gameData.starrail.honkerCharacters) {
+      honkerChar = gameData.starrail.honkerCharacters[avatarId.toString()];
+    }
+    
+    // 步骤3: 从honker_characters中提取AvatarName.Hash并翻译
+    if (honkerChar) {
+      const honkerCharObj = honkerChar as Record<string, any>;
+      if (honkerCharObj.AvatarName && honkerCharObj.AvatarName.Hash) {
+        const hash = honkerCharObj.AvatarName.Hash;
         const translated = translateHash(hash, language, game);
-        // 如果翻译成功，返回翻译结果
         if (translated !== hash.toString()) {
           return translated;
         }
       }
-      // 尝试从 name 字段获取名称
-      if (character.name) {
-        return character.name;
+    }
+    
+    // 步骤4: 从角色数据中提取AvatarName.Hash并翻译
+    if (characterData) {
+      const charObj = characterData as Record<string, any>;
+      if (charObj.AvatarName && charObj.AvatarName.Hash) {
+        const hash = charObj.AvatarName.Hash;
+        const translated = translateHash(hash, language, game);
+        if (translated !== hash.toString()) {
+          return translated;
+        }
       }
-    } else if (game === 'zenless' && character.name) {
-      return character.name;
+      
+      // 步骤5: 尝试直接使用name字段
+      if (charObj.name) {
+        return charObj.name;
+      }
+    }
+    
+    // 步骤6: 兜底返回
+    return `角色 ${avatarId}`;
+  }
+  
+  // 处理其他游戏的角色名称获取
+  let character: unknown;
+  
+  // 优先使用API返回的数据
+  if (apiData) {
+    const apiDataObj = apiData as Record<string, any>;
+    if (apiDataObj.characters) {
+      character = apiDataObj.characters[avatarId.toString()];
+    }
+  }
+  
+  // 如果API数据中没有，使用本地缓存的数据
+  if (!character) {
+    character = gameData[game]?.characters[avatarId.toString()];
+  }
+  
+  if (character) {
+    const charObj = character as Record<string, any>;
+    if (game === 'genshin' && charObj.NameTextMapHash) {
+      return translateHash(charObj.NameTextMapHash, language, game);
+    } else if (game === 'zenless' && charObj.name) {
+      return charObj.name;
     }
   }
   return `角色 ${avatarId}`;
+}
+
+/**
+ * 获取星铁遗器套装名称
+ * @param setId 套装ID
+ * @param language 语言
+ * @param apiData API返回的JSON数据（可选）
+ * @returns 套装名称
+ */
+export function getHsrRelicSetName(setId: number, language: string = 'zh-cn', apiData?: unknown): string {
+  let relicSet: unknown;
+  
+  // 优先使用API返回的数据
+  if (apiData) {
+    const apiDataObj = apiData as Record<string, any>;
+    if (apiDataObj.relics && apiDataObj.relics.Sets) {
+      const setIdStr = setId.toString();
+      relicSet = apiDataObj.relics.Sets[setIdStr];
+    }
+  }
+  
+  // 如果API数据中没有，使用本地缓存的数据
+  if (!relicSet) {
+    const setIdStr = setId.toString();
+    relicSet = gameData.starrail.relics?.Sets?.[setIdStr];
+  }
+  
+  if (relicSet) {
+    const relicSetObj = relicSet as Record<string, any>;
+    if (relicSetObj.Name) {
+      // 确保 Name 是字符串类型
+      const hash = typeof relicSetObj.Name === 'string' ? relicSetObj.Name : relicSetObj.Name.toString();
+    
+      // 优先从指定语言的本地化数据中获取
+      if (hsrLocalizationData[language] && hsrLocalizationData[language][hash]) {
+        return hsrLocalizationData[language][hash];
+      }
+      // 兜底：使用中文本地化数据
+      if (hsrLocalizationData['zh-cn'] && hsrLocalizationData['zh-cn'][hash]) {
+        return hsrLocalizationData['zh-cn'][hash];
+      }
+    }
+  }
+  return `套装 ${setId}`;
+}
+
+/**
+ * 获取星铁遗器套装图标
+ * @param setId 套装ID
+ * @returns 图标URL
+ */
+export function getHsrRelicSetIcon(setId: number): string {
+  // 遍历 Items 查找对应 setId 的 HEAD 部位遗器
+  for (const itemId in gameData.starrail.relics?.Items) {
+    const item = gameData.starrail.relics?.Items[itemId];
+    if (item && item.SetID === setId && item.Type === 'HEAD') {
+      // 构建完整的图标URL
+      return `https://enka.network${item.Icon}`;
+    }
+  }
+  // 如果没有找到，返回默认图标
+  return 'https://enka.network/ui/hsr/SpriteOutput/ItemIcon/RelicIcons/IconRelic_101_1.png';
+}
+
+/**
+ * 获取星铁遗器图标
+ * @param setId 套装ID
+ * @param type 部位类型
+ * @returns 图标URL
+ */
+export function getHsrRelicIcon(setId: number, type: string): string {
+  // 遍历 Items 查找对应 setId 和 type 的遗器
+  for (const itemId in gameData.starrail.relics?.Items) {
+    const item = gameData.starrail.relics?.Items[itemId];
+    if (item && item.SetID === setId && item.Type === type) {
+      // 构建完整的图标URL
+      return `https://enka.network${item.Icon}`;
+    }
+  }
+  // 如果没有找到，返回默认图标
+  return 'https://enka.network/ui/hsr/SpriteOutput/ItemIcon/RelicIcons/IconRelic_101_1.png';
+}
+
+/**
+ * 获取星铁光锥信息
+ * @param tid 光锥ID
+ * @param apiData API返回的JSON数据（可选）
+ * @returns 光锥信息对象
+ */
+export function getHsrLightConeInfo(tid: number, apiData?: any): {
+  rarity: number;
+  avatarBaseType: string;
+  equipmentName: string;
+  imagePath: string;
+  promotion: Record<string, {
+    BaseHP: number;
+    BaseHPAdd: number;
+    BaseAttack: number;
+    BaseAttackAdd: number;
+    BaseDefence: number;
+    BaseDefenceAdd: number;
+  }>;
+} | null {
+  let lightCone: any;
+  
+  // 优先使用API返回的数据
+  if (apiData && apiData.weapons) {
+    lightCone = apiData.weapons[tid.toString()];
+  }
+  
+  // 如果API数据中没有，使用本地缓存的数据
+  if (!lightCone) {
+    lightCone = gameData.starrail.weapons?.[tid.toString()];
+  }
+  
+  if (lightCone) {
+    return {
+      rarity: lightCone.Rarity || 3,
+      avatarBaseType: lightCone.AvatarBaseType || '',
+      equipmentName: lightCone.EquipmentName?.Hash || '',
+      imagePath: lightCone.ImagePath || '',
+      promotion: lightCone.Promotion || {}
+    };
+  }
+  
+  return null;
+}
+
+/**
+ * 获取星铁光锥名称
+ * @param tid 光锥ID
+ * @param language 语言
+ * @param apiData API返回的JSON数据（可选）
+ * @returns 光锥名称
+ */
+export function getHsrLightConeName(tid: number, language: string = 'zh-cn', apiData?: any): string {
+  let lightCone: any;
+  
+  // 优先使用API返回的数据
+  if (apiData && apiData.weapons) {
+    lightCone = apiData.weapons[tid.toString()];
+  }
+  
+  // 如果API数据中没有，使用本地缓存的数据
+  if (!lightCone) {
+    lightCone = gameData.starrail.weapons?.[tid.toString()];
+  }
+  
+  if (lightCone) {
+    // 优先使用 EquipmentName.Hash
+    if (lightCone.EquipmentName && lightCone.EquipmentName.Hash) {
+      const hash = lightCone.EquipmentName.Hash;
+      // 优先从指定语言的本地化数据中获取
+      if (hsrLocalizationData[language] && hsrLocalizationData[language][hash]) {
+        return hsrLocalizationData[language][hash];
+      }
+      // 兜底：使用中文本地化数据
+      if (hsrLocalizationData['zh-cn'] && hsrLocalizationData['zh-cn'][hash]) {
+        return hsrLocalizationData['zh-cn'][hash];
+      }
+    }
+    // 兼容旧的 Name 字段
+    if (lightCone.Name) {
+      const hash = lightCone.Name;
+      // 优先从指定语言的本地化数据中获取
+      if (hsrLocalizationData[language] && hsrLocalizationData[language][hash]) {
+        return hsrLocalizationData[language][hash];
+      }
+      // 兜底：使用中文本地化数据
+      if (hsrLocalizationData['zh-cn'] && hsrLocalizationData['zh-cn'][hash]) {
+        return hsrLocalizationData['zh-cn'][hash];
+      }
+    }
+  }
+  
+  // 直接使用tid作为哈希值查找（兼容旧逻辑）
+  if (hsrLocalizationData[language] && hsrLocalizationData[language][tid.toString()]) {
+    return hsrLocalizationData[language][tid.toString()];
+  }
+  if (hsrLocalizationData['zh-cn'] && hsrLocalizationData['zh-cn'][tid.toString()]) {
+    return hsrLocalizationData['zh-cn'][tid.toString()];
+  }
+  
+  return `光锥 ${tid}`;
+}
+
+/**
+ * 获取星铁光锥图标
+ * @param tid 光锥ID
+ * @param apiData API返回的JSON数据（可选）
+ * @returns 图标URL
+ */
+export function getHsrLightConeIcon(tid: number, apiData?: any): string {
+  let lightCone: any;
+  
+  // 优先使用API返回的数据
+  if (apiData && apiData.weapons) {
+    lightCone = apiData.weapons[tid.toString()];
+  }
+  
+  // 如果API数据中没有，使用本地缓存的数据
+  if (!lightCone) {
+    lightCone = gameData.starrail.weapons?.[tid.toString()];
+  }
+  
+  if (lightCone && lightCone.ImagePath) {
+    return `https://enka.network${lightCone.ImagePath}`;
+  }
+  
+  // 如果没有找到，返回默认图标
+  return 'https://enka.network/ui/hsr/SpriteOutput/LightConeFigures/20000.png';
+}
+
+/**
+ * 获取星铁角色信息
+ * @param avatarId 角色ID
+ * @param apiData API返回的JSON数据（可选）
+ * @returns 角色信息对象
+ */
+export function getHsrAvatarInfo(avatarId: number, apiData?: any): {
+  name: string;
+  avatarSideIconPath: string;
+  actionAvatarHeadIconPath: string;
+  avatarCutinFrontImgPath: string;
+} | null {
+  let avatar: any;
+  
+  // 优先使用API返回的数据
+  if (apiData && apiData.characters) {
+    avatar = apiData.characters[avatarId.toString()];
+  }
+  
+  // 如果API数据中没有，使用本地缓存的数据
+  if (!avatar) {
+    avatar = gameData.starrail.characters?.[avatarId.toString()];
+  }
+  
+  if (avatar) {
+    return {
+      name: avatar.AvatarName?.Hash || '',
+      avatarSideIconPath: avatar.AvatarSideIconPath || '',
+      actionAvatarHeadIconPath: avatar.ActionAvatarHeadIconPath || '',
+      avatarCutinFrontImgPath: avatar.AvatarCutinFrontImgPath || ''
+    };
+  }
+  
+  return null;
+}
+
+/**
+ * 获取星铁角色名称
+ * @param avatarId 角色ID
+ * @param language 语言
+ * @param apiData API返回的JSON数据（可选）
+ * @returns 角色名称
+ */
+export function getHsrAvatarName(avatarId: number, language: string = 'zh-cn', apiData?: any): string {
+  const avatarInfo = getHsrAvatarInfo(avatarId, apiData);
+  
+  if (avatarInfo && avatarInfo.name) {
+    // 优先从指定语言的本地化数据中获取
+    if (hsrLocalizationData[language] && hsrLocalizationData[language][avatarInfo.name]) {
+      return hsrLocalizationData[language][avatarInfo.name];
+    }
+    // 兜底：使用中文本地化数据
+    if (hsrLocalizationData['zh-cn'] && hsrLocalizationData['zh-cn'][avatarInfo.name]) {
+      return hsrLocalizationData['zh-cn'][avatarInfo.name];
+    }
+  }
+  
+  return `角色 ${avatarId}`;
+}
+
+/**
+ * 获取星铁角色图标
+ * @param avatarId 角色ID
+ * @param apiData API返回的JSON数据（可选）
+ * @returns 图标URL
+ */
+export function getHsrAvatarIcon(avatarId: number, apiData?: any): string {
+  // 优先使用API返回的headIcon字段
+  if (apiData && apiData.headIcon) {
+    const headIcon = apiData.headIcon;
+    // 从pfps.json中查找对应的图标URL
+    if (gameData.starrail.pfps && gameData.starrail.pfps[headIcon]) {
+      const iconPath = gameData.starrail.pfps[headIcon].Icon;
+      if (iconPath) {
+        return `https://enka.network${iconPath}`;
+      }
+    }
+  }
+  
+  // 如果没有headIcon或在pfps.json中找不到，使用原有逻辑
+  const avatarInfo = getHsrAvatarInfo(avatarId, apiData);
+  
+  if (avatarInfo && avatarInfo.avatarSideIconPath) {
+    return `https://enka.network${avatarInfo.avatarSideIconPath}`;
+  }
+  
+  // 如果没有找到，返回默认图标
+  return 'https://enka.network/ui/hsr/SpriteOutput/AvatarRoundIcon/1001.png';
+}
+
+/**
+ * 获取星铁角色头像
+ * @param avatarId 角色ID
+ * @param apiData API返回的JSON数据（可选）
+ * @returns 头像URL
+ */
+export function getHsrAvatarHeadIcon(avatarId: number, apiData?: any): string {
+  const avatarInfo = getHsrAvatarInfo(avatarId, apiData);
+  
+  if (avatarInfo && avatarInfo.actionAvatarHeadIconPath) {
+    return `https://enka.network${avatarInfo.actionAvatarHeadIconPath}`;
+  }
+  
+  // 如果没有找到，返回默认头像
+  return 'https://enka.network/ui/hsr/SpriteOutput/AvatarIconTeam/1001B.png';
+}
+
+/**
+ * 获取星铁角色立绘
+ * @param avatarId 角色ID
+ * @param apiData API返回的JSON数据（可选）
+ * @returns 立绘URL
+ */
+export function getHsrAvatarCutin(avatarId: number, apiData?: any): string {
+  const avatarInfo = getHsrAvatarInfo(avatarId, apiData);
+  
+  if (avatarInfo && avatarInfo.avatarCutinFrontImgPath) {
+    return `https://enka.network${avatarInfo.avatarCutinFrontImgPath}`;
+  }
+  
+  // 如果没有找到，返回默认立绘
+  return 'https://enka.network/ui/hsr/SpriteOutput/AvatarDrawCard/1001.png';
 }
 
 /**
@@ -437,8 +928,8 @@ export function getCharacterEnglishName(avatarId: number | undefined, game: stri
       }
     } else if (game === 'starrail') {
       // 尝试从 honker_characters 中获取英文名
-      if (gameData.starrail && gameData.starrail.honkerCharacters && gameData.starrail.honkerCharacters[avatarId.toString()]) {
-        const honkerChar = gameData.starrail.honkerCharacters[avatarId.toString()];
+    if (gameData.starrail && gameData.starrail.honkerCharacters && gameData.starrail.honkerCharacters[avatarId.toString()]) {
+        const honkerChar = gameData.starrail.honkerCharacters[avatarId.toString()] as { englishName?: string };
         if (honkerChar.englishName) {
           return honkerChar.englishName;
         }
@@ -487,6 +978,9 @@ export function getEquipmentName(nameTextMapHash: string | number | object, game
     const hash = (nameTextMapHash as Record<string, any>)['zh-cn'] || (nameTextMapHash as Record<string, any>)['zh'] || (nameTextMapHash as Record<string, any>)['en'] || Object.values(nameTextMapHash)[0];
     return translateHash(hash, language, game);
   }
+  
+
+  
   return translateHash(nameTextMapHash, language, game);
 }
 
@@ -550,6 +1044,70 @@ export function getPropertyName(propId: number | string, game: string = 'genshin
     };
     return propMap[propId] || `属性 ${propId}`;
   } else if (game === 'starrail') {
+    // 使用 affixes 数据解析属性
+    const affixes = gameData.starrail.affixes;
+    if (affixes) {
+      // 检查 MainAffix 中的属性
+      for (const mainAffixKey in affixes.MainAffix) {
+        const mainAffix = affixes.MainAffix[mainAffixKey];
+        for (const subKey in mainAffix) {
+          const propertyData = mainAffix[subKey];
+          if (propertyData.Property === propId) {
+            // 根据属性类型返回对应的中文名称
+            const propNameMap: Record<string, string> = {
+              'HPDelta': '生命值',
+              'HPAddedRatio': '生命值百分比',
+              'AttackDelta': '攻击力',
+              'AttackAddedRatio': '攻击力百分比',
+              'DefenceDelta': '防御力',
+              'DefenceAddedRatio': '防御力百分比',
+              'SpeedDelta': '速度',
+              'CriticalChanceBase': '暴击率',
+              'CriticalDamageBase': '暴击伤害',
+              'BreakDamageAddedRatioBase': '击破特攻',
+              'StatusProbabilityBase': '效果命中',
+              'StatusResistanceBase': '效果抵抗',
+              'SPRatioBase': '能量恢复效率',
+              'HealRatioBase': '治疗量加成',
+              'PhysicalAddedRatio': '物理属性伤害加成',
+              'FireAddedRatio': '火属性伤害加成',
+              'IceAddedRatio': '冰属性伤害加成',
+              'ThunderAddedRatio': '雷属性伤害加成',
+              'WindAddedRatio': '风属性伤害加成',
+              'QuantumAddedRatio': '量子属性伤害加成',
+              'ImaginaryAddedRatio': '虚数属性伤害加成',
+            };
+            return propNameMap[propertyData.Property] || `属性 ${propId}`;
+          }
+        }
+      }
+      // 检查 SubAffix 中的属性
+      for (const subAffixKey in affixes.SubAffix) {
+        const subAffix = affixes.SubAffix[subAffixKey];
+        for (const subKey in subAffix) {
+          const propertyData = subAffix[subKey];
+          if (propertyData.Property === propId) {
+            // 根据属性类型返回对应的中文名称
+            const propNameMap: Record<string, string> = {
+              'HPDelta': '生命值',
+              'AttackDelta': '攻击力',
+              'DefenceDelta': '防御力',
+              'HPAddedRatio': '生命值百分比',
+              'AttackAddedRatio': '攻击力百分比',
+              'DefenceAddedRatio': '防御力百分比',
+              'SpeedDelta': '速度',
+              'CriticalChanceBase': '暴击率',
+              'CriticalDamageBase': '暴击伤害',
+              'StatusProbabilityBase': '效果命中',
+              'StatusResistanceBase': '效果抵抗',
+              'BreakDamageAddedRatioBase': '击破特攻',
+            };
+            return propNameMap[propertyData.Property] || `属性 ${propId}`;
+          }
+        }
+      }
+    }
+    // 兜底：使用硬编码映射作为备用
     const propMap: Record<string, string> = {
       'HPDelta': '生命值',
       'HPAddedRatio': '生命值百分比',
@@ -607,6 +1165,49 @@ export function getCharacterElement(avatarId: number, game: string = 'genshin'):
   return 'electro';
 }
 
+/**
+ * 获取角色图标路径
+ * @param avatarId 角色 ID
+ * @param game 游戏类型
+ * @returns 角色图标路径对象
+ */
+export function getCharacterIconPaths(avatarId: number, game: string = 'genshin'): {
+  sideIconPath?: string;
+  headIconPath?: string;
+  cutinPath?: string;
+} {
+  const character = gameData[game]?.characters[avatarId.toString()];
+  if (character) {
+    return {
+      sideIconPath: character.AvatarSideIconPath,
+      headIconPath: character.ActionAvatarHeadIconPath,
+      cutinPath: character.AvatarCutinFrontImgPath
+    };
+  }
+  return {};
+}
+
+/**
+ * 获取角色皮肤图标路径
+ * @param avatarId 角色 ID
+ * @param skinId 皮肤 ID
+ * @param game 游戏类型
+ * @returns 皮肤图标路径对象
+ */
+export function getCharacterSkinPaths(avatarId: number, skinId: string, game: string = 'genshin'): {
+  sideIconPath?: string;
+  cutinPath?: string;
+} {
+  const character = gameData[game]?.characters[avatarId.toString()];
+  if (character && character.Skins && character.Skins[skinId]) {
+    return {
+      sideIconPath: character.Skins[skinId].AvatarSideIconPath,
+      cutinPath: character.Skins[skinId].AvatarCutinFrontImgPath
+    };
+  }
+  return {};
+}
+
 // 初始化加载本地化数据
 loadLocalizationData();
 
@@ -623,9 +1224,9 @@ export function getSkillIconUrls(characterId: number | string, game: string = 'g
   const char = gameData[game]?.characters[String(characterId)];
   if (!char) return [];
   
-  if (game === 'genshin' && char.SkillOrder) {
+  if (game === 'genshin' && char.SkillOrder && char.Skills) {
     return char.SkillOrder.map((id: number) => {
-      const iconName = char.Skills[String(id)];
+      const iconName = (char.Skills as Record<string, string>)[String(id)];
       return `${CDN_BASE}/${iconName}.png`;
     });
   } else if (game === 'starrail' && char.skills) {
@@ -648,10 +1249,32 @@ export function getConstellationIconUrls(characterId: number | string, game: str
   
   if (game === 'genshin' && char.Consts) {
     return char.Consts.map((iconName: string) => `${CDN_BASE}/${iconName}.png`);
-  } else if (game === 'starrail' && char.constellations) {
-    return char.constellations.map((constellation: { icon: string }) => {
-      return `${CDN_BASE}/${constellation.icon}.png`;
-    });
+  } else if (game === 'starrail') {
+    // 优先从 ranks.json 中获取命之座图标
+    if (gameData.starrail.ranks) {
+      const constellationIcons: string[] = [];
+      // 星铁命之座有6级，从1到6
+      for (let i = 1; i <= 6; i++) {
+        // 构建键格式：角色ID+等级数字（如 100101 表示角色1001的第1级命之座）
+        const key = `${characterId}0${i}`;
+        const rankData = gameData.starrail.ranks[key];
+        if (rankData && (rankData as any).IconPath) {
+          const iconPath = (rankData as any).IconPath;
+          // 构建完整的图标URL
+          const iconUrl = `https://enka.network${iconPath}`;
+          constellationIcons.push(iconUrl);
+        }
+      }
+      if (constellationIcons.length > 0) {
+        return constellationIcons;
+      }
+    }
+    // 如果 ranks.json 中没有，尝试从角色数据的 constellations 字段获取
+    if (char.constellations) {
+      return char.constellations.map((constellation: { icon: string }) => {
+        return `${CDN_BASE}/${constellation.icon}.png`;
+      });
+    }
   }
   return [];
 }

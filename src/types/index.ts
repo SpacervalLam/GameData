@@ -86,9 +86,11 @@ export interface Artifact {
 // 遗器信息（星铁）
 export interface Relic {
   slot: number;
+  type?: string;
   level: number;
   rarity: number;
   setName: string;
+  setId?: number;
   icon?: string;
   mainProp: {
     type: string;
