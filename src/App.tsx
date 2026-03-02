@@ -726,13 +726,27 @@ const selectedAvatar = useMemo(() => {
         const percent = baseStats[type as keyof typeof baseStats].percent + (setBonus[type as keyof typeof setBonus] || 0);
         const extraValue = base * percent + flat; // 绿字总值
         
+        // 基础属性：生命、攻击、防御保留到个位，速度保留到个位
+        let extraValueFinal, totalValueFinal, decimal;
+        if (type === 'Speed') {
+          // 速度保留到个位（丢弃小数部分）
+          extraValueFinal = Math.floor(extraValue);
+          totalValueFinal = Math.floor(totalValue);
+          decimal = 0;
+        } else {
+          // 生命、攻击、防御保留到个位（丢弃小数部分）
+          extraValueFinal = Math.floor(extraValue);
+          totalValueFinal = Math.floor(totalValue);
+          decimal = 0;
+        }
+        
         properties.push({
           type,
           baseValue: base,
-          extraValue: parseFloat(extraValue.toFixed(type === 'Speed' ? 2 : 0)),
-          totalValue: parseFloat(totalValue.toFixed(type === 'Speed' ? 2 : 0)),
+          extraValue: extraValueFinal,
+          totalValue: totalValueFinal,
           isFlat: true,
-          decimal: type === 'Speed' ? 2 : 0,
+          decimal: decimal,
         });
       });
 
@@ -743,11 +757,15 @@ const selectedAvatar = useMemo(() => {
         const base = percentStats[type as keyof typeof percentStats].base;
         const add = percentStats[type as keyof typeof percentStats].add + (setBonus[type as keyof typeof setBonus] || 0);
         
+        // 百分比属性：保留到0.1%（丢弃更小的小数部分）
+        const extraValueFinal = Math.floor(add * 1000) / 1000;
+        const totalValueFinal = Math.floor(totalValue * 1000) / 1000;
+        
         properties.push({
           type,
           baseValue: base,
-          extraValue: parseFloat(add.toFixed(3)),
-          totalValue: parseFloat(totalValue.toFixed(3)),
+          extraValue: extraValueFinal,
+          totalValue: totalValueFinal,
           isFlat: false,
           decimal: 1,
         });
