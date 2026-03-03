@@ -1754,3 +1754,598 @@ body {
     grid-template-columns: 220px 1fr 1fr;
   }
 }
+
+/* 绝区零样式 */
+.player-data-zzz {
+  margin-bottom: 2rem;
+  padding: 2rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  animation: fadeIn 0.8s ease-out;
+  transition: all 0.3s ease;
+}
+
+.player-data-zzz.dragging {
+  transform: translateY(5px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+}
+
+.player-data-zzz h2 {
+  margin-bottom: 1.5rem;
+  color: #7b68ee;
+  font-size: 1.5rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  position: relative;
+  padding-bottom: 0.5rem;
+}
+
+.player-data-zzz h2::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 80px;
+  height: 3px;
+  background: linear-gradient(90deg, #7b68ee, transparent);
+  border-radius: 2px;
+}
+
+.player-data-zzz .player-info-card {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, rgba(75, 0, 130, 0.8), rgba(48, 0, 96, 0.9));
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin: 1rem 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(123, 104, 238, 0.2);
+  position: relative;
+  overflow: hidden;
+}
+
+.player-data-zzz .player-info-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="1" fill="rgba(255,255,255,0.05)"/></svg>');
+  opacity: 0.3;
+  z-index: 0;
+}
+
+.player-data-zzz .player-avatar-container {
+  margin-right: 1.5rem;
+  width: 108px;
+  height: 108px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.player-data-zzz .player-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid #7b68ee;
+  object-fit: cover;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 12px rgba(123, 104, 238, 0.3);
+}
+
+.player-data-zzz .player-info-content {
+  flex: 1;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 108px;
+  transform: translateY(-16px);
+}
+
+.player-data-zzz .player-nickname {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.player-data-zzz .player-levels {
+  display: flex;
+  align-items: center;
+  margin: 0 0 0.5rem 0;
+  color: #7b68ee;
+  font-size: 0.9rem;
+}
+
+.player-data-zzz .separator {
+  margin: 0 0.5rem;
+  opacity: 0.7;
+}
+
+.player-data-zzz .player-signature {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-style: italic;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.player-data-zzz .player-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.player-data-zzz .player-stats .stat-item {
+  background: rgba(0, 0, 0, 0.2);
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(123, 104, 238, 0.1);
+  text-align: left;
+}
+
+.player-data-zzz .player-stats .stat-item::before {
+  display: none;
+}
+
+.player-data-zzz .player-stats .stat-label {
+  display: block;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+  text-shadow: none;
+}
+
+.player-data-zzz .player-stats .stat-value {
+  display: block;
+  color: #7b68ee;
+  font-weight: bold;
+  font-size: 1.1rem;
+  text-shadow: none;
+}
+
+.player-data-zzz .avatar-scroll-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 1rem 0.5rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.player-data-zzz .avatar-scroll-btn {
+  position: relative;
+  flex-shrink: 0;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 0;
+}
+
+.player-data-zzz .avatar-scroll-btn:hover {
+  transform: translateY(-3px);
+  border-color: rgba(123, 104, 238, 0.6);
+  box-shadow: 0 6px 15px rgba(123, 104, 238, 0.3);
+}
+
+.player-data-zzz .avatar-scroll-btn.active {
+  border-color: #7b68ee;
+  box-shadow: 0 0 20px rgba(123, 104, 238, 0.5);
+}
+
+.player-data-zzz .avatar-scroll-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80%;
+  height: 3px;
+  background: #7b68ee;
+  border-radius: 2px;
+}
+
+.player-data-zzz .avatar-scroll-img-wrapper {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.player-data-zzz .avatar-scroll-img-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.player-data-zzz .avatar-level-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid rgba(123, 104, 238, 0.6);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* 绝区零卡片样式 */
+.zzz-card {
+  background-color: rgba(18, 18, 28, 0.9);
+  border: 1px solid #4a4a6a;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 10px 0;
+}
+
+.zzz-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #4a4a6a;
+  padding-bottom: 8px;
+}
+
+.zzz-card-header h3 {
+  margin: 0;
+  color: #ffffff;
+}
+
+.zzz-card-header .level {
+  color: #7b68ee;
+  font-weight: bold;
+}
+
+.zzz-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.zzz-properties h4,
+.zzz-weapon h4,
+.zzz-drive-disks h4,
+.zzz-skills h4 {
+  margin: 0 0 8px 0;
+  color: #d0d0ff;
+  font-size: 14px;
+}
+
+.zzz-properties-grid,
+.zzz-drive-disks-grid,
+.zzz-skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.zzz-property-item,
+.zzz-drive-disk-item,
+.zzz-skill-item {
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid #4a4a6a;
+  border-radius: 4px;
+  padding: 8px;
+  text-align: center;
+}
+
+.zzz-property-label,
+.zzz-drive-disk-name,
+.zzz-skill-name {
+  display: block;
+  font-size: 12px;
+  color: #b0b0d0;
+  margin-bottom: 4px;
+}
+
+.zzz-property-value,
+.zzz-drive-disk-level,
+.zzz-skill-level {
+  display: block;
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.zzz-weapon-info {
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid #4a4a6a;
+  border-radius: 4px;
+  padding: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.zzz-weapon-name {
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.zzz-weapon-level {
+  color: #7b68ee;
+  font-weight: bold;
+}
+
+/* 绝区零角色详情卡片 */
+.player-data-zzz .avatar-detail-card {
+  position: relative;
+  margin-top: 1rem;
+  padding: 0;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 10px 60px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  overflow: hidden;
+  min-height: 700px;
+}
+
+.player-data-zzz .avatar-detail-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(135deg, #12121c 0%, #1a1a2e 50%, #2d0b52 100%);
+  opacity: 0.95;
+  transition: background 0.5s ease;
+}
+
+.player-data-zzz .avatar-detail-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="0.5" fill="rgba(255,255,255,0.08)"/></svg>');
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.player-data-zzz .avatar-detail-content-wrapper {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 380px 1fr 450px;
+  gap: 0;
+  height: 100%;
+  min-height: 700px;
+}
+
+.player-data-zzz .character-splash-section {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 2rem 1.5rem;
+}
+
+.player-data-zzz .character-main-splash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 150%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  z-index: -1;
+  transition: opacity 0.4s ease-in-out;
+  -webkit-mask-image: linear-gradient(to right, black 70%, transparent 100%);
+  mask-image: linear-gradient(to right, black 70%, transparent 100%);
+}
+
+.player-data-zzz .character-splash-section {
+  overflow: visible;
+}
+
+.player-data-zzz .splash-loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  background: rgba(0,0,0,0.4);
+}
+
+.player-data-zzz .splash-loading-overlay.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.player-data-zzz .character-base-info {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+.player-data-zzz .character-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.player-data-zzz .character-name {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 4px 12px rgba(0,0,0,0.8);
+  margin: 0;
+  letter-spacing: 1px;
+}
+
+.player-data-zzz .character-level {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.9);
+  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+}
+
+.player-data-zzz .character-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  font-size: 1rem;
+  color: rgba(255,255,255,0.85);
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+}
+
+.player-data-zzz .character-talents-container {
+  display: flex;
+  gap: 2rem;
+  width: 100%;
+  margin-top: 1.5rem;
+}
+
+.player-data-zzz .constellations-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 60px;
+}
+
+.player-data-zzz .constellation-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.player-data-zzz .constellation-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.player-data-zzz .constellation-icon img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.player-data-zzz .constellation-unlocked .constellation-icon {
+  border-color: #7b68ee;
+  box-shadow: 0 0 10px rgba(123, 104, 238, 0.5);
+  background: rgba(123, 104, 238, 0.1);
+}
+
+.player-data-zzz .constellation-unlocked .constellation-icon img {
+  filter: brightness(1.2);
+}
+
+.player-data-zzz .constellation-locked .constellation-icon {
+  opacity: 0.4;
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.player-data-zzz .constellation-locked .constellation-icon img {
+  filter: grayscale(100%) brightness(0.7);
+}
+
+.player-data-zzz .skills-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  flex: 1;
+  align-items: flex-end;
+}
+
+.player-data-zzz .skill-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  justify-content: flex-end;
+  align-items: flex-end;
+}
+
+.player-data-zzz .skill-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.player-data-zzz .skill-icon img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.player-data-zzz .skill-item:hover .skill-icon {
+  transform: scale(1.05);
+  border-color: rgba(123, 104, 238, 0.6);
+  box-shadow: 0 4px 12px rgba(123, 104, 238, 0.3);
+}
+
+.player-data-zzz .skill-level {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  min-width: 22px;
+  position: absolute;
+  bottom: -12px;
+  right: 15px;
+  transform: translateX(50%);
+  z-index: 2;
+  padding: 2px 4px;
+  text-align: center;
+}
+
+.player-data-zzz .character-stats-section {
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  height: 100%;
+}

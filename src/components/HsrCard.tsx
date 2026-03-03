@@ -72,6 +72,26 @@ interface Property {
   totalValue: number;
   isFlat: boolean;
   decimal: number;
+  calculation?: {
+    characterBase?: {
+      HP: number;
+      Attack: number;
+      Defence: number;
+      Speed: number;
+    };
+    lightConeBase?: {
+      HP: number;
+      Attack: number;
+      Defence: number;
+    };
+    relicFlat?: number;
+    relicPercent?: number;
+    setBonus?: number;
+    totalPercent?: number;
+    base?: number;
+    relicAdd?: number;
+    totalAdd?: number;
+  };
 }
 interface Relic {
   slot: number;
@@ -157,6 +177,8 @@ const HsrCard: React.FC<HsrCardProps> = ({ selectedAvatar }) => {
   // 模态框状态
   const [showModal, setShowModal] = useState(false);
   const [lightConeImage, setLightConeImage] = useState('');
+  const [selectedStat, setSelectedStat] = useState<Property | null>(null);
+  const [statDetailPosition, setStatDetailPosition] = useState({ x: 0, y: 0 });
   
   // 处理光锥图片点击
   const handleLightConeClick = (imageUrl: string) => {
@@ -167,6 +189,27 @@ const HsrCard: React.FC<HsrCardProps> = ({ selectedAvatar }) => {
   // 关闭模态框
   const closeModal = () => {
     setShowModal(false);
+  };
+  
+  // 处理属性条点击
+  const handleStatClick = (prop: Property, event: React.MouseEvent) => {
+    const target = event.currentTarget as HTMLElement;
+    const container = target.closest('.hsr-card-container') as HTMLElement;
+    if (container) {
+      const targetRect = target.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      // 计算相对于容器的位置
+      setStatDetailPosition({
+        x: targetRect.right - containerRect.left + 10,
+        y: targetRect.top - containerRect.top
+      });
+    }
+    setSelectedStat(prop);
+  };
+  
+  // 关闭属性详情气泡
+  const closeStatDetail = () => {
+    setSelectedStat(null);
   };
   
   // 处理遗器数据
@@ -231,11 +274,13 @@ const HsrCard: React.FC<HsrCardProps> = ({ selectedAvatar }) => {
             }
             
             return (
-              <div 
-                key={`${prop.type}-${index}`} 
-                className="stat-row-hsr" 
-                data-stat-type={statInfo.type}
-              >
+                <div 
+                  key={`${prop.type}-${index}`} 
+                  className="stat-row-hsr" 
+                  data-stat-type={statInfo.type}
+                  onClick={(e) => handleStatClick(prop, e)}
+                  style={{ cursor: 'pointer' }}
+                >
                 <div className="stat-info-hsr">
                   <span className="stat-icon-hsr">{statInfo.icon}</span>
                   <span className="stat-name-hsr">{statInfo.name}</span>
@@ -334,6 +379,55 @@ const HsrCard: React.FC<HsrCardProps> = ({ selectedAvatar }) => {
         <div className="light-cone-modal" onClick={closeModal}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <img src={lightConeImage} alt="光锥大图" className="light-cone-large" />
+          </div>
+        </div>
+      )}
+      
+      {/* 属性详情气泡 */}
+      {selectedStat && (
+        <div 
+          className="stat-detail-tooltip"
+          style={{
+            position: 'absolute',
+            left: `${statDetailPosition.x}px`,
+            top: `${statDetailPosition.y}px`,
+            zIndex: 1000
+          }}
+          onClick={closeStatDetail}
+        >
+          <div className="tooltip-content" onClick={(e) => e.stopPropagation()}>
+            <h3>{STAT_MAP[selectedStat.type]?.name || selectedStat.type}</h3>
+            <div className="stat-detail-formula">
+              {selectedStat.isFlat ? (
+                <>
+                  {selectedStat.calculation && (
+                    <>
+                      <div className="formula-highlight">
+                        <span className="stat-total-value" title="总数值">{Math.floor(selectedStat.totalValue)}</span> = 
+                        (<span className="stat-white-value" title="角色基础值">{Math.floor(selectedStat.calculation.characterBase?.[selectedStat.type as keyof typeof selectedStat.calculation.characterBase] || 0)}</span> + 
+                        <span className="stat-white-value" title="光锥基础值">{Math.floor(selectedStat.calculation.lightConeBase?.[selectedStat.type as keyof typeof selectedStat.calculation.lightConeBase] || 0)}</span>) × 
+                        (1 + <span className="stat-green-value" title="遗器百分比加成">{((selectedStat.calculation.relicPercent || 0) * 100).toFixed(1)}%</span> + 
+                        <span className="stat-green-value" title="套装百分比加成">{((selectedStat.calculation.setBonus || 0) * 100).toFixed(1)}%</span>) + 
+                        <span className="stat-green-value" title="遗器固定值加成">{Math.floor(selectedStat.calculation.relicFlat || 0)}</span>
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  {selectedStat.calculation && (
+                    <>
+                      <div className="formula-highlight">
+                        <span className="stat-total-value" title="总数值">{(selectedStat.totalValue * 100).toFixed(1)}%</span> = 
+                        <span className="stat-white-value" title="基础值">{(selectedStat.baseValue * 100).toFixed(1)}%</span> + 
+                        <span className="stat-green-value" title="遗器加成">{((selectedStat.calculation.relicAdd || 0) * 100).toFixed(1)}%</span> + 
+                        <span className="stat-green-value" title="套装加成">{((selectedStat.calculation.setBonus || 0) * 100).toFixed(1)}%</span>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}

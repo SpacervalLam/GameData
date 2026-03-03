@@ -808,6 +808,7 @@ body::before {
   gap: 2rem;
   height: 100%;
   align-items: flex-start;
+  position: relative;
 }
 
 .hsr-card-container .stats-panel {
@@ -1585,4 +1586,207 @@ body::before {
 @keyframes scaleIn {
   from { transform: scale(0.8); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
+}
+
+/* 属性详情模态框 */
+.stat-detail-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease;
+}
+
+.stat-detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat-detail-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.stat-detail-label {
+  font-size: 1rem;
+  color: var(--hsr-text-secondary);
+  font-weight: 500;
+}
+
+.stat-detail-value {
+  font-size: 1.1rem;
+  color: var(--hsr-text-main);
+  font-weight: 700;
+}
+
+.stat-detail-formula {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--hsr-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.stat-detail-formula h4 {
+  margin-bottom: 0.75rem;
+  color: var(--hsr-text-highlight);
+  font-size: 1.1rem;
+}
+
+.stat-detail-formula p {
+  margin-bottom: 0.5rem;
+  color: var(--hsr-text-main);
+  line-height: 1.4;
+}
+
+.close-button {
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #ffd76e, #ffed9e);
+  color: #0f172a;
+  border: none;
+  border-radius: var(--hsr-radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(255, 215, 110, 0.3);
+  align-self: center;
+  margin-top: 1rem;
+}
+
+.close-button:hover {
+  background: linear-gradient(135deg, #ffed9e, #ffd76e);
+  box-shadow: 0 6px 20px rgba(255, 215, 110, 0.4);
+  transform: translateY(-2px);
+}
+
+/* 公式高亮 */
+.formula-highlight {
+  background: rgba(255, 215, 110, 0.1);
+  padding: 0.75rem;
+  border-radius: var(--hsr-radius-sm);
+  border-left: 3px solid var(--hsr-text-highlight);
+  margin-top: 0.5rem;
+  font-weight: 600;
+  color: var(--hsr-text-highlight);
+}
+
+/* 属性值颜色 */
+.stat-white-value {
+  color: var(--hsr-text-main);
+  font-weight: 700;
+}
+
+.stat-green-value {
+  color: var(--hsr-text-add);
+  font-weight: 700;
+}
+
+.stat-total-value {
+  color: var(--hsr-text-highlight);
+  font-weight: 700;
+}
+
+/* 属性来源列表 */
+.stat-sources {
+  list-style-type: disc;
+  list-style-position: inside;
+  margin-top: 0.5rem;
+  color: var(--hsr-text-main);
+  line-height: 1.6;
+}
+
+.stat-sources li {
+  margin-bottom: 0.25rem;
+}
+
+.stat-sources li:hover {
+  color: var(--hsr-text-highlight);
+  transform: translateX(4px);
+  transition: all 0.2s ease;
+}
+
+/* 属性详情气泡 */
+.stat-detail-tooltip {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.tooltip-content {
+  background: rgba(22, 30, 50, 0.95);
+  border: 1px solid var(--hsr-border-glow);
+  border-radius: var(--hsr-radius-md);
+  padding: 1rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(10px);
+  position: relative;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.tooltip-content::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 20px;
+  width: 0;
+  height: 0;
+  border-top: 10px solid transparent;
+  border-right: 10px solid var(--hsr-border-glow);
+  border-bottom: 10px solid transparent;
+}
+
+.tooltip-content::after {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 20px;
+  width: 0;
+  height: 0;
+  border-top: 10px solid transparent;
+  border-right: 10px solid rgba(22, 30, 50, 0.95);
+  border-bottom: 10px solid transparent;
+}
+
+.tooltip-content h3 {
+  margin-bottom: 0.75rem;
+  color: var(--hsr-text-highlight);
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.close-tooltip {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  background: none;
+  border: none;
+  color: var(--hsr-text-secondary);
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.close-tooltip:hover {
+  color: var(--hsr-text-main);
+  background: rgba(255, 255, 255, 0.1);
 }

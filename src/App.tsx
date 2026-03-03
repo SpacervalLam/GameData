@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { GameType } from './types';
-import { getPlayerData as fetchPlayerData, parseGachaUrl, getGachaRecords as fetchGachaRecords, clearExpiredCache, getPlayerAvatarUrl, getArtifactPropName, getArtifactPropType, parseHsrRelics } from './api/enkaApi';
+import { getPlayerData as fetchPlayerData, parseGachaUrl, getGachaRecords as fetchGachaRecords, clearExpiredCache, getPlayerAvatarUrl, getArtifactPropName, getArtifactPropType, parseHsrRelics, parseZzzDriveDisks } from './api/enkaApi';
 import GenshinCard from './components/GenshinCard';
 import HsrCard, { AtkIcon, STAT_MAP } from './components/HsrCard';
+import ZzzCard from './components/ZzzCard';
 import { GachaStatsChart } from './components/GachaStatsChart';
 import { savePlayerData, getPlayerData as getStoredPlayerData, saveGachaRecords, getGachaRecords as getStoredGachaRecords } from './utils/storage';
 import { getGachaConfig, generateProbabilityCurve } from './utils/gachaProbability';
@@ -76,6 +77,15 @@ function App() {
     loaded: false
   });
 
+  // 绝区零元数据状态
+  const [zzzData, setZzzData] = useState({
+    avatars: null,
+    weapons: null,
+    equipments: null,
+    properties: null,
+    loaded: false
+  });
+
   // 加载星穹铁道元数据
   useEffect(() => {
     const loadHsrData = async () => {
@@ -113,6 +123,39 @@ function App() {
     };
     
     loadHsrData();
+  }, []);
+
+  // 加载绝区零元数据
+  useEffect(() => {
+    const loadZzzData = async () => {
+      try {
+        const [avatarsRes, weaponsRes, equipmentsRes, propertiesRes] = await Promise.all([
+          fetch('/API-docs/store/zzz/avatars.json'),
+          fetch('/API-docs/store/zzz/weapons.json'),
+          fetch('/API-docs/store/zzz/equipments.json'),
+          fetch('/API-docs/store/zzz/property.json')
+        ]);
+        
+        const [avatars, weapons, equipments, properties] = await Promise.all([
+          avatarsRes.json(),
+          weaponsRes.json(),
+          equipmentsRes.json(),
+          propertiesRes.json()
+        ]);
+        
+        setZzzData({
+          avatars,
+          weapons,
+          equipments,
+          properties,
+          loaded: true
+        });
+      } catch (error) {
+        console.error('加载绝区零元数据失败:', error);
+      }
+    };
+    
+    loadZzzData();
   }, []);
 
 
@@ -165,8 +208,13 @@ function App() {
       // 星铁数据结构
       preloadAllImages(playerData.detailInfo.avatarDetailList);
       setSelectedAvatarId(playerData.detailInfo.avatarDetailList[0].avatarId);
+    } else if (playerData?.PlayerInfo?.ShowcaseDetail?.AvatarList?.length > 0) {
+      // 绝区零数据结构
+      const avatarList = playerData.PlayerInfo.ShowcaseDetail.AvatarList;
+      preloadAllImages(avatarList);
+      setSelectedAvatarId(avatarList[0].Id);
     }
-  }, [playerData?.avatarInfoList, playerData?.detailInfo?.avatarDetailList, preloadAllImages]);
+  }, [playerData?.avatarInfoList, playerData?.detailInfo?.avatarDetailList, playerData?.PlayerInfo?.ShowcaseDetail?.AvatarList, preloadAllImages]);
 
   // ========== 优化3：切换角色时，重置加载状态 ==========
   useEffect(() => {
@@ -403,8 +451,9 @@ const selectedAvatar = useMemo(() => {
       const avatarData = hsrData.avatars ? hsrData.avatars[detail.avatarId] : null;
       const promotion = detail.promotion || 0;
       const level = detail.level || 80;
+      let promoData = null;
       if (avatarData && avatarData.Promotion && avatarData.Promotion[promotion]) {
-        const promoData = avatarData.Promotion[promotion];
+        promoData = avatarData.Promotion[promotion];
         baseStats.HP.base = promoData.HPBase + (promoData.HPAdd || 0) * (level - 1);
         baseStats.Attack.base = promoData.AttackBase + (promoData.AttackAdd || 0) * (level - 1);
         baseStats.Defence.base = promoData.DefenceBase + (promoData.DefenceAdd || 0) * (level - 1);
@@ -412,61 +461,65 @@ const selectedAvatar = useMemo(() => {
       }
 
       // ===================== 3. 叠加光锥基础属性（移除触发型buff，仅保留常驻）=====================
-    if (detail.equipment) {
-      const lightConeTid = detail.equipment.tid;
-      const lightConePromotion = detail.equipment.promotion || 0;
-      const lightConeLevel = detail.equipment.level || 80;
-      const weaponData = hsrData.weapons ? hsrData.weapons[lightConeTid] : null;
-      
-      // 光锥基础白值叠加（无修改）
-      if (weaponData && weaponData.Promotion && weaponData.Promotion[lightConePromotion]) {
-        const weaponPromo = weaponData.Promotion[lightConePromotion];
-        baseStats.HP.base += weaponPromo.BaseHP + (weaponPromo.BaseHPAdd || 0) * (lightConeLevel - 1);
-        baseStats.Attack.base += weaponPromo.BaseAttack + (weaponPromo.BaseAttackAdd || 0) * (lightConeLevel - 1);
-        baseStats.Defence.base += weaponPromo.BaseDefence + (weaponPromo.BaseDefenceAdd || 0) * (lightConeLevel - 1);
-      } else if (detail.equipment._flat && detail.equipment._flat.props) {
-        // 从_flat中获取光锥属性
-        detail.equipment._flat.props.forEach((prop: any) => {
-          const { type, value } = prop;
-          const val = Number(value) || 0;
-          switch (type) {
-            case 'BaseHP': baseStats.HP.base += val; break;
-            case 'BaseAttack': baseStats.Attack.base += val; break;
-            case 'BaseDefence': baseStats.Defence.base += val; break;
-          }
-        });
-      }
+      let lightConeTid = null;
+      let lightConePromotion = 0;
+      let lightConeLevel = 80;
+      let weaponData = null;
+      if (detail.equipment) {
+        lightConeTid = detail.equipment.tid;
+        lightConePromotion = detail.equipment.promotion || 0;
+        lightConeLevel = detail.equipment.level || 80;
+        weaponData = hsrData.weapons ? hsrData.weapons[lightConeTid] : null;
+        
+        // 光锥基础白值叠加（无修改）
+        if (weaponData && weaponData.Promotion && weaponData.Promotion[lightConePromotion]) {
+          const weaponPromo = weaponData.Promotion[lightConePromotion];
+          baseStats.HP.base += weaponPromo.BaseHP + (weaponPromo.BaseHPAdd || 0) * (lightConeLevel - 1);
+          baseStats.Attack.base += weaponPromo.BaseAttack + (weaponPromo.BaseAttackAdd || 0) * (lightConeLevel - 1);
+          baseStats.Defence.base += weaponPromo.BaseDefence + (weaponPromo.BaseDefenceAdd || 0) * (lightConeLevel - 1);
+        } else if (detail.equipment._flat && detail.equipment._flat.props) {
+          // 从_flat中获取光锥属性
+          detail.equipment._flat.props.forEach((prop: any) => {
+            const { type, value } = prop;
+            const val = Number(value) || 0;
+            switch (type) {
+              case 'BaseHP': baseStats.HP.base += val; break;
+              case 'BaseAttack': baseStats.Attack.base += val; break;
+              case 'BaseDefence': baseStats.Defence.base += val; break;
+            }
+          });
+        }
 
-      // 仅保留光锥无条件常驻加成，移除所有触发型buff
-      const lightConeRank = detail.equipment.rank || 1;
-      // 从weapons.json中读取光锥效果
-      if (weaponData && weaponData.EquipmentSkill && weaponData.EquipmentSkill[lightConeRank] && weaponData.EquipmentSkill[lightConeRank].props) {
-        const skillProps = weaponData.EquipmentSkill[lightConeRank].props;
-        Object.entries(skillProps).forEach(([propType, value]) => {
-          const val = Number(value) || 0;
-          switch (propType) {
-            case 'HPAddedRatio': baseStats.HP.percent += val; break;
-            case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
-            case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
-            case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
-            case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
-            case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
-            case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
-            case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
-            case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
-            case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
-            case 'HealExpBase': percentStats.HealExp.add += val; break;
-            case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
-            case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
-            case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
-            case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
-            case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
-            case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
-            case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
-          }
-        });
+        // 仅保留光锥无条件常驻加成，移除所有触发型buff
+        const lightConeRank = detail.equipment.rank || 1;
+        // 从weapons.json中读取光锥效果
+        if (weaponData && weaponData.EquipmentSkill && weaponData.EquipmentSkill[lightConeRank] && weaponData.EquipmentSkill[lightConeRank].props) {
+          const skillProps = weaponData.EquipmentSkill[lightConeRank].props;
+          Object.entries(skillProps).forEach(([propType, value]) => {
+            const val = Number(value) || 0;
+            switch (propType) {
+              case 'HPAddedRatio': baseStats.HP.percent += val; break;
+              case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
+              case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
+              case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
+              case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
+              case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
+              case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
+              case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
+              case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
+              case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
+              case 'HealExpBase': percentStats.HealExp.add += val; break;
+              case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
+              case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
+              case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
+              case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
+              case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
+              case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
+              case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
+            }
+          });
+        }
       }
-    }
 
       // ===================== 4. 累加遗器属性（修复：补全属性映射，移除错误累加）=====================
       if (detail.relicList) {
@@ -733,6 +786,9 @@ const selectedAvatar = useMemo(() => {
           decimal = 0;
         }
         
+        // 获取光锥基础数据
+        const weaponPromo = detail.equipment && weaponData && weaponData.Promotion && weaponData.Promotion[lightConePromotion] ? weaponData.Promotion[lightConePromotion] : null;
+        
         properties.push({
           type,
           baseValue: base,
@@ -740,6 +796,24 @@ const selectedAvatar = useMemo(() => {
           totalValue: totalValueFinal,
           isFlat: true,
           decimal: decimal,
+          // 添加详细计算数据
+          calculation: {
+            characterBase: promoData ? {
+              HP: promoData.HPBase + (promoData.HPAdd || 0) * (level - 1),
+              Attack: promoData.AttackBase + (promoData.AttackAdd || 0) * (level - 1),
+              Defence: promoData.DefenceBase + (promoData.DefenceAdd || 0) * (level - 1),
+              Speed: promoData.SpeedBase || 100
+            } : null,
+            lightConeBase: detail.equipment && weaponPromo ? {
+              HP: weaponPromo.BaseHP + (weaponPromo.BaseHPAdd || 0) * (lightConeLevel - 1),
+              Attack: weaponPromo.BaseAttack + (weaponPromo.BaseAttackAdd || 0) * (lightConeLevel - 1),
+              Defence: weaponPromo.BaseDefence + (weaponPromo.BaseDefenceAdd || 0) * (lightConeLevel - 1)
+            } : null,
+            relicFlat: baseStats[type as keyof typeof baseStats].flat,
+            relicPercent: baseStats[type as keyof typeof baseStats].percent,
+            setBonus: setBonus[type as keyof typeof setBonus] || 0,
+            totalPercent: percent
+          }
         });
       });
 
@@ -757,10 +831,17 @@ const selectedAvatar = useMemo(() => {
         properties.push({
           type,
           baseValue: base,
-          extraValue: extraValueFinal,
-          totalValue: totalValueFinal,
+          extraValue: add,
+          totalValue: totalValue,
           isFlat: false,
           decimal: 1,
+          // 添加详细计算数据
+          calculation: {
+            base: base,
+            relicAdd: percentStats[type as keyof typeof percentStats].add - (setBonus[type as keyof typeof setBonus] || 0),
+            setBonus: setBonus[type as keyof typeof setBonus] || 0,
+            totalAdd: add
+          }
         });
       });
 
@@ -778,6 +859,60 @@ const selectedAvatar = useMemo(() => {
         debug: { baseStats, setBonus, finalStats, finalPercentStats }
       };
     }
+  } else if (currentGame === GameType.ZENLESS && playerData?.PlayerInfo?.ShowcaseDetail?.AvatarList && zzzData.loaded) {
+    // 处理绝区零数据结构
+    const detail = playerData.PlayerInfo.ShowcaseDetail.AvatarList.find(
+      (item: any) => item.Id === selectedAvatarId
+    );
+    if (detail) {
+      // 构建属性数组
+      const properties = [];
+      
+      // 基础属性
+      properties.push(
+        { name: '等级', value: detail.Level },
+        { name: '突破等级', value: detail.PromotionLevel },
+        { name: '心境等级', value: detail.TalentLevel }
+      );
+      
+      // 技能等级
+      const skillLevels = detail.SkillLevelList.map((skill: any) => {
+        const skillNames = ['基础攻击', '特殊攻击', '闪避', '终极技能', '核心技能', '辅助技能'];
+        return {
+          name: skillNames[skill.Index] || `技能 ${skill.Index}`,
+          level: skill.Level
+        };
+      });
+      
+      // 驱动盘
+      const driveDisks = detail.EquippedList.map((disk: any) => ({
+        id: disk.Equipment.Id,
+        name: `驱动盘 ${disk.Slot}`,
+        level: disk.Equipment.Level,
+        rarity: disk.Equipment.BreakLevel
+      }));
+      
+      // 武器
+      const weapon = detail.Weapon ? {
+        id: detail.Weapon.Id,
+        name: '武器',
+        level: detail.Weapon.Level,
+        breakLevel: detail.Weapon.BreakLevel
+      } : null;
+      
+      return {
+        avatarId: detail.Id,
+        level: detail.Level,
+        talentLevel: detail.TalentLevel,
+        promotionLevel: detail.PromotionLevel,
+        weapon: weapon,
+        driveDisks: driveDisks,
+        skillLevels: skillLevels,
+        properties: properties,
+        avatarList: [detail],
+        playerInfo: playerData.PlayerInfo
+      };
+    }
   } else if (playerData?.avatarInfoList) {
     // 原神数据结构保持不变
     return playerData.avatarInfoList.find(
@@ -786,13 +921,16 @@ const selectedAvatar = useMemo(() => {
   }
   
   return null;
-}, [playerData?.avatarInfoList, playerData?.detailInfo, selectedAvatarId, currentGame, hsrData.loaded]);
+}, [playerData?.avatarInfoList, playerData?.detailInfo, playerData?.PlayerInfo, selectedAvatarId, currentGame, hsrData.loaded, zzzData.loaded]);
   // 缓存立绘URL（和原优化一致，仅替换工具函数）
   const avatarSplashUrl = useMemo(() => {
     if (!selectedAvatar) return '';
     if (currentGame === GameType.STARRAIL) {
       // 使用星铁立绘URL
       return getHsrAvatarCutin(selectedAvatar.avatarId);
+    } else if (currentGame === GameType.ZENLESS) {
+      // 绝区零使用默认头像作为立绘
+      return getAvatarUrl(selectedAvatar.avatarId, currentGame);
     } else {
       // 其他游戏使用原有逻辑
       const englishName = getCharacterEnglishName(selectedAvatar.avatarId, currentGame);
@@ -988,9 +1126,9 @@ const selectedAvatar = useMemo(() => {
         )}
         
         {/* 玩家数据展示 */}
-        {playerData && (playerData.playerInfo || (currentGame === GameType.STARRAIL && playerData.detailInfo)) && (
+        {playerData && (playerData.playerInfo || (currentGame === GameType.STARRAIL && playerData.detailInfo) || (currentGame === GameType.ZENLESS && playerData.PlayerInfo)) && (
           <div 
-            className={`player-data ${currentGame === GameType.STARRAIL ? 'player-data-hsr' : 'player-data-genshin'} ${isDragging ? 'dragging' : ''}`}
+            className={`player-data ${currentGame === GameType.STARRAIL ? 'player-data-hsr' : currentGame === GameType.ZENLESS ? 'player-data-zzz' : 'player-data-genshin'} ${isDragging ? 'dragging' : ''}`}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
@@ -1001,8 +1139,15 @@ const selectedAvatar = useMemo(() => {
               <div className="player-avatar-container">
                 {/* 使用新的 getPlayerAvatarUrl 函数获取头像 URL */}
                 <img
-                  src={getPlayerAvatarUrl(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo, currentGame)}
-                  alt={`${(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.nickname || '玩家'}的头像`}
+                  src={getPlayerAvatarUrl(
+                    currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                    currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
+                    playerData.playerInfo, 
+                    currentGame
+                  )}
+                  alt={`${(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                         currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
+                         playerData.playerInfo)?.nickname || '玩家'}的头像`}
                   className="player-avatar-img"
                   // 兜底：加载失败显示默认头像
                   onError={(e) => {
@@ -1011,35 +1156,67 @@ const selectedAvatar = useMemo(() => {
                 />
               </div>
               <div className="player-info-content">
-                <h3 className="player-nickname">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.nickname || '未知玩家'}</h3>
+                <h3 className="player-nickname">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                                     currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
+                                     playerData.playerInfo)?.nickname || '未知玩家'}</h3>
                 <div className="player-levels">
-                  <span>等级 {currentGame === GameType.STARRAIL ? playerData.detailInfo?.level || 0 : playerData.playerInfo?.level || 0}</span>
+                  <span>等级 {(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                             currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
+                             playerData.playerInfo)?.level || 0}</span>
                   <span className="separator">•</span>
-                  <span>{currentGame === GameType.STARRAIL ? '均衡等级' : '世界等级'} {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.worldLevel || 0}</span>
+                  <span>{currentGame === GameType.STARRAIL ? '均衡等级' : 
+                         currentGame === GameType.ZENLESS ? '世界等级' : '世界等级'} 
+                         {(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                           currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
+                           playerData.playerInfo)?.worldLevel || 0}</span>
                 </div>
-                <p className="player-signature">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.signature || ''}</p>
+                <p className="player-signature">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                                       currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail : 
+                                       playerData.playerInfo)?.signature || 
+                                       (currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.Desc : '')}</p>
               </div>
             </div>
             <div className="player-stats">
-              {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.finishAchievementNum && (
+              {/* 绝区零特有数据 */}
+              {currentGame === GameType.ZENLESS && playerData.PlayerInfo.SocialDetail.MedalList && (
+                playerData.PlayerInfo.SocialDetail.MedalList.map((medal: any, index: number) => (
+                  <div key={index} className="stat-item">
+                    <span className="stat-label">
+                      {medal.MedalType === 1 ? '世御卫' : 
+                       medal.MedalType === 2 ? '模拟战塔' : 
+                       medal.MedalType === 3 ? '死斗' : 
+                       medal.MedalType === 4 ? '模拟战塔-背水一战' : '勋章'}
+                    </span>
+                    <span className="stat-value">{medal.Value}</span>
+                  </div>
+                ))
+              )}
+              
+              {/* 通用数据 */}
+              {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
+                (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.finishAchievementNum) && (
                 <div className="stat-item">
                   <span className="stat-label">成就数</span>
                   <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.finishAchievementNum}</span>
                 </div>
               )}
-              {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerFloorIndex && (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerLevelIndex && (
+              {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
+                (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerFloorIndex && 
+                (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerLevelIndex) && (
                 <div className="stat-item">
                   <span className="stat-label">深境螺旋</span>
                   <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerFloorIndex}-{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerLevelIndex}</span>
                 </div>
               )}
-              {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.fetterCount && (
+              {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
+                (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.fetterCount) && (
                 <div className="stat-item">
                   <span className="stat-label">满好感度角色</span>
                   <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.fetterCount}</span>
                 </div>
               )}
-              {(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerStarIndex && (
+              {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
+                (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerStarIndex) && (
                 <div className="stat-item">
                   <span className="stat-label">深境螺旋星数</span>
                   <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerStarIndex}</span>
@@ -1047,7 +1224,7 @@ const selectedAvatar = useMemo(() => {
               )}
             </div>
             
-            {((playerData.avatarInfoList && playerData.avatarInfoList.length > 0) || (currentGame === GameType.STARRAIL && playerData.detailInfo?.avatarDetailList && playerData.detailInfo.avatarDetailList.length > 0)) && (
+            {((playerData.avatarInfoList && playerData.avatarInfoList.length > 0) || (currentGame === GameType.STARRAIL && playerData.detailInfo?.avatarDetailList && playerData.detailInfo.avatarDetailList.length > 0) || (currentGame === GameType.ZENLESS && playerData.PlayerInfo?.ShowcaseDetail?.AvatarList && playerData.PlayerInfo.ShowcaseDetail.AvatarList.length > 0)) && (
               <>
                 {/* 横向可滚动角色头像栏 */}
                 <div className="avatar-scroll-container">
@@ -1073,6 +1250,28 @@ const selectedAvatar = useMemo(() => {
                         <span className="avatar-level-badge">Lv.{avatarLevel}</span>
                       </button>
                     );
+                  }) : currentGame === GameType.ZENLESS && playerData.PlayerInfo?.ShowcaseDetail?.AvatarList ? playerData.PlayerInfo.ShowcaseDetail.AvatarList.map((avatar: any) => {
+                    const avatarLevel = avatar.Level || 0;
+                    const isSelected = avatar.Id === selectedAvatarId;
+                    return (
+                      <button
+                        key={avatar.Id}
+                        className={`avatar-scroll-btn ${isSelected ? 'active' : ''}`}
+                        onClick={() => setSelectedAvatarId(avatar.Id)}
+                        title={getCharacterName(avatar.Id, currentGame)}
+                      >
+                        <div className="avatar-scroll-img-wrapper">
+                          <img 
+                            src={getAvatarUrl(avatar.Id, currentGame)}
+                            alt={getCharacterName(avatar.Id, currentGame)} 
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
+                            }}
+                          />
+                        </div>
+                        <span className="avatar-level-badge">Lv.{avatarLevel}</span>
+                      </button>
+                    );
                   }) : playerData.avatarInfoList.map((avatar: any) => {
                     const avatarLevel = avatar.propMap?.[4001]?.val || 0;
                     const isSelected = avatar.avatarId === selectedAvatarId;
@@ -1085,7 +1284,7 @@ const selectedAvatar = useMemo(() => {
                       >
                         <div className="avatar-scroll-img-wrapper">
                           <img 
-                            src={currentGame === GameType.STARRAIL ? getHsrAvatarIcon(avatar.avatarId, playerData) : getAvatarUrl(avatar.avatarId, currentGame)}
+                            src={getAvatarUrl(avatar.avatarId, currentGame)}
                             alt={getCharacterName(avatar.avatarId, currentGame)} 
                             onError={(e) => {
                               (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
@@ -1216,6 +1415,17 @@ const selectedAvatar = useMemo(() => {
                         )}
                         {currentGame === GameType.STARRAIL && (
                           <HsrCard selectedAvatar={selectedAvatar} />
+                        )}
+                        {currentGame === GameType.ZENLESS && (
+                          <ZzzCard 
+                            avatar={selectedAvatar} 
+                            characterName={characterName} 
+                            characterLevel={characterLevel} 
+                            properties={selectedAvatar.properties} 
+                            weapon={selectedAvatar.weapon} 
+                            driveDisks={selectedAvatar.driveDisks} 
+                            skillLevels={selectedAvatar.skillLevels} 
+                          />
                         )}
                       </div>
 
