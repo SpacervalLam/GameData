@@ -128,6 +128,8 @@ export interface GachaRecord {
   gacha_type: string;
   rank_type: string;
   gacha_id: string;
+  // 玩家 UID
+  uid?: string;
 }
 
 // 抽卡概率模型

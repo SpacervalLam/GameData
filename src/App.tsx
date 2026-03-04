@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { GameType } from './types';
-import { getPlayerData as fetchPlayerData, parseGachaUrl, getGachaRecords as fetchGachaRecords, clearExpiredCache, getPlayerAvatarUrl, getArtifactPropName, getArtifactPropType, parseHsrRelics, parseZzzDriveDisks } from './api/enkaApi';
+import { getPlayerData as fetchPlayerData, parseGachaUrl, getGachaRecords as fetchGachaRecords, clearExpiredCache, getPlayerAvatarUrl, getArtifactPropName, getArtifactPropType, parseHsrRelics, parseZzzDriveDisks } from './api/api';
+import { GachaService } from './api/gachaService';
 import GenshinCard from './components/GenshinCard';
 import HsrCard, { AtkIcon, STAT_MAP } from './components/HsrCard';
 import ZzzCard from './components/ZzzCard';
 import { GachaStatsChart } from './components/GachaStatsChart';
+import { GachaAnalyzer } from './components/GachaAnalyzer';
 import { savePlayerData, getPlayerData as getStoredPlayerData, saveGachaRecords, getGachaRecords as getStoredGachaRecords } from './utils/storage';
 import { getGachaConfig, generateProbabilityCurve } from './utils/gachaProbability';
 import { getCharacterName, getCharacterEnglishName, getArtifactName, getCharacterElement, getSkillIconUrls, getConstellationIconUrls, getHsrRelicSetName, getHsrRelicIcon, getHsrAvatarCutin, getHsrAvatarIcon } from './utils/localization';
@@ -181,22 +183,17 @@ function App() {
     });
   }, [currentGame]);
 
-  // 加载存储的数据
+  // 加载存储的玩家数据
   useEffect(() => {
-    const loadStoredData = async () => {
+    const loadStoredPlayerData = async () => {
       if (uid) {
         const storedPlayerData = await getStoredPlayerData(uid, currentGame);
         if (storedPlayerData) {
           setPlayerData(storedPlayerData);
         }
-        
-        const storedGachaRecords = await getStoredGachaRecords(uid, currentGame);
-        if (storedGachaRecords.length > 0) {
-          setGachaRecords(storedGachaRecords);
-        }
       }
     };
-    loadStoredData();
+    loadStoredPlayerData();
   }, [uid, currentGame]);
 
   // 角色列表加载完成后，执行头像+立绘的预加载
@@ -315,20 +312,8 @@ function App() {
     setError(null);
     
     try {
-      // 同时发起两个请求：简易数据和完整数据
-      const infoDataPromise = fetchPlayerData(uid, currentGame, true);
-      const fullDataPromise = fetchPlayerData(uid, currentGame, false);
-      
-      // 处理简易数据
-      infoDataPromise.then(infoData => {
-        // 简易数据获取成功后立即渲染
-        setPlayerData(infoData);
-      }).catch(infoError => {
-        console.warn('获取简易数据失败:', infoError);
-      });
-      
-      // 处理完整数据
-      const fullData = await fullDataPromise;
+      // 只获取完整数据
+      const fullData = await fetchPlayerData(uid, currentGame);
       // 完整数据获取成功后更新
       setPlayerData(fullData);
       await savePlayerData(uid, currentGame, fullData);
@@ -360,7 +345,6 @@ function App() {
     setError(null);
     
     try {
-      let records;
       if (gachaQueryMode === 'url') {
         // 检查 URL 是否匹配当前选择的游戏
         const isGenshinUrl = gachaUrl.includes('hk4e_cn');
@@ -374,28 +358,49 @@ function App() {
           throw new Error('抽卡记录 URL 与选择的游戏类型不匹配');
         }
         
-        // 尝试使用 parseGachaUrl 解析
-        const params = parseGachaUrl(gachaUrl);
-        if (params) {
-          records = await fetchGachaRecords(params, currentGame);
-        } else {
-          // 如果解析失败，直接使用模拟数据
-          records = await fetchGachaRecords({} as any, currentGame);
-        }
-      } else {
-        // 通过 UID 获取抽卡记录
-        const gameTypeMap: Record<GameType, string> = {
+        // 使用新的 GachaService 方法从 URL 获取抽卡记录
+        const gameTypeMap: Record<GameType, 'genshin' | 'starrail' | 'zenless'> = {
           [GameType.GENSHIN]: 'genshin',
           [GameType.STARRAIL]: 'starrail',
           [GameType.ZENLESS]: 'zenless',
-          [GameType.WUTHERING]: 'wuthering' // 鸣潮
+          [GameType.WUTHERING]: 'starrail' // 鸣潮暂时使用 starrail 类型
         };
-        // 这里暂时使用模拟数据，实际需要实现通过 UID 获取抽卡记录的功能
-        records = await fetchGachaRecords({} as any, gameTypeMap[currentGame]);
+        const records = await GachaService.getRecordsFromUrl(gachaUrl, gameTypeMap[currentGame], uid);
+        setGachaRecords(records);
+        await saveGachaRecords(uid, currentGame, records);
+      } else {
+        // 通过 UID 获取抽卡记录
+        const gameTypeMap: Record<GameType, 'genshin' | 'starrail' | 'zenless'> = {
+          [GameType.GENSHIN]: 'genshin',
+          [GameType.STARRAIL]: 'starrail',
+          [GameType.ZENLESS]: 'zenless',
+          [GameType.WUTHERING]: 'starrail' // 鸣潮暂时使用 starrail 类型
+        };
+        const gameType = gameTypeMap[currentGame];
+        
+        // 1. 先从本地存储获取数据并显示
+        console.log('Getting gacha records from local storage');
+        const localRecords = await getStoredGachaRecords(uid, currentGame);
+        if (localRecords.length > 0) {
+          console.log(`Found ${localRecords.length} records in local storage`);
+          setGachaRecords(localRecords);
+        }
+        
+        // 2. 同时从本地文件系统获取最新数据
+        console.log('Getting gacha records from local file system');
+        try {
+          const localFileRecords = await GachaService.getRecordsFromLocal(gameType, uid);
+          console.log(`Found ${localFileRecords.length} records from local file system`);
+          if (localFileRecords.length > 0) {
+            setGachaRecords(localFileRecords);
+            await saveGachaRecords(uid, currentGame, localFileRecords);
+            console.log('Saved records to local storage');
+          }
+        } catch (error) {
+          console.error('Error getting records from local file system:', error);
+          // 即使从本地文件系统获取失败，也继续执行
+        }
       }
-      
-      setGachaRecords(records);
-      await saveGachaRecords(uid, currentGame, records);
     } catch (err: any) {
       setError(err.message || '获取抽卡记录失败');
       console.error(err);
@@ -1048,14 +1053,8 @@ const selectedAvatar = useMemo(() => {
             <button 
               onClick={handleGetPlayerData} 
               disabled={loading}
-              className={loading ? 'loading' : ''}
             >
-              {loading ? (
-                <span>
-                  <div className="loading-spinner"></div>
-                  获取中...
-                </span>
-              ) : '获取数据'}
+              获取数据
             </button>
           </div>
           
@@ -1113,7 +1112,7 @@ const selectedAvatar = useMemo(() => {
               onClick={handleGetGachaRecords} 
               disabled={loading}
             >
-              {loading ? '获取中...' : '获取记录'}
+              获取记录
             </button>
           </div>
         </div>
@@ -1126,6 +1125,12 @@ const selectedAvatar = useMemo(() => {
         )}
         
         {/* 玩家数据展示 */}
+        {loading && (
+          <div className="player-data-loading">
+            <div className="loading-spinner"></div>
+            <span className="loading-text">加载中...</span>
+          </div>
+        )}
         {playerData && (playerData.playerInfo || (currentGame === GameType.STARRAIL && playerData.detailInfo) || (currentGame === GameType.ZENLESS && playerData.PlayerInfo)) && (
           <div 
             className={`player-data ${currentGame === GameType.STARRAIL ? 'player-data-hsr' : currentGame === GameType.ZENLESS ? 'player-data-zzz' : 'player-data-genshin'} ${isDragging ? 'dragging' : ''}`}
@@ -1572,18 +1577,9 @@ const selectedAvatar = useMemo(() => {
         )}
         
         {/* 抽卡记录分析 */}
-        {gachaRecords.length > 0 && (
+        {gachaRecords && gachaRecords.length > 0 && (
           <div className="gacha-analysis">
-            <h2>抽卡分析</h2>
-            <GachaStatsChart records={gachaRecords} />
-            
-            <h3>概率曲线</h3>
-            <div className="probability-curve">
-              <p>概率曲线数据已生成，可在控制台查看</p>
-              <button onClick={() => console.log(getProbabilityCurve())}>
-                查看概率曲线数据
-              </button>
-            </div>
+            <GachaAnalyzer currentGame={currentGame} uid={uid} externalRecords={gachaRecords} loading={loading} />
           </div>
         )}
         </div>

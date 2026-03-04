@@ -2,6 +2,20 @@ import axios from 'axios';
 import type { EnkaResponse, GachaUrlParams, GachaRecord, Relic, DriveDisk, UIGFData, CacheItem } from '../types';
 import { gameData } from '../utils/localization';
 
+// 类型声明
+declare var require: any;
+declare var process: any;
+
+// 仅在非浏览器环境中导入 Node.js 模块
+let fs: any;
+let path: any;
+let os: any;
+if (typeof window === 'undefined') {
+  fs = require('fs');
+  path = require('path');
+  os = require('os');
+}
+
 // Enka.Network API 基础 URL（使用本地代理）
 const ENKA_API_BASE = '/enka-api/api';
 
@@ -9,6 +23,351 @@ const ENKA_API_BASE = '/enka-api/api';
 
 // 缓存管理
 const cache = new Map<string, CacheItem>();
+
+/**
+ * 检测是否在浏览器环境中（非 Electron）
+ */
+function isBrowser(): boolean {
+  // 检查是否在浏览器环境中
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return false;
+  }
+  
+  // 检查是否在 Electron 环境中
+  const isElectron = (
+    // 方法 1: 检查 navigator.userAgent
+    navigator.userAgent.includes('Electron') ||
+    // 方法 2: 检查 window.electron
+    !!(window as any).electron ||
+    // 方法 3: 检查 window.process
+    (typeof (window as any).process === 'object' && (window as any).process.versions && (window as any).process.versions.electron)
+  );
+  
+  // 如果是 Electron 环境，返回 false，因为 Electron 可以访问 Node.js 模块
+  if (isElectron) {
+    console.log('Running in Electron environment');
+    return false;
+  }
+  
+  // 否则，返回 true，表示在纯浏览器环境中
+  return true;
+}
+
+/**
+ * 根据平台返回 LocalLow 或等效日志根目录
+ */
+export function getLocalLowRoot(): string | null {
+  // 在浏览器环境中返回 null
+  if (isBrowser()) {
+    console.warn('Cannot access file system in browser environment');
+    return null;
+  }
+  
+  try {
+    const home = os?.homedir();
+    if (!home) return null;
+    
+    const platform = typeof process !== 'undefined' ? process.platform : '';
+    if (platform === 'win32') {
+      return path?.join(home, 'AppData', 'LocalLow');
+    } else if (platform === 'darwin') {
+      return path?.join(home, 'Library', 'Logs');
+    }
+  } catch (error) {
+    console.error('Error getting local low root:', error);
+  }
+  return null;
+}
+
+/**
+ * 从 Player.log 中用正则匹配出实际游戏安装目录
+ */
+export function getGameInstallPath(gameType: 'starrail' | 'zenless' | 'genshin' = 'starrail'): string | null {
+  // 在浏览器环境中返回 null
+  if (isBrowser()) {
+    console.warn('Cannot access file system in browser environment');
+    return null;
+  }
+  
+  console.log(`从 Player.log 中查找 ${gameType} 安装目录`);
+  const root = getLocalLowRoot();
+  if (!root) return null;
+
+  try {
+    const vendors = ['miHoYo', 'Cognosphere'];
+    const gamePatterns = {
+      starrail: /StarRail|崩坏：星穹铁道/i,
+      zenless: /ZenlessZoneZero|绝区零/i,
+      genshin: /Genshin Impact|原神/i
+    };
+    console.log(gamePatterns[gameType]);
+    for (const vendor of vendors) {
+      const vendorDir = path.join(root, vendor);
+      if (!fs.existsSync(vendorDir)) continue;
+
+      for (const sub of fs.readdirSync(vendorDir)) {
+        if (!gamePatterns[gameType].test(sub)) continue;
+        const logFile = path.join(vendorDir, sub, 'Player.log');
+        if (!fs.existsSync(logFile)) continue;
+
+        const content = fs.readFileSync(logFile, 'utf-8');
+        let regex;
+        switch (gameType) {
+          case 'starrail':
+            regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?StarRail_Data)[\\/]/i;
+            break;
+          case 'zenless':
+            regex = /Discovering subsystems at path\s+([A-Za-z]:[\\/](?:[^\\/:"*?<>|]+[\\/])*ZenlessZoneZero_Data)(?:[\\/][^\\/\r\n]*)?/i;
+            break;
+          case 'genshin':
+            regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?GenshinImpact_Data)[\\/]/i;
+            break;
+          default:
+            return null;
+        }
+
+        const match = content.match(regex);
+        if (match && match[1]) {
+          console.log(`找到游戏安装路径: ${match[1]}`);
+          return match[1] + path.sep;
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Error getting game install path:', error);
+  }
+  console.log('无法找到游戏安装路径');
+  return null;
+}
+
+/**
+ * 从缓存文件 data_2 提取 URL
+ */
+export function getUrlFromCache(gameType: 'starrail' | 'zenless' | 'genshin' = 'starrail'): string | null {
+  // 在浏览器环境中返回 null
+  if (isBrowser()) {
+    console.warn('Cannot access file system in browser environment');
+    return null;
+  }
+  
+  console.log(`从缓存文件 data_2 中提取 URL`);
+  const installPath = getGameInstallPath(gameType);
+  if (!installPath) return null;
+  
+  try {
+    const wc = path?.join(installPath, 'webCaches');
+    if (!wc || !fs?.existsSync(wc)) return null;
+    const versions = fs?.readdirSync(wc)
+      .filter((v: string) => /^\d+\.\d+\.\d+\.\d+$/.test(v))
+      .sort().reverse();
+    if (!versions || !versions.length) return null;
+    const cacheFile = path?.join(wc, versions[0], 'Cache', 'Cache_Data', 'data_2');
+    if (!cacheFile || !fs?.existsSync(cacheFile)) return null;
+    const raw = fs?.readFileSync(cacheFile, 'utf-8');
+    if (!raw) return null;
+    const parts = raw.split('1/0/');
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const ln = parts[i];
+      if (ln.startsWith('http') && ln.includes('getGachaLog')) {
+        return ln.split('\0')[0];
+      }
+    }
+  } catch (error) {
+    console.error('Error getting URL from cache:', error);
+  }
+  return null;
+}
+
+/**
+ * 回退：从 Player.log 中用正则匹配 URL
+ */
+export function getUrlFromLog(
+  gameType: 'starrail' | 'zenless' | 'genshin' = 'starrail'
+): string | null {
+  // 在浏览器环境中返回 null
+  if (isBrowser()) {
+    console.warn('Cannot access file system in browser environment');
+    return null;
+  }
+  
+  console.log(`回退，从从 Player.log 中匹配 URL`);
+  const root = getLocalLowRoot();
+  if (!root) return null;
+  
+  try {
+    const vendors = ['miHoYo', 'Cognosphere'];
+    const gamePatterns = {
+      starrail: /StarRail|崩坏：星穹铁道/i,
+      zenless: /ZenlessZoneZero|绝区零/i,
+      genshin: /Genshin Impact|原神/i
+    };
+
+    const urlRegex =
+      /https?:\/\/[^\s\r\n]+getGachaLog[^\s\r\n]+auth_appid=webview_gacha[^\s\r\n]+/gi;
+
+    for (const vendor of vendors) {
+      const vendorDir = path.join(root, vendor);
+      if (!fs.existsSync(vendorDir)) continue;
+      for (const sub of fs.readdirSync(vendorDir)) {
+        if (!gamePatterns[gameType].test(sub)) continue;
+        const logFile = path.join(vendorDir, sub, 'Player.log');
+        if (!fs.existsSync(logFile)) continue;
+        const txt = fs.readFileSync(logFile, 'utf-8');
+
+        let match: RegExpExecArray | null;
+        while ((match = urlRegex.exec(txt))) {
+          // 找到 URL
+          return match[0];
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Error getting URL from log:', error);
+  }
+  return null;
+}
+
+/**
+ * 获取并 sanitize 基础 URL
+ */
+export async function getGachaUrl(url?: string, gameType: 'starrail' | 'zenless' | 'genshin' = 'starrail'): Promise<string> {
+  // 如果提供了 URL，直接使用
+  if (url) {
+    return sanitizeUrl(url);
+  }
+  
+  // 检查是否在浏览器环境中
+  if (isBrowser()) {
+    throw new Error('在浏览器环境中无法自动获取抽卡记录 URL，请手动输入 URL');
+  }
+  
+  // 检查是否在 Electron 环境中
+  const isElectron = (
+    navigator.userAgent.includes('Electron') ||
+    !!(window as any).electron ||
+    (typeof (window as any).process === 'object' && (window as any).process.versions && (window as any).process.versions.electron)
+  );
+  
+  if (isElectron) {
+    // 在 Electron 环境中，通过 window.electron.ipcRenderer 调用主进程的 getGachaUrl 函数
+    console.log('Electron environment: Calling main process for gacha URL');
+    try {
+      // 检查 window.electron 是否存在
+      if ((window as any).electron && (window as any).electron.ipcRenderer) {
+        const gachaUrl = await (window as any).electron.ipcRenderer.invoke('getGachaUrl', gameType);
+        console.log('Electron environment: Got gacha URL from main process:', gachaUrl);
+        return gachaUrl;
+      } else {
+        // 回退：尝试使用全局的 ipcRenderer
+        if ((window as any).ipcRenderer) {
+          const gachaUrl = await (window as any).ipcRenderer.invoke('getGachaUrl', gameType);
+          console.log('Electron environment: Got gacha URL from main process (fallback):', gachaUrl);
+          return gachaUrl;
+        } else {
+          throw new Error('Electron IPC renderer not available');
+        }
+      }
+    } catch (error) {
+      console.error('Electron environment: Error getting gacha URL from main process:', error);
+      throw error;
+    }
+  } else {
+    // 在 Node.js 环境中，直接调用本地函数
+    const raw = getUrlFromCache(gameType) || getUrlFromLog(gameType);
+    if (!raw) {
+      throw new Error('无法提取抽卡记录 URL');
+    }
+    return sanitizeUrl(raw);
+  }
+}
+
+/**
+ * 只保留核心参数并重建基础 URL
+ */
+export function sanitizeUrl(rawUrl: string): string {
+  try {
+    const urlObj = new URL(rawUrl);
+    const gameBiz = urlObj.searchParams.get('game_biz');
+    console.log(`game_biz: ${gameBiz}`);
+
+    if (!gameBiz) {
+      throw new Error('Missing game_biz parameter');
+    }
+
+    // 每个游戏保留的参数列表
+    const keepParamsMap: Record<string, string[]> = {
+      'hk4e_cn': [ // 原神
+        'authkey_ver',
+        'sign_type',
+        'auth_appid',
+        'lang',
+        'authkey',
+        'game_biz',
+        'size'
+      ],
+      'hkrpg_cn': [ // 星穹铁道
+        'authkey_ver',
+        'sign_type',
+        'auth_appid',
+        'lang',
+        'authkey',
+        'game_biz',
+        'size'
+      ],
+      'nap_cn': [ // 绝区零
+        'authkey_ver',
+        'sign_type',
+        'auth_appid',
+        'lang',
+        'authkey',
+        'game_biz',
+        'size'
+      ]
+    };
+
+    const keepKeys = keepParamsMap[gameBiz];
+    if (!keepKeys) {
+      throw new Error(`Unsupported game_biz: ${gameBiz}`);
+    }
+
+    const base = urlObj.origin + urlObj.pathname;
+    const params = new URLSearchParams();
+
+    for (const key of keepKeys) {
+      const value = urlObj.searchParams.get(key);
+      if (value !== null) {
+        params.set(key, value);
+      }
+    }
+
+    return `${base}?${params.toString()}`;
+  } catch (err) {
+    console.error(`Invalid URL format: ${rawUrl}`, err);
+    throw new Error('Invalid URL format or unsupported game_biz');
+  }
+}
+
+/**
+ * 从抽卡记录 URL 中提取游戏类型
+ */
+export function getGameTypeFromUrl(url: string): 'genshin' | 'starrail' | 'zenless' | null {
+  try {
+    const urlObj = new URL(url);
+    const gameBiz = urlObj.searchParams.get('game_biz');
+    switch (gameBiz) {
+      case 'hk4e_cn':
+        return 'genshin';
+      case 'hkrpg_cn':
+        return 'starrail';
+      case 'nap_cn':
+        return 'zenless';
+      default:
+        return null;
+    }
+  } catch (err) {
+    return null;
+  }
+}
 
 
 
@@ -117,13 +476,12 @@ const HSR_RELIC_SLOT_MAP = {
  * 获取玩家数据
  * @param uid 玩家 UID
  * @param game 游戏类型
- * @param onlyInfo 是否只获取玩家概况（不含具体角色数据）
  * @returns 玩家数据
  */
-export async function getPlayerData(uid: string, game: string, onlyInfo: boolean = false): Promise<EnkaResponse> {
+export async function getPlayerData(uid: string, game: string): Promise<EnkaResponse> {
   // 转换游戏类型为 API 路径格式
   const gamePrefix = game === 'genshin' ? '' : `/${game === 'starrail' ? 'hsr' : game === 'zenless' ? 'zzz' : game === 'wuthering' ? 'ww' : game}`;
-  const cacheKey = `${game}:${uid}:${onlyInfo ? 'info' : 'full'}`;
+  const cacheKey = `${game}:${uid}:full`;
   
   // 检查缓存
   const cached = cache.get(cacheKey);
@@ -132,7 +490,7 @@ export async function getPlayerData(uid: string, game: string, onlyInfo: boolean
   }
   
   try {
-    const url = `${ENKA_API_BASE}${gamePrefix}/uid/${uid}${onlyInfo ? '?info' : ''}`;
+    const url = `${ENKA_API_BASE}${gamePrefix}/uid/${uid}`;
     
     const response = await axios.get<EnkaResponse>(url, {
       timeout: 30000 // 增加到 30 秒超时
@@ -406,13 +764,247 @@ export function parseGachaUrl(url: string): GachaUrlParams | null {
 }
 
 /**
- * 获取抽卡记录
+ * 单页抓取抽卡记录 with 重试
+ * @param base 基础 URL
+ * @param poolKey 抽卡池类型
+ * @param poolName 抽卡池名称
+ * @param page 页码
+ * @param size 每页大小
+ * @param endId 结束 ID
+ * @param retry 重试次数
+ * @returns 抽卡记录列表
+ */
+export async function fetchGachaPage(
+  base: string,
+  poolKey: string,
+  poolName: string,
+  page: number,
+  size: number,
+  endId: string,
+  retry = 3
+): Promise<{ list: any[]; uid: string; region: string; region_time_zone: string }> {
+  const urlObj = new URL(base);
+  urlObj.searchParams.set('gacha_type', poolKey);
+  urlObj.searchParams.set('page', String(page));
+  urlObj.searchParams.set('size', String(size));
+  if (endId) {
+    urlObj.searchParams.set('end_id', endId);
+  }
+  const url = urlObj.toString();
+  
+  // 检查是否在 Electron 环境中
+  const isElectron = (
+    navigator.userAgent.includes('Electron') ||
+    !!(window as any).electron ||
+    (typeof (window as any).process === 'object' && (window as any).process.versions && (window as any).process.versions.electron)
+  );
+  
+  try {
+    let resp;
+    if (isElectron) {
+      // 在 Electron 环境中，通过 IPC 调用主进程发送网络请求
+      console.log('Electron environment: Sending network request via main process');
+      if ((window as any).electron && (window as any).electron.ipcRenderer) {
+        resp = await (window as any).electron.ipcRenderer.invoke('fetchGachaPage', url);
+      } else if ((window as any).ipcRenderer) {
+        resp = await (window as any).ipcRenderer.invoke('fetchGachaPage', url);
+      } else {
+        throw new Error('Electron IPC renderer not available');
+      }
+    } else {
+      // 在浏览器环境中，使用 axios 发送网络请求
+      resp = await axios.get(url, {
+        timeout: 30000
+      });
+    }
+    
+    // 统一处理响应
+    const responseData = isElectron ? resp : resp.data;
+    if (responseData.retcode !== 0) {
+      const retcode = responseData.retcode;
+      let errorMsg = `retcode=${retcode}`;
+      switch (retcode) {
+        case -100:
+          errorMsg = '请求参数错误: 检查URL中是否缺少必填参数或参数格式错误';
+          break;
+        case -101:
+          errorMsg = '认证失败: authkey无效/过期，请登录游戏打开抽卡记录页面获取最新的authkey';
+          break;
+        case -102:
+          errorMsg = '账号权限异常或封禁: 请检查账号安全状态';
+          break;
+        case -103:
+          errorMsg = '接口访问频率过高: 请稍后重试';
+          break;
+        case -104:
+          errorMsg = '服务器维护或临时故障: 请稍后重试';
+          break;
+        case -105:
+          errorMsg = '数据解析失败: 可能是游戏版本更新导致';
+          break;
+        case -106:
+          errorMsg = '请求超时: 请检查网络连接';
+          break;
+        case -107:
+          errorMsg = '请求路径错误: 确认接口URL是否更新';
+          break;
+        case -108:
+          errorMsg = '客户端版本过低: 请更新游戏客户端';
+          break;
+        case -110:
+          errorMsg = '系统内部错误: 服务器端异常';
+          break;
+      }
+      console.error(`获取抽卡记录失败: ${errorMsg}`);
+      throw new Error(errorMsg);
+    }
+    console.log(`成功获取 ${poolName} 第 ${page} 页`);
+    return responseData.data;
+  } catch (err: any) {
+    if (retry > 0) {
+      await new Promise(r => setTimeout(r, 500));
+      return fetchGachaPage(base, poolKey, poolName, page, size, endId, retry - 1);
+    }
+    console.error(`获取 ${poolName} 第 ${page} 页失败: ${err.message}`);
+    throw new Error(`卡池 ${poolName} 抓取失败: ${err.message}`);
+  }
+}
+
+/**
+ * 根据 URL 从网络抓取指定记录
+ * @param url 抽卡记录 URL
+ * @param gameType 游戏类型
+ * @returns 抽卡记录列表
+ */
+export async function getGachaRecordsByUrl(url: string, gameType: 'genshin' | 'starrail' | 'zenless' = 'starrail'): Promise<GachaRecord[]> {
+  let base: string;
+  try {
+    base = sanitizeUrl(url);
+  } catch (err) {
+    throw new Error('你不是在乱填吧？');
+  }
+
+  const pools = gameType === 'zenless' ? [
+    { key: '2002', name: '独家频段' },
+    { key: '3002', name: '音擎频段' },
+    { key: '1001', name: '常驻频段' },
+    { key: '5001', name: '邦布频段' }
+  ] : gameType === 'genshin' ? [
+    { key: '301', name: '角色活动祈愿' },
+    { key: '302', name: '武器活动祈愿' },
+    { key: '200', name: '常驻祈愿' },
+    { key: '100', name: '新手祈愿' }
+  ] : [
+    { key: '11', name: '角色活动跃迁' },
+    { key: '12', name: '光锥活动跃迁' },
+    { key: '1', name: '常驻跃迁' },
+    { key: '2', name: '新手跃迁' },
+  ];
+
+  const allRecords: GachaRecord[] = [];
+  let uid: string | null = null;
+
+  for (const p of pools) {
+    let page = 1;
+    let endId = '0';
+    let hasMore = true;
+
+    while (hasMore) {
+      let fetchResult: any;
+      try {
+        fetchResult = await fetchGachaPage(
+          base, p.key, p.name, page, 20, endId
+        );
+      } catch (err) {
+        console.error(`获取 ${p.name} 第 ${page} 页记录失败:`, err);
+        break;
+      }
+
+      // 安全提取 list
+      let list: any[] = fetchResult.list || [];
+      if (list.length === 0) break;
+
+      // For zenless, map rank_type from 2,3,4 to 3,4,5
+      if (gameType === 'zenless') {
+        list = list.map(item => {
+          const rankMap: Record<string, string> = { '2': '3', '3': '4', '4': '5' };
+          const rankType = String(item.rank_type);
+          return {
+            ...item,
+            rank_type: rankMap[rankType] || rankType
+          };
+        });
+      }
+
+      // 从首条记录中提取 uid
+      const fetchedUid = list[0].uid;
+      if (!uid) {
+        uid = fetchedUid;
+        console.log(`提取到 UID: ${uid}`);
+      }
+
+      // 转换为 GachaRecord 格式
+      const records: GachaRecord[] = list.map(item => ({
+        id: item.id,
+        time: item.time,
+        name: item.name,
+        type: item.item_type || '未知',
+        rarity: parseInt(item.rank_type),
+        pity: 0, // 需要计算
+        isNew: item.is_new === '1',
+        isLimited: item.is_limited === '1',
+        item_id: item.item_id,
+        gacha_type: item.gacha_type,
+        rank_type: item.rank_type,
+        gacha_id: item.gacha_id,
+        uid: item.uid
+      }));
+
+      // 计算保底次数
+      let currentPity = 1;
+      for (let i = records.length - 1; i >= 0; i--) {
+        records[i].pity = currentPity;
+        if (records[i].rarity === 5) {
+          currentPity = 1;
+        } else {
+          currentPity++;
+        }
+      }
+
+      allRecords.push(...records);
+
+      if (list.length < 20) {
+        hasMore = false;
+      } else {
+        endId = list[list.length - 1].id;
+        page++;
+      }
+    }
+  }
+
+  if (!uid) {
+    throw new Error('无法从记录中提取用户ID');
+  }
+
+  // 按时间排序
+  return allRecords.sort((a, b) => 
+    new Date(a.time).getTime() - new Date(b.time).getTime()
+  );
+}
+
+/**
+ * 获取抽卡记录（兼容旧接口）
  * @param params 抽卡记录参数
  * @param game 游戏类型
  * @returns 抽卡记录列表
  */
 export async function getGachaRecords(params: GachaUrlParams, game: string = 'genshin'): Promise<GachaRecord[]> {
   try {
+    // 验证参数
+    if (!params || !params.player_id || !params.svr_id || !params.record_id) {
+      throw new Error('无效的抽卡记录参数');
+    }
+    
     // 根据游戏类型构建不同的 API 请求
     let url = '';
     switch (game) {
@@ -436,21 +1028,8 @@ export async function getGachaRecords(params: GachaUrlParams, game: string = 'ge
     return response.data;
   } catch (error) {
     console.error('Error fetching gacha records:', error);
-    // 失败时返回模拟数据
-    return Array.from({ length: 10 }, (_, i) => ({
-      id: `record_${i}`,
-      time: new Date(Date.now() - i * 86400000).toISOString(),
-      name: i % 5 === 0 ? '限定角色' : '普通角色',
-      type: '角色',
-      rarity: i % 5 === 0 ? 5 : 4,
-      pity: i + 1,
-      isNew: i % 10 === 0,
-      isLimited: i % 5 === 0,
-      item_id: `${i + 1}`,
-      gacha_type: '100',
-      rank_type: `${i % 5 === 0 ? 5 : 4}`,
-      gacha_id: '1'
-    }));
+    // 失败时抛出错误，让前端显示未获取到的提示
+    throw new Error('获取抽卡记录失败，请检查网络连接或稍后重试');
   }
 }
 

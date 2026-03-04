@@ -7,6 +7,28 @@ localforage.config({
   description: '缓存游戏数据'
 });
 
+// 检查是否支持 IndexedDB
+let useLocalStorage = false;
+
+// 检查是否在 Electron 环境中
+const isElectron = typeof window !== 'undefined' && (
+  navigator.userAgent.includes('Electron') ||
+  !!(window as any).electron ||
+  (typeof (window as any).process === 'object' && (window as any).process.versions && (window as any).process.versions.electron)
+);
+
+try {
+  // 尝试打开一个简单的 IndexedDB 连接来测试
+  const request = indexedDB.open('test', 1);
+  request.onerror = () => {
+    console.warn('IndexedDB 不可用，将使用 localStorage 作为备用存储');
+    useLocalStorage = true;
+  };
+} catch (error) {
+  console.warn('IndexedDB 不可用，将使用 localStorage 作为备用存储:', error);
+  useLocalStorage = true;
+}
+
 // 缓存键前缀
 const CACHE_PREFIX = 'game_data_';
 const GACHA_PREFIX = 'gacha_records_';
@@ -47,7 +69,14 @@ export async function savePlayerData(uid: string, game: string, data: any): Prom
       timestamp: Date.now(),
       ttl: data.ttl || 3600 // 默认缓存 1 小时
     };
-    await localforage.setItem(cacheKey, cacheData);
+    
+    if (useLocalStorage) {
+      // 使用 localStorage
+      localStorage.setItem(cacheKey, JSON.stringify(cacheData));
+    } else {
+      // 使用 localforage (IndexedDB)
+      await localforage.setItem(cacheKey, cacheData);
+    }
     return true;
   } catch (error) {
     console.error('保存玩家数据失败:', error);
@@ -64,7 +93,16 @@ export async function savePlayerData(uid: string, game: string, data: any): Prom
 export async function getPlayerData(uid: string, game: string): Promise<any | null> {
   try {
     const cacheKey = generateCacheKey(uid, game);
-    const cacheData = await localforage.getItem(cacheKey);
+    let cacheData;
+    
+    if (useLocalStorage) {
+      // 使用 localStorage
+      const storedData = localStorage.getItem(cacheKey);
+      cacheData = storedData ? JSON.parse(storedData) : null;
+    } else {
+      // 使用 localforage (IndexedDB)
+      cacheData = await localforage.getItem(cacheKey);
+    }
     
     if (!cacheData || typeof cacheData !== 'object' || !('data' in cacheData) || !('timestamp' in cacheData) || !('ttl' in cacheData)) {
       return null;
@@ -76,7 +114,11 @@ export async function getPlayerData(uid: string, game: string): Promise<any | nu
     // 检查缓存是否过期
     if (now - timestamp > ttl * 1000) {
       // 缓存过期，删除
-      await localforage.removeItem(cacheKey);
+      if (useLocalStorage) {
+        localStorage.removeItem(cacheKey);
+      } else {
+        await localforage.removeItem(cacheKey);
+      }
       return null;
     }
     
@@ -96,13 +138,31 @@ export async function getPlayerData(uid: string, game: string): Promise<any | nu
  */
 export async function saveGachaRecords(uid: string, game: string, records: any[]): Promise<boolean> {
   try {
+    // 在 Electron 环境中，使用 IPC 调用主进程保存到本地文件
+    if (isElectron) {
+      console.log('Saving gacha records via Electron IPC');
+      const ipcRenderer = (window as any).ipcRenderer || (window as any).electron?.ipcRenderer;
+      if (ipcRenderer) {
+        const result = await ipcRenderer.invoke('saveGachaRecords', { uid, game, records });
+        return result;
+      }
+    }
+    
+    // 在浏览器环境中，使用本地存储
     const cacheKey = generateGachaCacheKey(uid, game);
     const cacheData = {
       records,
       timestamp: Date.now(),
       ttl: 86400 // 抽卡记录缓存 24 小时
     };
-    await localforage.setItem(cacheKey, cacheData);
+    
+    if (useLocalStorage) {
+      // 使用 localStorage
+      localStorage.setItem(cacheKey, JSON.stringify(cacheData));
+    } else {
+      // 使用 localforage (IndexedDB)
+      await localforage.setItem(cacheKey, cacheData);
+    }
     return true;
   } catch (error) {
     console.error('保存抽卡记录失败:', error);
@@ -118,8 +178,28 @@ export async function saveGachaRecords(uid: string, game: string, records: any[]
  */
 export async function getGachaRecords(uid: string, game: string): Promise<any[]> {
   try {
+    // 在 Electron 环境中，使用 IPC 调用主进程从本地文件读取
+    if (isElectron) {
+      console.log('Getting gacha records via Electron IPC');
+      const ipcRenderer = (window as any).ipcRenderer || (window as any).electron?.ipcRenderer;
+      if (ipcRenderer) {
+        const records = await ipcRenderer.invoke('getGachaRecords', { uid, game });
+        return records;
+      }
+    }
+    
+    // 在浏览器环境中，使用本地存储
     const cacheKey = generateGachaCacheKey(uid, game);
-    const cacheData = await localforage.getItem(cacheKey);
+    let cacheData;
+    
+    if (useLocalStorage) {
+      // 使用 localStorage
+      const storedData = localStorage.getItem(cacheKey);
+      cacheData = storedData ? JSON.parse(storedData) : null;
+    } else {
+      // 使用 localforage (IndexedDB)
+      cacheData = await localforage.getItem(cacheKey);
+    }
     
     if (!cacheData || typeof cacheData !== 'object' || !('records' in cacheData) || !('timestamp' in cacheData) || !('ttl' in cacheData)) {
       return [];
@@ -131,7 +211,11 @@ export async function getGachaRecords(uid: string, game: string): Promise<any[]>
     // 检查缓存是否过期
     if (now - timestamp > ttl * 1000) {
       // 缓存过期，删除
-      await localforage.removeItem(cacheKey);
+      if (useLocalStorage) {
+        localStorage.removeItem(cacheKey);
+      } else {
+        await localforage.removeItem(cacheKey);
+      }
       return [];
     }
     
@@ -151,15 +235,37 @@ export async function clearExpiredCache(): Promise<number> {
     let cleared = 0;
     const now = Date.now();
     
-    // 遍历所有缓存项
-    await localforage.iterate((value: any, key: string) => {
-      if (value.timestamp && value.ttl) {
-        if (now - value.timestamp > value.ttl * 1000) {
-          localforage.removeItem(key);
-          cleared++;
+    if (useLocalStorage) {
+      // 使用 localStorage
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith(CACHE_PREFIX) || key.startsWith(GACHA_PREFIX))) {
+          try {
+            const value = JSON.parse(localStorage.getItem(key) || '{}');
+            if (value.timestamp && value.ttl) {
+              if (now - value.timestamp > value.ttl * 1000) {
+                localStorage.removeItem(key);
+                cleared++;
+              }
+            }
+          } catch (error) {
+            // 解析失败，删除该键
+            localStorage.removeItem(key);
+            cleared++;
+          }
         }
       }
-    });
+    } else {
+      // 使用 localforage (IndexedDB)
+      await localforage.iterate((value: any, key: string) => {
+        if (value.timestamp && value.ttl) {
+          if (now - value.timestamp > value.ttl * 1000) {
+            localforage.removeItem(key);
+            cleared++;
+          }
+        }
+      });
+    }
     
     return cleared;
   } catch (error) {
@@ -177,13 +283,24 @@ export async function clearGameCache(game: string): Promise<number> {
   try {
     let cleared = 0;
     
-    // 遍历所有缓存项
-    await localforage.iterate((_value: any, key: string) => {
-      if (key.startsWith(`${CACHE_PREFIX}${game}_`) || key.startsWith(`${GACHA_PREFIX}${game}_`)) {
-        localforage.removeItem(key);
-        cleared++;
+    if (useLocalStorage) {
+      // 使用 localStorage
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith(`${CACHE_PREFIX}${game}_`) || key.startsWith(`${GACHA_PREFIX}${game}_`))) {
+          localStorage.removeItem(key);
+          cleared++;
+        }
       }
-    });
+    } else {
+      // 使用 localforage (IndexedDB)
+      await localforage.iterate((_value: any, key: string) => {
+        if (key.startsWith(`${CACHE_PREFIX}${game}_`) || key.startsWith(`${GACHA_PREFIX}${game}_`)) {
+          localforage.removeItem(key);
+          cleared++;
+        }
+      });
+    }
     
     return cleared;
   } catch (error) {
@@ -198,13 +315,30 @@ export async function clearGameCache(game: string): Promise<number> {
  */
 export async function clearAllCache(): Promise<number> {
   try {
-    const keys = await localforage.keys();
-    const cacheKeys = keys.filter(key => 
-      key.startsWith(CACHE_PREFIX) || key.startsWith(GACHA_PREFIX)
-    );
+    let cacheKeys: string[] = [];
     
-    for (const key of cacheKeys) {
-      await localforage.removeItem(key);
+    if (useLocalStorage) {
+      // 使用 localStorage
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith(CACHE_PREFIX) || key.startsWith(GACHA_PREFIX))) {
+          cacheKeys.push(key);
+        }
+      }
+      
+      for (const key of cacheKeys) {
+        localStorage.removeItem(key);
+      }
+    } else {
+      // 使用 localforage (IndexedDB)
+      const keys = await localforage.keys();
+      cacheKeys = keys.filter(key => 
+        key.startsWith(CACHE_PREFIX) || key.startsWith(GACHA_PREFIX)
+      );
+      
+      for (const key of cacheKeys) {
+        await localforage.removeItem(key);
+      }
     }
     
     return cacheKeys.length;
@@ -224,10 +358,23 @@ export async function getCacheStatus(): Promise<{
   size: number;
 }> {
   try {
-    const keys = await localforage.keys();
-    const cacheKeys = keys.filter(key => 
-      key.startsWith(CACHE_PREFIX) || key.startsWith(GACHA_PREFIX)
-    );
+    let cacheKeys: string[] = [];
+    
+    if (useLocalStorage) {
+      // 使用 localStorage
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith(CACHE_PREFIX) || key.startsWith(GACHA_PREFIX))) {
+          cacheKeys.push(key);
+        }
+      }
+    } else {
+      // 使用 localforage (IndexedDB)
+      const keys = await localforage.keys();
+      cacheKeys = keys.filter(key => 
+        key.startsWith(CACHE_PREFIX) || key.startsWith(GACHA_PREFIX)
+      );
+    }
     
     const gameCache: Record<string, number> = {};
     for (const key of cacheKeys) {

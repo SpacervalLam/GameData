@@ -7,18 +7,15 @@ import { GachaService } from '../api/gachaService';
 Chart.register(...registerables);
 
 interface GachaStatsChartProps {
-  records: GachaRecord[];
+  analysis: any;
 }
 
-export const GachaStatsChart: React.FC<GachaStatsChartProps> = ({ records }) => {
+export const GachaStatsChart: React.FC<GachaStatsChartProps> = ({ analysis }) => {
   const rarityChartRef = useRef<HTMLCanvasElement>(null);
-  const pityChartRef = useRef<HTMLCanvasElement>(null);
   const timeChartRef = useRef<HTMLCanvasElement>(null);
   
   useEffect(() => {
-    if (records.length === 0) return;
-    
-    const analysis = GachaService.analyzeRecords(records);
+    if (!analysis) return;
     
     // 销毁现有图表
     const destroyCharts = () => {
@@ -26,15 +23,14 @@ export const GachaStatsChart: React.FC<GachaStatsChartProps> = ({ records }) => 
         const chart = Chart.getChart(rarityChartRef.current);
         if (chart) chart.destroy();
       }
-      if (pityChartRef.current) {
-        const chart = Chart.getChart(pityChartRef.current);
-        if (chart) chart.destroy();
-      }
       if (timeChartRef.current) {
         const chart = Chart.getChart(timeChartRef.current);
         if (chart) chart.destroy();
       }
     };
+    
+    // 先销毁旧图表
+    destroyCharts();
     
     // 创建稀有度分布图表
     if (rarityChartRef.current) {
@@ -50,70 +46,40 @@ export const GachaStatsChart: React.FC<GachaStatsChartProps> = ({ records }) => 
             ],
             backgroundColor: [
               '#FFD700',
-              '#9370DB',
-              '#808080'
+              '#7b1fa2',
+              '#1976d2'
             ],
-            borderWidth: 1
+            borderWidth: 1,
+            borderColor: 'rgba(255, 255, 255, 0.1)'
           }]
         },
         options: {
           responsive: true,
           plugins: {
             legend: {
-              position: 'bottom'
+              position: 'bottom',
+              labels: {
+                color: '#a0aec0',
+                font: {
+                  size: 12
+                }
+              }
             },
             title: {
               display: true,
-              text: '抽卡稀有度分布'
+              text: '抽卡稀有度分布',
+              color: '#ffffff',
+              font: {
+                size: 16,
+                weight: 'bold'
+              }
             }
           }
         }
       });
     }
     
-    // 创建保底分布图表
-    if (pityChartRef.current) {
-      const pityData = Object.entries(analysis.pityStats).map(([key, value]) => ({
-        pity: parseInt(key),
-        count: value
-      })).sort((a, b) => a.pity - b.pity);
-      
-      new Chart(pityChartRef.current, {
-        type: 'bar',
-        data: {
-          labels: pityData.map(item => item.pity),
-          datasets: [{
-            label: '保底次数',
-            data: pityData.map(item => item.count),
-            backgroundColor: '#4CAF50',
-            borderWidth: 1
-          }]
-        },
-        options: {
-          responsive: true,
-          plugins: {
-            title: {
-              display: true,
-              text: '5星保底分布'
-            }
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: {
-                precision: 0
-              }
-            },
-            x: {
-              title: {
-                display: true,
-                text: '保底次数'
-              }
-            }
-          }
-        }
-      });
-    }
+
     
     // 创建时间分布图表
     if (timeChartRef.current) {
@@ -127,10 +93,15 @@ export const GachaStatsChart: React.FC<GachaStatsChartProps> = ({ records }) => 
           datasets: [{
             label: '抽卡次数',
             data: monthlyData.map(([, count]) => count),
-            borderColor: '#2196F3',
-            backgroundColor: 'rgba(33, 150, 243, 0.1)',
+            borderColor: '#667eea',
+            backgroundColor: 'rgba(102, 126, 234, 0.1)',
             tension: 0.4,
-            fill: true
+            fill: true,
+            pointBackgroundColor: '#667eea',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6
           }]
         },
         options: {
@@ -138,14 +109,36 @@ export const GachaStatsChart: React.FC<GachaStatsChartProps> = ({ records }) => 
           plugins: {
             title: {
               display: true,
-              text: '抽卡时间分布'
+              text: '抽卡时间分布',
+              color: '#ffffff',
+              font: {
+                size: 16,
+                weight: 'bold'
+              }
+            },
+            legend: {
+              labels: {
+                color: '#a0aec0'
+              }
             }
           },
           scales: {
             y: {
               beginAtZero: true,
               ticks: {
-                precision: 0
+                precision: 0,
+                color: '#a0aec0'
+              },
+              grid: {
+                color: 'rgba(255, 255, 255, 0.05)'
+              }
+            },
+            x: {
+              ticks: {
+                color: '#a0aec0'
+              },
+              grid: {
+                color: 'rgba(255, 255, 255, 0.05)'
               }
             }
           }
@@ -157,41 +150,17 @@ export const GachaStatsChart: React.FC<GachaStatsChartProps> = ({ records }) => 
     return () => {
       destroyCharts();
     };
-  }, [records]);
+  }, [analysis]);
   
-  if (records.length === 0) {
+  if (!analysis) {
     return <div className="gacha-stats-chart">暂无抽卡记录</div>;
   }
   
-  const summary = GachaService.getRecordsSummary(records);
-  
   return (
     <div className="gacha-stats-chart">
-      <div className="gacha-summary">
-        <div className="summary-item">
-          <span className="summary-label">总抽卡次数:</span>
-          <span className="summary-value">{summary.total}</span>
-        </div>
-        <div className="summary-item">
-          <span className="summary-label">5星数量:</span>
-          <span className="summary-value">{summary.fiveStarCount}</span>
-        </div>
-        <div className="summary-item">
-          <span className="summary-label">5星概率:</span>
-          <span className="summary-value">{summary.fiveStarRate}%</span>
-        </div>
-        <div className="summary-item">
-          <span className="summary-label">平均保底:</span>
-          <span className="summary-value">{summary.averagePity}</span>
-        </div>
-      </div>
-      
       <div className="charts-container">
         <div className="chart-item">
           <canvas ref={rarityChartRef}></canvas>
-        </div>
-        <div className="chart-item">
-          <canvas ref={pityChartRef}></canvas>
         </div>
         <div className="chart-item">
           <canvas ref={timeChartRef}></canvas>

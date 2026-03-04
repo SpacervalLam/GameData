@@ -217,63 +217,103 @@ async function loadGenshinData() {
 async function loadStarRailData() {
   try {
     // 加载角色数据
-    const charactersResponse = await fetch('/API-docs/store/hsr/avatars.json');
-    if (charactersResponse.ok) {
-      gameData.starrail.characters = await charactersResponse.json();
+    try {
+      const charactersResponse = await fetch('/API-docs/store/hsr/avatars.json');
+      if (charactersResponse.ok) {
+        gameData.starrail.characters = await charactersResponse.json();
+      }
+    } catch (error) {
+      console.error('Error loading Star Rail characters data:', error);
     }
     
     // 加载武器数据
-    const weaponsResponse = await fetch('/API-docs/store/hsr/weapons.json');
-    if (weaponsResponse.ok) {
-      gameData.starrail.weapons = await weaponsResponse.json();
+    try {
+      const weaponsResponse = await fetch('/API-docs/store/hsr/weapons.json');
+      if (weaponsResponse.ok) {
+        gameData.starrail.weapons = await weaponsResponse.json();
+      }
+    } catch (error) {
+      console.error('Error loading Star Rail weapons data:', error);
     }
     
     // 加载遗器数据
-    const relicsResponse = await fetch('/API-docs/store/hsr/relics.json');
-    if (relicsResponse.ok) {
-      gameData.starrail.relics = await relicsResponse.json();
+    try {
+      const relicsResponse = await fetch('/API-docs/store/hsr/relics.json');
+      if (relicsResponse.ok) {
+        gameData.starrail.relics = await relicsResponse.json();
+      }
+    } catch (error) {
+      console.error('Error loading Star Rail relics data:', error);
     }
     
     // 加载头像数据
-    const pfpsResponse = await fetch('/API-docs/store/hsr/pfps.json');
-    if (pfpsResponse.ok) {
-      gameData.starrail.pfps = await pfpsResponse.json();
+    try {
+      const pfpsResponse = await fetch('/API-docs/store/hsr/pfps.json');
+      if (pfpsResponse.ok) {
+        gameData.starrail.pfps = await pfpsResponse.json();
+      }
+    } catch (error) {
+      console.error('Error loading Star Rail pfps data:', error);
     }
     
     // 加载 ranks.json 数据
-    const ranksResponse = await fetch('/API-docs/store/hsr/ranks.json');
-    if (ranksResponse.ok) {
-      gameData.starrail.ranks = await ranksResponse.json();
+    try {
+      const ranksResponse = await fetch('/API-docs/store/hsr/ranks.json');
+      if (ranksResponse.ok) {
+        gameData.starrail.ranks = await ranksResponse.json();
+      }
+    } catch (error) {
+      console.error('Error loading Star Rail ranks data:', error);
     }
     
     // 加载 skills.json 数据
-    const skillsResponse = await fetch('/API-docs/store/hsr/skills.json');
-    if (skillsResponse.ok) {
-      gameData.starrail.skills = await skillsResponse.json();
+    try {
+      const skillsResponse = await fetch('/API-docs/store/hsr/skills.json');
+      if (skillsResponse.ok) {
+        gameData.starrail.skills = await skillsResponse.json();
+      }
+    } catch (error) {
+      console.error('Error loading Star Rail skills data:', error);
     }
     
     // 加载 tree.json 数据
-    const treeResponse = await fetch('/API-docs/store/hsr/tree.json');
-    if (treeResponse.ok) {
-      gameData.starrail.tree = await treeResponse.json();
+    try {
+      const treeResponse = await fetch('/API-docs/store/hsr/tree.json');
+      if (treeResponse.ok) {
+        gameData.starrail.tree = await treeResponse.json();
+      }
+    } catch (error) {
+      console.error('Error loading Star Rail tree data:', error);
     }
     
     // 加载 affixes.json 数据
-    const affixesResponse = await fetch('/API-docs/store/hsr/affixes.json');
-    if (affixesResponse.ok) {
-      gameData.starrail.affixes = await affixesResponse.json();
+    try {
+      const affixesResponse = await fetch('/API-docs/store/hsr/affixes.json');
+      if (affixesResponse.ok) {
+        gameData.starrail.affixes = await affixesResponse.json();
+      }
+    } catch (error) {
+      console.error('Error loading Star Rail affixes data:', error);
     }
     
     // 加载honker_avatars数据（用于头像）
-    const honkerAvatarsResponse = await fetch('/API-docs/store/hsr/honker_avatars.json');
-    if (honkerAvatarsResponse.ok) {
-      gameData.starrail.honkerAvatars = await honkerAvatarsResponse.json();
+    try {
+      const honkerAvatarsResponse = await fetch('/API-docs/store/hsr/honker_avatars.json');
+      if (honkerAvatarsResponse.ok) {
+        gameData.starrail.honkerAvatars = await honkerAvatarsResponse.json();
+      }
+    } catch (error) {
+      console.error('Error loading Star Rail honker_avatars data:', error);
     }
     
     // 加载honker_characters数据（用于角色信息）
-    const honkerCharactersResponse = await fetch('/API-docs/store/hsr/honker_characters.json');
-    if (honkerCharactersResponse.ok) {
-      gameData.starrail.honkerCharacters = await honkerCharactersResponse.json();
+    try {
+      const honkerCharactersResponse = await fetch('/API-docs/store/hsr/honker_characters.json');
+      if (honkerCharactersResponse.ok) {
+        gameData.starrail.honkerCharacters = await honkerCharactersResponse.json();
+      }
+    } catch (error) {
+      console.error('Error loading Star Rail honker_characters data:', error);
     }
   } catch (error) {
     console.error('Error loading Star Rail data:', error);

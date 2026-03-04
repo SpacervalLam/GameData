@@ -1,5 +1,5 @@
 import type { GachaRecord, GachaProbability } from '../types';
-import { importGachaRecords, exportGachaRecords } from './enkaApi';
+import { importGachaRecords, exportGachaRecords, getGachaUrl, getGachaRecordsByUrl, getGameTypeFromUrl } from './api';
 
 /**
  * 抽卡记录分析服务
@@ -293,5 +293,79 @@ export class GachaService {
     
     if (pityCounts.length === 0) return 0;
     return (pityCounts.reduce((sum, count) => sum + count, 0) / pityCounts.length).toFixed(2);
+  }
+  
+  /**
+   * 自动获取抽卡记录 URL
+   * @param gameType 游戏类型
+   * @returns 抽卡记录 URL
+   */
+  static async getAutoGachaUrl(gameType: 'genshin' | 'starrail' | 'zenless' = 'starrail'): Promise<string> {
+    return getGachaUrl(undefined, gameType);
+  }
+  
+  /**
+   * 从 URL 获取抽卡记录
+   * @param url 抽卡记录 URL
+   * @param gameType 游戏类型
+   * @param uid 玩家 UID（可选，用于验证）
+   * @returns 抽卡记录列表
+   */
+  static async getRecordsFromUrl(url: string, gameType?: 'genshin' | 'starrail' | 'zenless', uid?: string): Promise<GachaRecord[]> {
+    const detectedGameType = gameType || getGameTypeFromUrl(url);
+    if (!detectedGameType) {
+      throw new Error('无法从 URL 中检测游戏类型，请手动指定');
+    }
+    const records = await getGachaRecordsByUrl(url, detectedGameType);
+    
+    // 验证 UID（如果提供）
+    if (uid && records.length > 0) {
+      // 获取所有记录的UID（应该都相同）
+      const recordUids = new Set(records.map(record => record.uid));
+      if (recordUids.size > 1) {
+        throw new Error('获取到的抽卡记录包含多个不同的 UID');
+      }
+      const recordUid = Array.from(recordUids)[0];
+      if (recordUid && recordUid.toString() !== uid) {
+        throw new Error('获取到的抽卡记录与输入的 UID 不匹配，请手动输入抽卡记录 URL');
+      }
+    }
+    
+    return records;
+  }
+  
+  /**
+   * 自动从本地系统获取抽卡记录
+   * @param gameType 游戏类型
+   * @param uid 玩家 UID（可选，用于验证）
+   * @returns 抽卡记录列表
+   */
+  static async getRecordsFromLocal(gameType: 'genshin' | 'starrail' | 'zenless' = 'starrail', uid?: string): Promise<GachaRecord[]> {
+    try {
+      const url = await getGachaUrl(undefined, gameType);
+      const records = await getGachaRecordsByUrl(url, gameType);
+      
+      // 验证 UID（如果提供）
+      if (uid && records.length > 0) {
+        // 获取所有记录的UID（应该都相同）
+        const recordUids = new Set(records.map(record => record.uid));
+        if (recordUids.size > 1) {
+          throw new Error('获取到的抽卡记录包含多个不同的 UID');
+        }
+        const recordUid = Array.from(recordUids)[0];
+        if (recordUid && recordUid.toString() !== uid) {
+          throw new Error('获取到的抽卡记录与输入的 UID 不匹配，请手动输入抽卡记录 URL');
+        }
+      }
+      
+      return records;
+    } catch (error: any) {
+      if (error.message === '无法提取抽卡记录 URL') {
+        // 如果无法提取URL，返回空数组
+        return [];
+      }
+      // 其他错误继续抛出
+      throw error;
+    }
   }
 }

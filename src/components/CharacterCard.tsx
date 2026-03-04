@@ -1,6 +1,6 @@
 import React from 'react';
 import type { AvatarInfo } from '../types';
-import { parseFightProps, getPlayerAvatarUrl } from '../api/enkaApi';
+import { parseFightProps, getPlayerAvatarUrl } from '../api/api';
 
 interface CharacterCardProps {
   character: AvatarInfo;

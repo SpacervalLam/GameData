@@ -794,10 +794,10 @@ body::before {
 
 /* ==================== 中栏：属性面板+光锥卡片 ==================== */
 .player-data-hsr .character-stats-section {
-  padding: 2rem 1.5rem;
+  padding: 1.5rem 1rem;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.2rem;
   height: 100%;
   border-right: 1px solid var(--hsr-border);
 }
@@ -815,7 +815,7 @@ body::before {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1rem;
   min-width: 0;
 }
 
@@ -825,6 +825,12 @@ body::before {
   overflow-y: auto;
   min-width: 0;
   max-height: 700px;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hsr-card-container .artifact-section-hsr::-webkit-scrollbar {
+  display: none;
 }
 
 /* 响应式适配 */
@@ -853,11 +859,11 @@ body::before {
 
 /* 属性面板标题 */
 .player-data-hsr .stats-panel-title {
-  font-size: 1.25rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--hsr-text-main);
-  margin-bottom: 1rem;
-  padding-bottom: 0.5rem;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.2rem;
   border-bottom: 1px solid var(--hsr-border);
 }
 
@@ -866,8 +872,8 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.6rem 0.8rem;
-  margin-bottom: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  margin-bottom: 0.25rem;
   border-radius: var(--hsr-radius-sm);
   transition: all 0.25s ease;
   position: relative;
@@ -918,20 +924,20 @@ body::before {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.15rem;
+  gap: 0.1rem;
   z-index: 2;
   min-width: 100px;
 }
 
 .player-data-hsr .stat-total-hsr {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: 700;
   color: var(--hsr-text-main);
   line-height: 1;
 }
 
 .player-data-hsr .stat-base-add-hsr {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: var(--hsr-text-secondary);
   line-height: 1;
 }
@@ -955,7 +961,7 @@ body::before {
 
 /* 光锥卡片（现代化游戏美感） */
 .player-data-hsr .weapon-card-hsr {
-  padding: 1.5rem;
+  padding: 1rem;
   border-radius: var(--hsr-radius-lg);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
   border: 1px solid var(--hsr-border);
@@ -993,16 +999,16 @@ body::before {
 .player-data-hsr .weapon-header-hsr {
   display: flex;
   align-items: flex-start;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
+  gap: 1rem;
+  margin-bottom: 1rem;
   position: relative;
   z-index: 2;
 }
 
 /* 武器图标 - 更大的显示空间 */
 .player-data-hsr .weapon-icon-hsr {
-  width: 80px;
-  height: 110px;
+  width: 60px;
+  height: 80px;
   border-radius: var(--hsr-radius-lg);
   overflow: visible;
   flex-shrink: 0;
@@ -1035,8 +1041,8 @@ body::before {
 }
 
 .player-data-hsr .weapon-icon-hsr img {
-  width: 70px;
-  height: 100px;
+  width: 55px;
+  height: 75px;
   object-fit: contain;
   transition: all 0.3s ease;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
@@ -1056,10 +1062,10 @@ body::before {
 
 /* 武器名称 */
 .player-data-hsr .weapon-name-hsr {
-  font-size: 1.5rem;
+  font-size: 1.2rem;
   font-weight: 700;
   color: var(--hsr-text-main);
-  margin: 0 0 0.75rem 0;
+  margin: 0 0 0.5rem 0;
   text-shadow: 0 3px 6px rgba(0, 0, 0, 0.8);
   line-height: 1.3;
   overflow: hidden;
@@ -1072,15 +1078,15 @@ body::before {
 /* 星级显示 */
 .player-data-hsr .weapon-star-hsr {
   display: flex;
-  gap: 0.35rem;
-  margin-bottom: 0.75rem;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
   position: relative;
   z-index: 2;
 }
 
 .player-data-hsr .weapon-star-hsr .star-icon {
   color: var(--hsr-text-highlight);
-  font-size: 1.1rem;
+  font-size: 0.9rem;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
   transition: all 0.3s ease;
 }
@@ -1093,8 +1099,8 @@ body::before {
 /* 武器元数据 */
 .player-data-hsr .weapon-meta-hsr {
   display: flex;
-  gap: 1.25rem;
-  font-size: 1rem;
+  gap: 1rem;
+  font-size: 0.85rem;
   color: var(--hsr-text-secondary);
   position: relative;
   z-index: 2;
@@ -1102,8 +1108,8 @@ body::before {
 
 .player-data-hsr .weapon-meta-hsr span {
   background: rgba(0, 0, 0, 0.3);
-  padding: 0.25rem 0.75rem;
-  border-radius: 15px;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   transition: all 0.3s ease;
 }
@@ -1117,8 +1123,8 @@ body::before {
 .player-data-hsr .weapon-stats-hsr {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  padding-top: 1.25rem;
+  gap: 0.65rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--hsr-border);
   position: relative;
   z-index: 2;
@@ -1128,7 +1134,7 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 0.8rem;
   border-radius: var(--hsr-radius-md);
   transition: all 0.3s ease;
   position: relative;
@@ -1186,6 +1192,12 @@ body::before {
   gap: 1rem;
   height: 100%;
   overflow-y: auto;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.player-data-hsr .artifact-section-hsr::-webkit-scrollbar {
+  display: none;
 }
 
 /* 遗器套装信息 */
@@ -1218,20 +1230,20 @@ body::before {
 
 /* 遗器卡片（对齐参考图） */
 .player-data-hsr .artifact-card-hsr {
-  padding: 1rem;
+  padding: 0.4rem;
   background: var(--hsr-bg-card);
-  border-radius: var(--hsr-radius-md);
+  border-radius: var(--hsr-radius-sm);
   border: 1px solid var(--hsr-border);
   transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
 }
 
 .player-data-hsr .artifact-divider {
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--hsr-border), transparent);
-  margin: 2rem 0;
+  margin: 0.5rem 0;
   position: relative;
 }
 
@@ -1272,15 +1284,15 @@ body::before {
 .player-data-hsr .artifact-header-hsr {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
   position: relative;
   z-index: 1;
 }
 
 .player-data-hsr .artifact-icon-hsr {
-  width: 56px;
-  height: 56px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--hsr-radius-sm);
   overflow: hidden;
   flex-shrink: 0;
@@ -1292,27 +1304,27 @@ body::before {
 }
 
 .player-data-hsr .artifact-icon-hsr img {
-  width: 48px;
-  height: 48px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
 }
 
 .player-data-hsr .artifact-main-info-hsr {
   flex: 1;
-  padding: 0.4rem;
-  border-radius: 6px;
+  padding: 0.15rem;
+  border-radius: 4px;
   transition: all 0.3s ease;
 }
 
 .player-data-hsr .artifact-main-value-hsr {
-  font-size: 1.4rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--hsr-text-main);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.1rem;
 }
 
 .player-data-hsr .artifact-main-name-hsr {
-  font-size: 0.85rem;
+  font-size: 0.65rem;
   color: var(--hsr-text-secondary);
 }
 
@@ -1320,30 +1332,30 @@ body::before {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.25rem;
+  gap: 0.15rem;
 }
 
 .player-data-hsr .artifact-level-hsr {
-  font-size: 0.9rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--hsr-text-highlight);
 }
 
 .player-data-hsr .artifact-star-hsr {
   display: flex;
-  gap: 0.15rem;
+  gap: 0.1rem;
 }
 
 .player-data-hsr .artifact-star-hsr .star-icon {
   color: var(--hsr-text-highlight);
-  font-size: 0.85rem;
+  font-size: 0.65rem;
 }
 
 /* 遗器副词条 */
 .player-data-hsr .artifact-sub-stats-hsr {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.5rem;
+  gap: 0.2rem;
   position: relative;
   z-index: 1;
 }
@@ -1352,9 +1364,9 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: 6px;
+  gap: 0.2rem;
+  padding: 0.2rem 0.3rem;
+  border-radius: 4px;
   transition: all 0.3s ease;
 }
 
@@ -1371,47 +1383,38 @@ body::before {
 .player-data-hsr .sub-stat-info-hsr {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.2rem;
   flex: 1;
 }
 
 .player-data-hsr .sub-stat-icon-hsr {
-  font-size: 0.9rem;
+  font-size: 0.7rem;
   color: var(--hsr-text-secondary);
   flex-shrink: 0;
 }
 
 .player-data-hsr .sub-stat-name-hsr {
-  font-size: 0.85rem;
+  font-size: 0.65rem;
   color: var(--hsr-text-secondary);
   flex: 1;
 }
 
 .player-data-hsr .sub-stat-value-hsr {
-  font-size: 0.95rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--hsr-text-main);
   flex-shrink: 0;
   text-align: right;
 }
 
-/* 滚动条美化 */
+/* 滚动条隐藏 */
+.player-data-hsr .artifact-section-hsr {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .player-data-hsr .artifact-section-hsr::-webkit-scrollbar {
-  width: 6px;
-}
-
-.player-data-hsr .artifact-section-hsr::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 10px;
-}
-
-.player-data-hsr .artifact-section-hsr::-webkit-scrollbar-thumb {
-  background: var(--hsr-border);
-  border-radius: 10px;
-}
-
-.player-data-hsr .artifact-section-hsr::-webkit-scrollbar-thumb:hover {
-  background: var(--hsr-border-glow);
+  display: none;
 }
 
 /* 底部 */

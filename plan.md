@@ -1,623 +1,10 @@
-我需要从 gacha.service.ts 文件中提取所有与从用户目录找到游戏安装目录、从游戏安装目录找到游戏日志文件、从游戏日志文件找到抽卡记录 URL 相关的代码段。
-        
-            
-toolName: view_files
-            
-status: success
-          
-            
-filePath: g:\Code\My-starRail\server\src\gacha\gacha.service.ts
-          
-以下是从用户目录中找到游戏安装目录，然后从游戏安装目录中找到游戏日志文件，再从游戏日志文件中找到抽卡记录 URL 的完整代码段：
-
-### 1. 从用户目录中找到 LocalLow 或等效日志根目录
-```typescript
-/** 根据平台返回 LocalLow 或等效日志根目录 */
-private getLocalLowRoot(): string | null {
-  const home = os.homedir();
-  if (process.platform === 'win32') {
-    return path.join(home, 'AppData', 'LocalLow');
-  } else if (process.platform === 'darwin') {
-    return path.join(home, 'Library', 'Logs');
-  }
-  return null;
-}
-```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
-
-### 2. 从 Player.log 中找到游戏安装目录
-```typescript
-/**
- * 从 Player.log 中用正则匹配出实际游戏安装目录
- */
-private getGameInstallPath(gameType: 'starrail' | 'zenless' = 'starrail'): string | null {
-  console.log(`从 Player.log 中查找 ${gameType} 安装目录`);
-  const root = this.getLocalLowRoot();
-  if (!root) return null;
-
-  const vendors = ['miHoYo', 'Cognosphere'];
-  const gamePatterns = {
-    starrail: /StarRail|崩坏：星穹铁道/i,
-    zenless: /ZenlessZoneZero|绝区零/i
-  };
-  console.log(gamePatterns[gameType]);
-  for (const vendor of vendors) {
-    const vendorDir = path.join(root, vendor);
-    if (!fs.existsSync(vendorDir)) continue;
-
-    for (const sub of fs.readdirSync(vendorDir)) {
-      if (!gamePatterns[gameType].test(sub)) continue;
-      const logFile = path.join(vendorDir, sub, 'Player.log');
-      if (!fs.existsSync(logFile)) continue;
-
-      const content = fs.readFileSync(logFile, 'utf-8');
-      const regex = gameType === 'starrail'
-        ? /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?StarRail_Data)[\\/]/i
-        : /Discovering subsystems at path\s+([A-Za-z]:[\\/](?:[^\\/:"*?<>|]+[\\/])*ZenlessZoneZero_Data)(?:[\\/][^\\/\r\n]*)?/i;
-
-      const match = content.match(regex);
-      if (match && match[1]) {
-        console.log(`找到游戏安装路径: ${match[1]}`);
-        return match[1] + path.sep;
-      }
-    }
-  }
-  console.log('无法找到游戏安装路径');
-  return null;
-}
-```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
-
-### 3. 从游戏安装目录中的缓存文件提取 URL
-```typescript
-/** 从缓存文件 data_2 提取 URL */
-private getUrlFromCache(gameType: 'starrail' | 'zenless' = 'starrail'): string | null {
-  console.log(`从缓存文件 data_2 中提取 URL`);
-  const installPath = this.getGameInstallPath(gameType);
-  if (!installPath) return null;
-  const wc = path.join(installPath, 'webCaches');
-  if (!fs.existsSync(wc)) return null;
-  const versions = fs.readdirSync(wc)
-    .filter(v => /^\d+\.\d+\.\d+\.\d+$/.test(v))
-    .sort().reverse();
-  if (!versions.length) return null;
-  const cacheFile = path.join(wc, versions[0], 'Cache', 'Cache_Data', 'data_2');
-  if (!fs.existsSync(cacheFile)) return null;
-  const raw = fs.readFileSync(cacheFile, 'utf-8');
-  const parts = raw.split('1/0/');
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const ln = parts[i];
-    if (ln.startsWith('http') && ln.includes('getGachaLog')) {
-      return ln.split('\0')[0];
-    }
-  }
-  return null;
-}
-```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
-
-### 4. 从游戏日志文件中匹配 URL（回退方案）
-```typescript
-/** 回退：从 Player.log 中用正则匹配 URL */
-private getUrlFromLog(
-  gameType: 'starrail' | 'zenless' = 'starrail'
-): string | null {
-  console.log(`回退，从从 Player.log 中匹配 URL`);
-  const root = this.getLocalLowRoot();
-  if (!root) return null;
-  const vendors = ['miHoYo', 'Cognosphere'];
-  const gamePatterns = {
-    starrail: /StarRail|崩坏：星穹铁道/i,
-    zenless: /ZenlessZoneZero|绝区零/i,
-  };
-
-  const zenlessUrlRegex =
-    /https?:\/\/[^\s\r\n]+getGachaLog[^\s\r\n]+auth_appid=webview_gacha[^\s\r\n]+/gi;
-
-  const starrailUrlRegex =
-    /https?:\/\/[^\s\r\n]+getGachaLog[^\s\r\n]+auth_appid=webview_gacha[^\s\r\n]+/gi;
-
-  for (const vendor of vendors) {
-    const vendorDir = path.join(root, vendor);
-    if (!fs.existsSync(vendorDir)) continue;
-    for (const sub of fs.readdirSync(vendorDir)) {
-      if (!gamePatterns[gameType].test(sub)) continue;
-      const logFile = path.join(vendorDir, sub, 'Player.log');
-      if (!fs.existsSync(logFile)) continue;
-      const txt = fs.readFileSync(logFile, 'utf-8');
-
-      const regex = gameType === 'zenless' ? zenlessUrlRegex : starrailUrlRegex;
-      let match: RegExpExecArray | null;
-      while ((match = regex.exec(txt))) {
-        // 找到 URL
-        return match[1];
-      }
-    }
-  }
-  return null;
-}
-```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
-
-### 5. 获取并清理基础 URL
-```typescript
-/** 获取并 sanitize 基础 URL */
-private getGachaUrl(url?: string, gameType: 'starrail' | 'zenless' = 'starrail'): string {
-  const raw = url || this.getUrlFromCache(gameType) || this.getUrlFromLog(gameType);
-  if (!raw) {
-    throw new BadRequestException('无法提取抽卡记录 URL');
-  }
-  return this.sanitizeUrl(raw);
-}
-
-/** 只保留核心参数并重建基础 URL */
-private sanitizeUrl(rawUrl: string): string {
-  try {
-    const urlObj = new URL(rawUrl);
-    const gameBiz = urlObj.searchParams.get('game_biz');
-    console.log(`game_biz: ${gameBiz}`);
-
-    if (!gameBiz) {
-      throw new Error('Missing game_biz parameter');
-    }
-
-    // 每个游戏保留的参数列表
-    const keepParamsMap: Record<string, string[]> = {
-      'hk4e_cn': [ // 原神
-        'authkey_ver',
-        'sign_type',
-        'auth_appid',
-        'lang',
-        'authkey',
-        'game_biz',
-        'size'
-      ],
-      'hkrpg_cn': [ // 星穹铁道
-        'authkey_ver',
-        'sign_type',
-        'auth_appid',
-        'lang',
-        'authkey',
-        'game_biz',
-        'size'
-      ],
-      'nap_cn': [ // 绝区零
-        'authkey_ver',
-        'sign_type',
-        'auth_appid',
-        'lang',
-        'authkey',
-        'game_biz',
-        'size'
-      ]
-    };
-
-    const keepKeys = keepParamsMap[gameBiz];
-    if (!keepKeys) {
-      throw new Error(`Unsupported game_biz: ${gameBiz}`);
-    }
-
-    const base = urlObj.origin + urlObj.pathname;
-    const params = new URLSearchParams();
-
-    for (const key of keepKeys) {
-      const value = urlObj.searchParams.get(key);
-      if (value !== null) {
-        params.set(key, value);
-      }
-    }
-
-    return `${base}?${params.toString()}`;
-  } catch (err) {
-    console.error(`Invalid URL format: ${rawUrl}`, err);
-    throw new BadRequestException('Invalid URL format or unsupported game_biz');
-  }
-}
-```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
-
-### 主要流程
-1. **获取 LocalLow 目录**：通过 `getLocalLowRoot()` 方法根据不同平台获取对应的日志根目录
-2. **查找游戏安装目录**：通过 `getGameInstallPath()` 方法遍历 miHoYo 和 Cognosphere 文件夹，从 Player.log 中匹配游戏安装路径
-3. **提取抽卡记录 URL**：
-   - 优先通过 `getUrlFromCache()` 方法从游戏安装目录中的缓存文件 data_2 提取 URL
-   - 如果缓存中没有，则通过 `getUrlFromLog()` 方法从 Player.log 中匹配 URL
-4. **清理 URL**：通过 `sanitizeUrl()` 方法只保留核心参数并重建基础 URL
-
-这些代码实现了从本地系统自动查找游戏安装目录并提取抽卡记录 URL 的功能，用户无需手动输入 URL 即可同步抽卡记录。
-
-
-我需要查看 gacha.service.ts 文件中负责向 API 请求抽卡记录数据的代码，特别是 fetchGachaPage 方法及其调用逻辑。
-        
-            
-toolName: view_files
-            
-status: success
-          
-            
-filePath: g:\Code\My-starRail\server\src\gacha\gacha.service.ts
-          
-我需要查看调用 fetchGachaPage 方法的代码，特别是 fetchAndStoreLogsByUrl 和 fetchAndStoreLogs 方法，这些方法应该是使用抽卡记录 URL 向 API 请求数据的主要逻辑。
-        
-            
-toolName: view_files
-            
-status: success
-          
-            
-filePath: g:\Code\My-starRail\server\src\gacha\gacha.service.ts
-          
-我需要查看 fetchAndStoreLogs 方法，它应该是根据 UID 抓取抽卡记录的方法，也会使用抽卡记录 URL 向 API 请求数据。
-        
-            
-toolName: view_files
-            
-status: success
-          
-            
-filePath: g:\Code\My-starRail\server\src\gacha\gacha.service.ts
-          
-以下是用抽卡记录 URL 向 API 请求抽卡记录数据的代码：
-
-### 1. 核心请求方法：fetchGachaPage
-```typescript
-/** 单页抓取 with 重试 
- * @param base 基础 URL
- * @param poolKey 抽卡池类型
- * @param poolName 抽卡池名称
- * @param page 页码
- * @param size 每页大小
- * @param endId 结束 ID
- * @param retry 重试次数
- * @returns {Promise<{list: any[], uid: string, region: string, region_time_zone: string}>} 抽卡记录列表: {list: any[], uid: string, region: string, region_time_zone: string}
-*/
-private async fetchGachaPage(
-  base: string,
-  poolKey: string,
-  poolName: string,
-  page: number,
-  size: number,
-  endId: string,
-  retry = 3
-): Promise<{ list: any[]; uid: string; region: string; region_time_zone: string }> {
-  const urlObj = new URL(base);
-  urlObj.searchParams.set('gacha_type', poolKey);
-  urlObj.searchParams.set('page', String(page));
-  urlObj.searchParams.set('size', String(size));
-  if (endId) {
-    urlObj.searchParams.set('end_id', endId);
-  }
-  const url = urlObj.toString();
-  try {
-    const resp = await firstValueFrom(this.httpService.get(url));
-    if (resp.data.retcode !== 0) {
-      const retcode = resp.data.retcode;
-      let errorMsg = `retcode=${retcode}`;
-      switch (retcode) {
-        case -100:
-          errorMsg = '请求参数错误: 检查URL中是否缺少必填参数或参数格式错误';
-          break;
-        case -101:
-          errorMsg = '认证失败: authkey无效/过期，请登录游戏打开抽卡记录页面获取最新的authkey';
-          break;
-        case -102:
-          errorMsg = '账号权限异常或封禁: 请检查账号安全状态';
-          break;
-        case -103:
-          errorMsg = '接口访问频率过高: 请稍后重试';
-          break;
-        case -104:
-          errorMsg = '服务器维护或临时故障: 请稍后重试';
-          break;
-        case -105:
-          errorMsg = '数据解析失败: 可能是游戏版本更新导致';
-          break;
-        case -106:
-          errorMsg = '请求超时: 请检查网络连接';
-          break;
-        case -107:
-          errorMsg = '请求路径错误: 确认接口URL是否更新';
-          break;
-        case -108:
-          errorMsg = '客户端版本过低: 请更新游戏客户端';
-          break;
-        case -110:
-          errorMsg = '系统内部错误: 服务器端异常';
-          break;
-      }
-      console.error(`获取抽卡记录失败: ${errorMsg}`);
-      throw new Error(errorMsg);
-    }
-    console.log(`成功获取 ${poolName} 第 ${page} 页`);
-    return resp.data.data;
-  } catch (err: any) {
-    if (retry > 0) {
-      await new Promise(r => setTimeout(r, 500));
-      return this.fetchGachaPage(base, poolKey, poolName, page, size, endId, retry - 1);
-    }
-    console.error(`获取 ${poolName} 第 ${page} 页失败: ${err.message}`);
-    throw new BadRequestException(`卡池 ${poolName} 抓取失败: ${err.message}`);
-  }
-}
-```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
-
-### 2. 根据 URL 抓取抽卡记录：fetchAndStoreLogsByUrl
-```typescript
-/**
- * 根据 URL 从网络抓取指定记录、存库去重
- */
-public async fetchAndStoreLogsByUrl(url: string, gameType: 'starrail' | 'zenless' = 'starrail'): Promise<string> {
-  let base: string;
-  try {
-    base = this.getGachaUrl(url, gameType);
-  } catch (err) {
-    throw new BadRequestException('你不是在乱填吧？');
-  }
-
-  const pools = gameType === 'zenless' ? [
-    { key: '2002', name: '独家频段' },
-    { key: '3002', name: '音擎频段' },
-    { key: '1001', name: '常驻频段' },
-    { key: '5001', name: '邦布频段' }
-  ] : [
-    { key: '11', name: '角色活动跃迁' },
-    { key: '12', name: '光锥活动跃迁' },
-    { key: '1', name: '常驻跃迁' },
-    { key: '2', name: '新手跃迁' },
-  ];
-
-  const toInsert: GachaLog[] = [];
-  let uid: string | null = null;
-
-  for (const p of pools) {
-    let page = 1;
-    let endId = '0';
-    let hasMore = true;
-
-    while (hasMore) {
-      let fetchResult: any;
-      try {
-        fetchResult = await this.fetchGachaPage(
-          base, p.key, p.name, page, 20, endId
-        );
-      } catch (err) {
-        console.error(`获取 ${p.name} 第 ${page} 页记录失败:`, err);
-        break;
-      }
-
-      // 安全提取 list
-      let list: GachaLog[] = fetchResult.list || [];
-      if (list.length === 0) break;
-
-      // For zenless, map rank_type from 2,3,4 to 3,4,5
-      if (gameType === 'zenless') {
-        list = list.map(item => {
-          const rankMap: Record<string, string> = { '2': '3', '3': '4', '4': '5' };
-          const rankType = String(item.rank_type);
-          return {
-            ...item,
-            rank_type: rankMap[rankType] || rankType
-          };
-        });
-      }
-
-      // 从首条记录中提取 uid
-      const fetchedUid = list[0].uid;
-      if (!uid) {
-        uid = fetchedUid;
-        console.log(`提取到 UID: ${uid}`);
-      }
-
-      // 拿到该 UID 在数据库已有的最新时间
-      const maxTime = await this.getLatestTimestamp(uid, p.key);
-
-      const newItems: GachaLog[] = [];
-      for (const item of list) {
-        if (maxTime && item.time <= maxTime) {
-          hasMore = false;
-          break;
-        }
-        newItems.push(item);
-      }
-
-      if (newItems.length === 0) break;
-
-      // 累积待插入数据
-      for (const item of newItems) {
-        toInsert.push({
-          id: item.id,
-          uid: item.uid,
-          gacha_type: item.gacha_type,
-          name: item.name,
-          rank_type: item.rank_type,
-          time: item.time,
-          item_id: item.item_id,
-        });
-      }
-
-      if (newItems.length < list.length) {
-        hasMore = false;
-      } else {
-        endId = list[list.length - 1].id;
-        page++;
-      }
-    }
-  }
-
-  if (!uid) {
-    throw new BadRequestException('无法从记录中提取用户ID');
-  }
-
-  try {
-    if (toInsert.length) {
-      await this.logRepo
-        .createQueryBuilder()
-        .insert()
-        .values(toInsert)
-        .orIgnore()
-        .execute();
-    }
-    return uid;
-  } catch (err) {
-    console.error('保存抽卡记录失败:', err);
-    throw new InternalServerErrorException('保存抽卡记录失败');
-  }
-}
-```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
-
-### 3. 根据 UID 抓取抽卡记录：fetchAndStoreLogs
-```typescript
-/**
- * 根据 UID 从网络抓取所有记录、存库去重
- */
-public async fetchAndStoreLogs(uid: string, gameType: 'starrail' | 'zenless' = 'starrail'): Promise<void> {
-  const base = this.getGachaUrl(undefined, gameType);
-  const pools = gameType === 'zenless' ? [
-    { key: '2002', name: '独家频段' },
-    { key: '3002', name: '音擎频段' },
-    { key: '1001', name: '常驻频段' },
-    { key: '5001', name: '邦布频段' }
-  ] : [
-    { key: '11', name: '角色活动跃迁' },
-    { key: '12', name: '光锥活动跃迁' },
-    { key: '1', name: '常驻跃迁' },
-    { key: '2', name: '新手跃迁' },
-  ];
-
-  const toInsert: GachaLog[] = [];
-
-  for (const p of pools) {
-    const maxTime = await this.getLatestTimestamp(uid, p.key);
-    console.log(`获取 ${p.name} 记录, 开始时间: ${maxTime || '无限制'}`);
-    let page = 1;
-    let endId = '0';
-    let hasMore = true;
-
-    while (hasMore) {
-      const data = await this.fetchGachaPage(base, p.key, p.name, page, 20, endId);
-      let list = data.list ?? [];
-      if (list.length === 0) {
-        hasMore = false;
-        break;
-      }
-
-      // For zenless, map rank_type from 2,3,4 to 3,4,5
-      if (gameType === 'zenless') {
-        list = list.map(item => {
-          const rankMap: Record<string, string> = { '2': '3', '3': '4', '4': '5' };
-          const rankType = String(item.rank_type);
-          return {
-            ...item,
-            rank_type: rankMap[rankType] || rankType
-          };
-        });
-      }
-
-      let newItems = [];
-      for (const item of list) {
-        if (item.uid !== uid) {
-          console.error(`跳过不属于用户 ${uid} 的记录：${item.id}`);
-          continue;
-        }
-
-        if (maxTime && item.time <= maxTime) {
-          hasMore = false;
-          break;
-        }
-        newItems.push(item);
-      }
-
-      if (newItems.length === 0) {
-        hasMore = false;
-        break;
-      }
-
-      newItems.forEach(item => {
-        toInsert.push(this.logRepo.create({
-          id: item.id,
-          uid: item.uid,
-          gacha_type: p.key,
-          name: item.name,
-          rank_type: item.rank_type,
-          time: item.time,
-          item_id: item.item_id
-        }));
-      });
-
-      if (newItems.length < list.length) {
-        hasMore = false;
-      } else {
-        endId = list[list.length - 1].id;
-        page++;
-      }
-    }
-  }
-
-  try {
-    if (toInsert.length > 0) {
-      await this.logRepo
-        .createQueryBuilder()
-        .insert()
-        .values(toInsert)
-        .orIgnore()
-        .execute();
-      console.log(`成功插入 ${toInsert.length} 条新记录`);
-    }
-  } catch (err) {
-    console.error('保存抽卡记录失败:', err);
-    throw new InternalServerErrorException('保存抽卡记录失败');
-  }
-}
-```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
-
-### 主要流程
-1. **构建请求 URL**：`fetchGachaPage` 方法根据基础 URL 和参数构建完整的请求 URL
-2. **发送 HTTP 请求**：使用 `httpService.get()` 向 API 发送请求获取抽卡记录
-3. **处理响应**：检查响应状态码，处理错误情况
-4. **重试机制**：如果请求失败，会自动重试（最多 3 次）
-5. **分页获取**：`fetchAndStoreLogsByUrl` 和 `fetchAndStoreLogs` 方法会分页获取所有抽卡记录
-6. **去重存储**：将新的抽卡记录存储到数据库，避免重复
-
-这些代码实现了从抽卡记录 URL 向 API 请求数据并存储到数据库的功能，支持星穹铁道和绝区零两款游戏。
-
-
-我需要查看 gacha-log.entity.ts 文件，了解抽卡记录的数据结构定义，然后查看相关的解析映射代码。
-        
-            
-toolName: view_files
-            
-status: success
-          
-            
-filePath: g:\Code\My-starRail\server\src\gacha\entities\gacha-log.entity.ts
-          
-我需要查看 gacha.service.ts 文件中对 API 返回的 JSON 数据的解析映射代码，特别是 fetchAndStoreLogsByUrl 和 fetchAndStoreLogs 方法中处理返回数据的部分。
-        
-            
-toolName: view_files
-            
-status: success
-          
-            
-filePath: g:\Code\My-starRail\server\src\gacha\gacha.service.ts
-          
-让我查看 fetchAndStoreLogs 方法中对 API 返回数据的处理部分，看看是否有更多的解析映射代码。
-        
-            
-toolName: view_files
-            
-status: success
-          
-            
-filePath: g:\Code\My-starRail\server\src\gacha\gacha.service.ts
-          
-以下是对 API 返回的抽卡记录结果的 JSON 数据的解析映射代码：
+以下是抽卡记录数据从 API 获取到前端渲染的完整流程：
 
 ### 1. 数据结构定义
+
+#### 后端数据库实体
 ```typescript
+// gacha-log.entity.ts
 import { Entity, Column, PrimaryColumn, Index } from 'typeorm';
 
 @Entity()
@@ -647,104 +34,427 @@ export class GachaLog {
 ```
 <mcfile name="gacha-log.entity.ts" path="g:\Code\My-starRail\server\src\gacha\entities\gacha-log.entity.ts"></mcfile>
 
-### 2. API 响应解析与映射（fetchAndStoreLogsByUrl 方法）
+#### 前端数据结构
 ```typescript
-// 安全提取 list
-let list: GachaLog[] = fetchResult.list || [];
-if (list.length === 0) break;
-
-// For zenless, map rank_type from 2,3,4 to 3,4,5
-if (gameType === 'zenless') {
-  list = list.map(item => {
-    const rankMap: Record<string, string> = { '2': '3', '3': '4', '4': '5' };
-    const rankType = String(item.rank_type);
-    return {
-      ...item,
-      rank_type: rankMap[rankType] || rankType
-    };
-  });
+// analyzeGacha.ts
+export interface GachaAnalysis {
+  total: number;                // 总抽卡次数
+  fiveStarCount: number;        // 五星数量
+  fourStarCount: number;        // 四星数量
+  fiveStarDetails: {            // 五星详情
+    name: string;
+    item_id: string;
+    count: number;
+    pulls: number[];            // 每次出货的抽数间隔
+    lastTime: string;
+  }[];
+  currentPity: number;          // 当前保底计数
+  maxPity: number;              // 最大抽数间隔
+  averagePity: number;          // 平均出货抽数
+  timeline: {                   // 抽卡时间线
+    time: string;
+    name: string;
+    rank: string;
+  }[];
 }
 
-// 累积待插入数据
-for (const item of newItems) {
-  toInsert.push({
-    id: item.id,
-    uid: item.uid,
-    gacha_type: item.gacha_type,
-    name: item.name,
-    rank_type: item.rank_type,
-    time: item.time,
-    item_id: item.item_id,
-  });
+export interface GachaLogItem {
+  id: string;
+  uid: string;
+  item_id: string;
+  gacha_type: string;
+  name: string;
+  rank_type: string;
+  time: string;  // ISO 字符串
+}
+```
+<mcfile name="analyzeGacha.ts" path="g:\Code\My-starRail\client\src\utils\analyzeGacha.ts"></mcfile>
+
+### 2. 数据获取与存储流程
+
+#### 后端获取 API 数据
+```typescript
+// fetchGachaPage 方法
+private async fetchGachaPage(
+  base: string,
+  poolKey: string,
+  poolName: string,
+  page: number,
+  size: number,
+  endId: string,
+  retry = 3
+): Promise<{ list: any[]; uid: string; region: string; region_time_zone: string }> {
+  const urlObj = new URL(base);
+  urlObj.searchParams.set('gacha_type', poolKey);
+  urlObj.searchParams.set('page', String(page));
+  urlObj.searchParams.set('size', String(size));
+  if (endId) {
+    urlObj.searchParams.set('end_id', endId);
+  }
+  const url = urlObj.toString();
+  try {
+    const resp = await firstValueFrom(this.httpService.get(url));
+    if (resp.data.retcode !== 0) {
+      // 错误处理...
+    }
+    return resp.data.data;
+  } catch (err: any) {
+    // 重试逻辑...
+  }
 }
 ```
 <mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
 
-### 3. API 响应解析与映射（fetchAndStoreLogs 方法）
+#### 后端存储数据到数据库
 ```typescript
-let list = data.list ?? [];
-if (list.length === 0) {
-  hasMore = false;
-  break;
+// fetchAndStoreLogsByUrl 方法
+public async fetchAndStoreLogsByUrl(url: string, gameType: 'starrail' | 'zenless' = 'starrail'): Promise<string> {
+  let base: string;
+  try {
+    base = this.getGachaUrl(url, gameType);
+  } catch (err) {
+    throw new BadRequestException('你不是在乱填吧？');
+  }
+
+  // 遍历卡池...
+  for (const p of pools) {
+    // 分页获取数据...
+    while (hasMore) {
+      const fetchResult = await this.fetchGachaPage(base, p.key, p.name, page, 20, endId);
+      let list: GachaLog[] = fetchResult.list || [];
+      
+      // 处理绝区零数据...
+      if (gameType === 'zenless') {
+        list = list.map(item => {
+          const rankMap: Record<string, string> = { '2': '3', '3': '4', '4': '5' };
+          const rankType = String(item.rank_type);
+          return {
+            ...item,
+            rank_type: rankMap[rankType] || rankType
+          };
+        });
+      }
+
+      // 提取 UID...
+      const fetchedUid = list[0].uid;
+      if (!uid) {
+        uid = fetchedUid;
+      }
+
+      // 去重处理...
+      const maxTime = await this.getLatestTimestamp(uid, p.key);
+      const newItems: GachaLog[] = [];
+      for (const item of list) {
+        if (maxTime && item.time <= maxTime) {
+          hasMore = false;
+          break;
+        }
+        newItems.push(item);
+      }
+
+      // 累积待插入数据...
+      for (const item of newItems) {
+        toInsert.push({
+          id: item.id,
+          uid: item.uid,
+          gacha_type: item.gacha_type,
+          name: item.name,
+          rank_type: item.rank_type,
+          time: item.time,
+          item_id: item.item_id,
+        });
+      }
+    }
+  }
+
+  // 存储到数据库...
+  if (toInsert.length) {
+    await this.logRepo
+      .createQueryBuilder()
+      .insert()
+      .values(toInsert)
+      .orIgnore()
+      .execute();
+  }
+  return uid;
+}
+```
+<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
+
+### 3. 前端获取与分析数据
+
+#### 前端 API 调用
+```typescript
+// gacha.ts
+export async function refreshGachaLogs(uid: string, gameType: 'starrail' | 'zenless' = 'starrail'): Promise<void> {
+  console.log('发送请求：gacha/refresh', uid, gameType);
+  await API.post('gacha/refresh', { uid, gameType });
 }
 
-// For zenless, map rank_type from 2,3,4 to 3,4,5
-if (gameType === 'zenless') {
-  list = list.map(item => {
-    const rankMap: Record<string, string> = { '2': '3', '3': '4', '4': '5' };
-    const rankType = String(item.rank_type);
-    return {
-      ...item,
-      rank_type: rankMap[rankType] || rankType
-    };
+export async function fetchGachaLogs(uid: string, pool?: string): Promise<Record<string, any[]>> {
+  console.log('发送请求：gacha/logs', uid, pool);
+  const res = await API.get('gacha/logs', {
+    params: { uid, pool },
   });
+  const groupedLogs: Record<string, any[]> = res.data.reduce((acc: { [key: string]: any[] }, log: { gacha_type: string }) => {
+    const type = log.gacha_type;
+    if (!acc[type]) {
+      acc[type] = [];
+    }
+    acc[type].push(log);
+    return acc;
+  }, {} as Record<string, any[]>);
+  return groupedLogs;
 }
+```
+<mcfile name="gacha.ts" path="g:\Code\My-starRail\client\src\api\gacha.ts"></mcfile>
 
-newItems.forEach(item => {
-  toInsert.push(this.logRepo.create({
-    id: item.id,
-    uid: item.uid,
-    gacha_type: p.key,
-    name: item.name,
-    rank_type: item.rank_type,
-    time: item.time,
-    item_id: item.item_id
+#### 前端数据分析
+```typescript
+// analyzeGacha.ts
+export function analyzeGachaLogs(logsInput: GachaLogItem[]): GachaAnalysis {
+  // 1. 按时间升序
+  const logs = Array.isArray(logsInput)
+    ? [...logsInput].sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
+    : [];
+
+  const total = logs.length;
+  let fiveStarCount = 0;
+  let fourStarCount = 0;
+
+  // 2. 用 name 做 key，每个 entry 里带上对应的 item_id
+  const fiveStarMap = new Map<
+    string,
+    { item_id: string; count: number; pulls: number[]; lastTime: string }
+  >();
+
+  let sinceLast = 0;
+  const pityRecords: number[] = [];
+
+  // 3. 构造时间线
+  const timeline = logs.map(log => ({
+    time: log.time,
+    name: log.name,
+    rank: log.rank_type,
   }));
-});
-```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
 
-### 4. API 响应结构（从 fetchGachaPage 方法推断）
-```typescript
-// API 响应结构
-interface ApiResponse {
-  retcode: number;
-  data: {
-    list: Array<{
-      id: string;
-      uid: string;
-      gacha_type: string;
-      name: string;
-      rank_type: string | number;
-      time: string;
-      item_id: string;
-    }>;
-    uid: string;
-    region: string;
-    region_time_zone: string;
+  // 4. 遍历日志
+  for (const log of logs) {
+    sinceLast++;
+
+    if (log.rank_type === '5') {
+      fiveStarCount++;
+      pityRecords.push(sinceLast);
+
+      const name = log.name;
+      // 如果是第一次见到这个 name，就用当前 log 的 item_id 初始化
+      const entry = fiveStarMap.get(name) || {
+        item_id: log.item_id,
+        count: 0,
+        pulls: [],
+        lastTime: '',
+      };
+
+      entry.count++;
+      entry.pulls.push(sinceLast);
+      entry.lastTime = log.time;
+
+      fiveStarMap.set(name, entry);
+      sinceLast = 0;  // 重置保底
+    } else if (log.rank_type === '4') {
+      fourStarCount++;
+    }
+  }
+
+  // 5. 构造 fiveStarDetails，保证 item_id 与 name 一一对应
+  const fiveStarDetails = Array.from(fiveStarMap.entries()).map(([name, data]) => ({
+    name,
+    item_id: data.item_id,
+    count: data.count,
+    pulls: data.pulls.slice().reverse(),  // 最新到最早
+    lastTime: data.lastTime,
+  }));
+
+  // 6. 计算 pity 相关指标
+  const currentPity = sinceLast;
+  const maxPity =
+    pityRecords.length > 0 ? Math.max(...pityRecords, currentPity) : currentPity;
+  const averagePity =
+    pityRecords.length > 0
+      ? Math.round(
+          (pityRecords.reduce((sum, v) => sum + v, 0) + currentPity) /
+            (pityRecords.length + 1)
+        )
+      : 0;
+
+  return {
+    total,
+    fiveStarCount,
+    fourStarCount,
+    fiveStarDetails,
+    currentPity,
+    maxPity,
+    averagePity,
+    timeline,
   };
 }
 ```
+<mcfile name="analyzeGacha.ts" path="g:\Code\My-starRail\client\src\utils\analyzeGacha.ts"></mcfile>
 
-### 主要解析映射逻辑
-1. **数据提取**：从 API 响应中提取 `list` 字段，该字段包含抽卡记录数组
-2. **数据转换**：
-   - 对于绝区零游戏，将 rank_type 从 2,3,4 映射到 3,4,5（与星穹铁道保持一致）
-   - 对于星穹铁道，直接使用原始数据
-3. **数据映射**：
-   - 在 `fetchAndStoreLogsByUrl` 中，直接将 API 返回的字段映射到 GachaLog 结构
-   - 在 `fetchAndStoreLogs` 中，使用 `this.logRepo.create()` 创建 GachaLog 实体实例
-4. **去重处理**：通过比较时间戳，只保留比数据库中最新记录更新的记录
-5. **批量存储**：将处理后的数据批量插入到数据库中，使用 `orIgnore()` 避免重复插入
+### 4. 前端渲染显示
 
-这些代码实现了从 API 返回的 JSON 数据到数据库实体的解析映射，确保抽卡记录能够正确存储和管理。
+#### 前端组件
+```vue
+<!-- GachaAnalyzer.vue -->
+<template>
+  <div class="gacha-analyzer">
+    <!-- 游戏类型选择器 -->
+    <div class="game-type-selector">
+      <div class="type-card" :class="{ active: gameType === GameType.StarRail }" @click="gameType = GameType.StarRail">
+        <img :src="`${baseUrl}assets/icon/star-rail-icon.png`" alt="Star Rail">
+        <span>{{ t('gameTypes.starrail') }}</span>
+      </div>
+      <div class="type-card" :class="{ active: gameType === GameType.Zenless }" @click="gameType = GameType.Zenless">
+        <img :src="`${baseUrl}assets/icon/zenless-icon.png`" alt="Zenless">
+        <span>{{ t('gameTypes.zenless') }}</span>
+      </div>
+    </div>
+
+    <!-- 控制区：UID/URL 切换与输入 -->
+    <div class="control-cards-container">
+      <!-- UID 和 URL 输入卡 -->
+      <!-- 分析按钮 -->
+    </div>
+
+    <!-- 全局 Loading 显示 -->
+    <div v-if="loading" class="loading-container">
+      <img :src="`${baseUrl}assets/gif/loading.gif`" alt="Loading" class="loading-gif">
+      <span class="loading-text">{{ t('controls.loading') }}</span>
+    </div>
+
+    <div v-else>
+      <!-- 全局统计卡片 -->
+      <div v-if="hasAnyLogs" class="summary-cards">
+        <div class="card summary-item">
+          <h3>🏆 {{ t('summary.totalPulls') }}</h3>
+          <div class="value">{{ totalPulls }}</div>
+        </div>
+        <div class="card summary-item">
+          <h3>⭐ {{ t('summary.fiveStar') }}</h3>
+          <div class="value">{{ totalFiveStar }}</div>
+        </div>
+        <div class="card summary-item">
+          <h3>🔋 {{ t('summary.currentPity') }}</h3>
+          <div class="value">{{ maxCurrentPity }}</div>
+        </div>
+      </div>
+
+      <!-- 卡池标签页 -->
+      <div v-if="hasAnyLogs" class="pool-tabs">
+        <button v-for="entry in entries" :key="entry.poolId"
+          :class="['tab-btn', { active: activeTab === entry.poolId }]" @click="activeTab = entry.poolId">
+          {{ t(`gamePools.${gameType}.${entry.poolId}`) }}
+        </button>
+      </div>
+
+      <!-- 卡池概览 -->
+      <template v-for="entry in entries" :key="entry.poolId">
+        <div v-if="activeTab === entry.poolId && entry.logs.length" class="pool-section card">
+          <h2>{{ t(`gamePools.${gameType}.${entry.poolId}`) }}</h2>
+          <p class="overview">
+            {{ t('overview', {
+              total: entry.analysis.total,
+              fiveStar: entry.analysis.fiveStarCount,
+              avg: entry.analysis.averagePity
+            }) }}
+          </p>
+        </div>
+      </template>
+
+      <!-- 卡池详情 -->
+      <template v-for="entry in entries" :key="entry.poolId">
+        <div v-if="activeTab === entry.poolId && entry.logs.length" class="pool-detail card">
+          <!-- 五星详情 -->
+          <div class="five-star-section">
+            <div class="five-star-grid">
+              <div v-for="item in entry.analysis.fiveStarDetails" :key="item.name" class="five-star-card"
+                :class="{ highlight: isNewestFiveStar(item, entry) }">
+                <img class="avatar" 
+                     :src="gameType === GameType.Zenless && activeTab === '5001'
+                           ? 'https://enka.network/ui/zzz/IconInterknotActivityCollaboration01.png'
+                           : gameType === GameType.Zenless && activeTab === '3002'
+                           ? `https://enka.network${weapons[item.item_id]?.CircleIcon || ''}`
+                           : gameType === GameType.Zenless
+                           ? `https://enka.network${avatars[item.item_id]?.CircleIcon || ''}`
+                           : `${baseUrl}assets/avatars/${item.item_id}.png`" 
+                     :alt="item.name" 
+                     @error="handleAvatarError" />
+                <div class="detail">
+                  <div class="name">{{ item.name }}</div>
+                  <div class="stats">
+                    <span class="badge">
+                      {{ t('records', {
+                        count: item.count,
+                        avg: avgPity(item.pulls)
+                      }) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 展开记录列表 -->
+          <div class="expandable-section">
+            <div class="header" @click="expanded = !expanded">
+              <span>{{ t('expand.expandRecords', { count: entry.logs.length }) }}</span>
+              <i :class="['icon', expanded ? 'icon-chevron-down' : 'icon-chevron-right']"></i>
+            </div>
+            <div v-if="expanded" class="content">
+              <div class="record-filter">
+                <label class="filter-item">
+                  <input type="checkbox" v-model="show5StarOnly" /> {{ t('filter.only5') }}
+                </label>
+                <button class="btn-sm" @click="showCount += 50">{{ t('filter.loadMore') }}</button>
+              </div>
+              <div class="compact-records">
+                <div v-for="log in filteredLogs(entry.logs)" :key="log.id" class="record-item"
+                  :class="`rank-${log.rank_type}`">
+                  <span class="time">{{ formatTime(log.time) }}</span>
+                  <span class="name">{{ log.name }}</span>
+                  <span class="rank">★{{ log.rank_type }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</template>
+```
+<mcfile name="GachaAnalyzer.vue" path="g:\Code\My-starRail\client\src\components\GachaAnalyzer.vue"></mcfile>
+
+### 完整流程总结
+
+1. **数据获取**：
+   - 后端从本地游戏安装目录或日志文件中提取抽卡记录 URL
+   - 后端使用 URL 向米哈游 API 请求抽卡记录数据
+   - 后端处理 API 响应，提取抽卡记录列表
+
+2. **数据存储**：
+   - 后端将抽卡记录转换为 GachaLog 实体
+   - 后端使用 TypeORM 将数据存储到 SQLite 数据库
+   - 存储时使用 `orIgnore()` 避免重复插入
+
+3. **数据分析**：
+   - 前端从后端 API 获取抽卡记录数据
+   - 前端使用 `analyzeGachaLogs` 函数分析数据，计算各种统计指标
+   - 分析结果包括总抽卡次数、五星数量、保底计数等
+
+4. **数据渲染**：
+   - 前端使用 Vue 组件渲染分析结果
+   - 显示全局统计信息、卡池概览、五星详情等
+   - 支持展开查看详细抽卡记录，支持筛选和加载更多
+
+通过这个流程，用户可以方便地查看和分析自己的抽卡记录，了解抽卡统计数据和保底情况。

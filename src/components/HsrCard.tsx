@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { parseHsrRelics } from '../api/enkaApi';
+import React, { useState, useEffect } from 'react';
+import { parseHsrRelics } from '../api/api';
 import { translateHash, getHsrLightConeIcon } from '../utils/localization';
 
 // 属性图标组件
@@ -211,6 +211,26 @@ const HsrCard: React.FC<HsrCardProps> = ({ selectedAvatar }) => {
   const closeStatDetail = () => {
     setSelectedStat(null);
   };
+  
+  // 添加点击外部区域关闭 tooltip 的功能
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (selectedStat) {
+        const tooltip = document.querySelector('.stat-detail-tooltip');
+        if (tooltip && !tooltip.contains(event.target as Node)) {
+          closeStatDetail();
+        }
+      }
+    };
+    
+    // 添加事件监听器
+    document.addEventListener('mousedown', handleClickOutside);
+    
+    // 清理函数
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [selectedStat]);
   
   // 处理遗器数据
   const parsedRelics: Relic[] = relicList ? parseHsrRelics(relicList) : [];
