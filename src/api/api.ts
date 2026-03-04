@@ -94,11 +94,12 @@ export function getGameInstallPath(gameType: 'starrail' | 'zenless' | 'genshin' 
   if (!root) return null;
 
   try {
-    const vendors = ['miHoYo', 'Cognosphere'];
+    const vendors = ['miHoYo', 'Cognosphere', 'Kuro Games'];
     const gamePatterns = {
       starrail: /StarRail|崩坏：星穹铁道/i,
       zenless: /ZenlessZoneZero|绝区零/i,
-      genshin: /Genshin Impact|原神/i
+      genshin: /Genshin Impact|原神/i,
+      wuthering: /Wuthering Waves|鸣潮/i
     };
     console.log(gamePatterns[gameType]);
     for (const vendor of vendors) {
@@ -120,7 +121,11 @@ export function getGameInstallPath(gameType: 'starrail' | 'zenless' | 'genshin' 
             regex = /Discovering subsystems at path\s+([A-Za-z]:[\\/](?:[^\\/:"*?<>|]+[\\/])*ZenlessZoneZero_Data)(?:[\\/][^\\/\r\n]*)?/i;
             break;
           case 'genshin':
-            regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?GenshinImpact_Data)[\\/]/i;
+            // 修复：同时兼容国服 YuanShen_Data 和国际服 GenshinImpact_Data
+            regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?(?:GenshinImpact_Data|YuanShen_Data))[\\/]/i;
+            break;
+          case 'wuthering':
+            regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?Wuthering Waves_Data)[\\/]/i;
             break;
           default:
             return null;
@@ -195,11 +200,12 @@ export function getUrlFromLog(
   if (!root) return null;
   
   try {
-    const vendors = ['miHoYo', 'Cognosphere'];
+    const vendors = ['miHoYo', 'Cognosphere', 'Kuro Games'];
     const gamePatterns = {
       starrail: /StarRail|崩坏：星穹铁道/i,
       zenless: /ZenlessZoneZero|绝区零/i,
-      genshin: /Genshin Impact|原神/i
+      genshin: /Genshin Impact|原神/i,
+      wuthering: /Wuthering Waves|鸣潮/i
     };
 
     const urlRegex =

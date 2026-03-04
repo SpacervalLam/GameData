@@ -22,7 +22,8 @@
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.2.0",
     "react-jsx-runtime": "^1.0.0-alpha.1",
-    "satori": "^0.19.2"
+    "satori": "^0.19.2",
+    "winreg": "^1.2.5"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
@@ -52,13 +53,23 @@
       "build/**/*"
     ],
     "win": {
-      "target": ["nsis", "portable"]
+      "target": [
+        "nsis",
+        "portable"
+      ]
     },
     "mac": {
-      "target": ["dmg", "zip"]
+      "target": [
+        "dmg",
+        "zip"
+      ]
     },
     "linux": {
-      "target": ["deb", "rpm", "AppImage"]
+      "target": [
+        "deb",
+        "rpm",
+        "AppImage"
+      ]
     }
   }
 }

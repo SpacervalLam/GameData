@@ -67,6 +67,21 @@ function App() {
   // 拖拽状态
   const [isDragging, setIsDragging] = useState(false);
   const [startY, setStartY] = useState(0);
+  // 游戏图标路径
+  const [gameIcons, setGameIcons] = useState<Record<GameType, string | null>>({
+    [GameType.GENSHIN]: null,
+    [GameType.STARRAIL]: null,
+    [GameType.ZENLESS]: null,
+    [GameType.WUTHERING]: null
+  });
+  // 游戏是否已找到的状态
+  const [gamesFound, setGamesFound] = useState(false);
+  // 菜单是否打开的状态
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showGameSettings, setShowGameSettings] = useState(false);
+  const [gamePath, setGamePath] = useState<string | null>(null);
+  // 侧边栏是否收缩的状态
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   
   // 星穹铁道元数据状态
   const [hsrData, setHsrData] = useState({
@@ -228,6 +243,177 @@ function App() {
     return () => clearInterval(interval);
   }, []);
 
+  // 加载游戏图标
+  useEffect(() => {
+    // 首先从本地存储加载游戏信息
+    const loadGamesFromLocalStorage = () => {
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const storedGames = localStorage.getItem('gameCache');
+          if (storedGames) {
+            try {
+              const games = JSON.parse(storedGames);
+              const icons: Record<GameType, string | null> = {
+                [GameType.GENSHIN]: null,
+                [GameType.STARRAIL]: null,
+                [GameType.ZENLESS]: null,
+                [GameType.WUTHERING]: null
+              };
+              
+              games.forEach((game: any) => {
+                if (game.name === '原神') {
+                  icons[GameType.GENSHIN] = game.iconBase64 || null;
+                }
+                if (game.name === '崩坏：星穹铁道') {
+                  icons[GameType.STARRAIL] = game.iconBase64 || null;
+                }
+                if (game.name === '绝区零') {
+                  icons[GameType.ZENLESS] = game.iconBase64 || null;
+                }
+                if (game.name === '鸣潮') {
+                  icons[GameType.WUTHERING] = game.iconBase64 || null;
+                }
+              });
+              
+              setGameIcons(icons);
+              
+              // 更新当前游戏路径
+              let currentGamePath: string | null = null;
+              games.forEach((game: any) => {
+                if (game.name === '原神' && currentGame === GameType.GENSHIN) {
+                  currentGamePath = game.installRoot || null;
+                }
+                if (game.name === '崩坏：星穹铁道' && currentGame === GameType.STARRAIL) {
+                  currentGamePath = game.installRoot || null;
+                }
+                if (game.name === '绝区零' && currentGame === GameType.ZENLESS) {
+                  currentGamePath = game.installRoot || null;
+                }
+                if (game.name === '鸣潮' && currentGame === GameType.WUTHERING) {
+                  currentGamePath = game.installRoot || null;
+                }
+              });
+              
+              if (currentGamePath) {
+                setGamePath(currentGamePath);
+              }
+              
+              // 本地存储中有数据，直接从Electron获取最新信息
+              fetchGamesFromElectron();
+            } catch (parseError) {
+              // 解析失败，从默认路径加载
+              loadGameIcons();
+              // 然后从Electron获取游戏信息
+              fetchGamesFromElectron();
+            }
+          } else {
+            // 本地存储中没有数据，从默认路径加载
+            loadGameIcons();
+            // 然后从Electron获取游戏信息
+            fetchGamesFromElectron();
+          }
+        } else {
+          // 本地存储不可用，从默认路径加载
+          loadGameIcons();
+          // 然后从Electron获取游戏信息
+          fetchGamesFromElectron();
+        }
+      } catch (error) {
+        // 加载失败，从默认路径加载
+        loadGameIcons();
+        // 然后从Electron获取游戏信息
+        fetchGamesFromElectron();
+      }
+    };
+    
+    const loadGameIcons = () => {
+      const icons: Record<GameType, string | null> = {
+        [GameType.GENSHIN]: null,
+        [GameType.STARRAIL]: null,
+        [GameType.ZENLESS]: null,
+        [GameType.WUTHERING]: null
+      };
+      
+      // 遍历所有游戏类型
+      Object.values(GameType).forEach((gameType) => {
+        const gameInfo = findGameLauncher(gameType);
+        if (gameInfo) {
+          icons[gameType] = gameInfo.icon;
+        } else {
+          icons[gameType] = null;
+        }
+      });
+      
+      setGameIcons(icons);
+    };
+    
+    // 首先从本地存储加载
+    loadGamesFromLocalStorage();
+  }, []); // 空依赖数组，确保只在应用启动时执行一次
+  
+  // 从Electron主进程获取游戏信息
+  const fetchGamesFromElectron = async () => {
+    if (isElectron) {
+      try {
+        const games = await (window as any).electron.ipcRenderer.invoke('findGames');
+        // 设置游戏找到状态
+        setGamesFound(games.length > 0);
+        // 更新游戏图标
+        const icons: Record<GameType, string | null> = {
+          [GameType.GENSHIN]: null,
+          [GameType.STARRAIL]: null,
+          [GameType.ZENLESS]: null,
+          [GameType.WUTHERING]: null
+        };
+        
+        // 查找当前游戏的路径
+        let currentGamePath: string | null = null;
+        games.forEach((game: any) => {
+          // 这里的 game.name 必须与 main.cjs 中 GAME_RULES 的 name 严格一致
+          if (game.name === '原神') {
+            icons[GameType.GENSHIN] = game.iconBase64 || null;
+            if (currentGame === GameType.GENSHIN) {
+              currentGamePath = game.installRoot || null;
+            }
+          }
+          if (game.name === '崩坏：星穹铁道') {
+            icons[GameType.STARRAIL] = game.iconBase64 || null;
+            if (currentGame === GameType.STARRAIL) {
+              currentGamePath = game.installRoot || null;
+            }
+          }
+          if (game.name === '绝区零') {
+            icons[GameType.ZENLESS] = game.iconBase64 || null;
+            if (currentGame === GameType.ZENLESS) {
+              currentGamePath = game.installRoot || null;
+            }
+          }
+          if (game.name === '鸣潮') {
+            icons[GameType.WUTHERING] = game.iconBase64 || null;
+            if (currentGame === GameType.WUTHERING) {
+              currentGamePath = game.installRoot || null;
+            }
+          }
+        });
+        setGameIcons(icons);
+        
+        // 更新当前游戏路径
+        if (currentGamePath) {
+          setGamePath(currentGamePath);
+        }
+        
+        // 保存游戏信息到本地存储
+        try {
+          localStorage.setItem('gameCache', JSON.stringify(games));
+        } catch (error) {
+          console.error('保存游戏信息到本地存储失败:', error);
+        }
+      } catch (error) {
+        console.error('获取游戏信息失败:', error);
+      }
+    }
+  };
+
 
 
   // 当playerData加载完成时，隐藏输入组件
@@ -236,6 +422,39 @@ function App() {
       setInputsVisible(false);
     }
   }, [playerData]);
+  
+  // 当当前游戏变化时，更新游戏路径
+  useEffect(() => {
+    try {
+      const storedGames = localStorage.getItem('gameCache');
+      if (storedGames) {
+        const games = JSON.parse(storedGames);
+        let currentGamePath: string | null = null;
+        
+        games.forEach((game: any) => {
+          if (game.name === '原神' && currentGame === GameType.GENSHIN) {
+            currentGamePath = game.installRoot || null;
+          }
+          if (game.name === '崩坏：星穹铁道' && currentGame === GameType.STARRAIL) {
+            currentGamePath = game.installRoot || null;
+          }
+          if (game.name === '绝区零' && currentGame === GameType.ZENLESS) {
+            currentGamePath = game.installRoot || null;
+          }
+          if (game.name === '鸣潮' && currentGame === GameType.WUTHERING) {
+            currentGamePath = game.installRoot || null;
+          }
+        });
+        
+        if (currentGamePath) {
+          setGamePath(currentGamePath);
+          console.log('当前游戏路径更新为:', currentGamePath);
+        }
+      }
+    } catch (error) {
+      console.error('从本地存储加载游戏路径失败:', error);
+    }
+  }, [currentGame]);
 
   // 拖拽事件处理函数
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -1011,583 +1230,872 @@ const selectedAvatar = useMemo(() => {
     return getCharacterName(selectedAvatar.avatarId, currentGame);
   }, [selectedAvatar, currentGame]);
 
+  // 智能定位本地游戏启动器和图标的函数
+  const findGameLauncher = (gameType: GameType) => {
+    // 不同游戏的默认安装路径
+    const gamePaths = {
+      [GameType.GENSHIN]: [
+        {
+          launcher: 'C:\\Program Files\\Genshin Impact\\Genshin Impact Game\\YuanShen.exe',
+          icon: null
+        },
+        {
+          launcher: 'D:\\Genshin Impact\\Genshin Impact Game\\YuanShen.exe',
+          icon: null
+        },
+        {
+          launcher: 'E:\\Genshin Impact\\Genshin Impact Game\\YuanShen.exe',
+          icon: null
+        }
+      ],
+      [GameType.STARRAIL]: [
+        {
+          launcher: 'C:\\Program Files\\HoYoverse\\Star Rail\\Game\\StarRail.exe',
+          icon: null
+        },
+        {
+          launcher: 'D:\\Star Rail\\Game\\StarRail.exe',
+          icon: null
+        },
+        {
+          launcher: 'E:\\Star Rail\\Game\\StarRail.exe',
+          icon: null
+        }
+      ],
+      [GameType.ZENLESS]: [
+        {
+          launcher: 'C:\\Program Files\\HoYoverse\\Zenless Zone Zero\\Game\\ZenlessZoneZero.exe',
+          icon: null
+        },
+        {
+          launcher: 'D:\\Zenless Zone Zero\\Game\\ZenlessZoneZero.exe',
+          icon: null
+        },
+        {
+          launcher: 'E:\\Zenless Zone Zero\\Game\\ZenlessZoneZero.exe',
+          icon: null
+        }
+      ],
+      [GameType.WUTHERING]: [
+        {
+          launcher: 'C:\\Program Files\\Kuro Game\\Wuthering Waves\\Game\\WutheringWaves.exe',
+          icon: null
+        },
+        {
+          launcher: 'D:\\Wuthering Waves\\Game\\WutheringWaves.exe',
+          icon: null
+        },
+        {
+          launcher: 'E:\\Wuthering Waves\\Game\\WutheringWaves.exe',
+          icon: null
+        }
+      ]
+    };
+
+    // 前端无法直接访问文件系统，返回默认路径和在线图标
+    const paths = gamePaths[gameType];
+    if (paths && paths.length > 0) {
+      return {
+        launcherPath: paths[0].launcher,
+        icon: paths[0].icon
+      };
+    }
+    
+    return null;
+  };
+
+  // 检查是否在Electron环境中
+  const isElectron = typeof window !== 'undefined' && (window as any).electron;
+
+
+
+  // 启动游戏的函数
+  const launchGame = async () => {
+    console.log(`启动游戏: ${currentGame}`);
+    
+    if (isElectron) {
+      // 在Electron环境中，使用IPC启动游戏
+      try {
+        const result = await (window as any).electron.ipcRenderer.invoke('launchGame', currentGame);
+        console.log('启动游戏结果:', result);
+        if (result.success) {
+          alert(result.message);
+        } else {
+          alert(`启动游戏失败: ${result.message}`);
+        }
+      } catch (error) {
+        console.error('启动游戏失败:', error);
+        alert('启动游戏失败，请检查游戏是否已安装');
+      }
+    } else {
+      // 在浏览器环境中，提示用户
+      const gameInfo = findGameLauncher(currentGame);
+      if (gameInfo) {
+        console.log(`找到游戏启动器: ${gameInfo.launcherPath}`);
+        alert(`游戏启动器路径: ${gameInfo.launcherPath}\n\n请手动启动游戏，或在Electron环境中运行以自动启动`);
+      } else {
+        console.log('未找到游戏启动器');
+        alert('未找到游戏启动器，请检查游戏是否已安装');
+      }
+    }
+  };
+
+  // 打开游戏目录选择对话框
+  const openGameDirectoryDialog = async () => {
+    console.log('打开游戏目录选择对话框');
+    
+    if (isElectron) {
+      try {
+        const result = await (window as any).electron.ipcRenderer.invoke('openGameDirectoryDialog', currentGame);
+        console.log('选择游戏目录结果:', result);
+        if (result.success) {
+          alert(`游戏目录已更新: ${result.path}`);
+          // 更新游戏路径
+          setGamePath(result.path);
+          // 更新游戏图标
+          if (result.iconBase64) {
+            setGameIcons(prevIcons => ({
+              ...prevIcons,
+              [currentGame]: result.iconBase64
+            }));
+          }
+          // 重新查找游戏
+          fetchGamesFromElectron();
+        } else {
+          console.log('用户取消选择');
+        }
+      } catch (error) {
+        console.error('打开游戏目录选择对话框失败:', error);
+        alert('打开游戏目录选择对话框失败');
+      }
+    } else {
+      // 在浏览器环境中，提示用户
+      alert('请在Electron环境中运行以使用此功能');
+    }
+  };
+
   return (
     <div className="app">
-      <main className="main">
-        <div className="content-container">
-          {/* 游戏选择 */}
-          <div className={`game-selector ${inputsVisible ? 'visible' : 'hidden'}`}>
-            <label>选择游戏：</label>
-            <select 
-              value={currentGame} 
-              onChange={(e) => {
-                setCurrentGame(e.target.value as GameType);
-                // 切换游戏时清空数据，避免混乱
+      <div className="launcher-container">
+        {/* 左侧游戏选择 */}
+        <div 
+          className={`game-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}
+          onDoubleClick={(e) => {
+            // 只有点击空白区域时才触发
+            if (e.target === e.currentTarget || e.target.classList.contains('game-sidebar-header') || e.target.classList.contains('game-list')) {
+              setSidebarCollapsed(!sidebarCollapsed);
+            }
+          }}
+        >
+          <div className="game-sidebar-header">
+            {!sidebarCollapsed && <h1>GameDB</h1>}
+          </div>
+          <div className="game-list">
+            <button 
+              className={`game-item ${currentGame === GameType.GENSHIN ? 'active' : ''}`}
+              onClick={() => {
+                setCurrentGame(GameType.GENSHIN);
                 setPlayerData(null);
                 setGachaRecords([]);
                 setUid('');
                 setGachaUrl('');
-                // 切换游戏时强制显示输入组件，不触发动画
                 setInputsVisible(true);
               }}
             >
-              <option value={GameType.GENSHIN}>原神</option>
-              <option value={GameType.STARRAIL}>崩坏：星穹铁道</option>
-              <option value={GameType.ZENLESS}>绝区零</option>
-              <option value={GameType.WUTHERING}>鸣潮</option>
-            </select>
-          </div>
-        
-        {/* 玩家数据输入 */}
-        <div className={`player-input ${inputsVisible ? 'visible' : 'hidden'}`}>
-          <h2>玩家数据</h2>
-          <div className="input-group">
-            <label>玩家 UID：</label>
-            <input 
-              type="text" 
-              value={uid} 
-              onChange={(e) => setUid(e.target.value.replace(/[^0-9]/g, ''))}
-              onKeyPress={(e) => e.key === 'Enter' && handleGetPlayerData()}
-              placeholder="输入玩家 UID"
-            />
-            <button 
-              onClick={handleGetPlayerData} 
-              disabled={loading}
-            >
-              获取数据
-            </button>
-          </div>
-          
-        </div>
-        
-        {/* 抽卡记录输入 */}
-        <div className={`gacha-input ${inputsVisible ? 'visible' : 'hidden'}`}>
-          <h2>抽卡记录</h2>
-          <div className="gacha-query-mode">
-            <label className={`mode-option ${gachaQueryMode === 'url' ? 'active' : ''}`}>
-              <input 
-                type="radio" 
-                name="gachaQueryMode" 
-                value="url" 
-                checked={gachaQueryMode === 'url'}
-                onChange={() => setGachaQueryMode('url')}
-              />
-              通过 URL
-            </label>
-            <label className={`mode-option ${gachaQueryMode === 'uid' ? 'active' : ''}`}>
-              <input 
-                type="radio" 
-                name="gachaQueryMode" 
-                value="uid" 
-                checked={gachaQueryMode === 'uid'}
-                onChange={() => setGachaQueryMode('uid')}
-              />
-              通过 UID
-            </label>
-          </div>
-          <div className="input-group">
-            <label>{gachaQueryMode === 'url' ? '抽卡记录 URL：' : '玩家 UID：'}</label>
-            {gachaQueryMode === 'url' ? (
-              <input 
-              type="text" 
-              value={gachaUrl} 
-              onChange={(e) => setGachaUrl(e.target.value.replace(/[^a-zA-Z0-9]/g, ''))}
-              onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
-              placeholder="输入抽卡记录 URL"
-              style={{ flex: 1 }}
-              disabled={loading}
-            />
-            ) : (
-              <input 
-                type="text" 
-                value={uid} 
-                onChange={(e) => setUid(e.target.value.replace(/[^0-9]/g, ''))}
-                onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
-                placeholder="输入玩家 UID"
-                style={{ flex: 1 }}
-                disabled={loading}
-              />
-            )}
-            <button 
-              onClick={handleGetGachaRecords} 
-              disabled={loading}
-            >
-              获取记录
-            </button>
-          </div>
-        </div>
-        
-        {/* 错误提示 */}
-        {error && (
-          <div className="error">
-            {error}
-          </div>
-        )}
-        
-        {/* 玩家数据展示 */}
-        {loading && (
-          <div className="player-data-loading">
-            <div className="loading-spinner"></div>
-            <span className="loading-text">加载中...</span>
-          </div>
-        )}
-        {playerData && (playerData.playerInfo || (currentGame === GameType.STARRAIL && playerData.detailInfo) || (currentGame === GameType.ZENLESS && playerData.PlayerInfo)) && (
-          <div 
-            className={`player-data ${currentGame === GameType.STARRAIL ? 'player-data-hsr' : currentGame === GameType.ZENLESS ? 'player-data-zzz' : 'player-data-genshin'} ${isDragging ? 'dragging' : ''}`}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
-          >
-            <h2>玩家信息</h2>
-            <div className="player-info-card">
-              <div className="player-avatar-container">
-                {/* 使用新的 getPlayerAvatarUrl 函数获取头像 URL */}
-                <img
-                  src={getPlayerAvatarUrl(
-                    currentGame === GameType.STARRAIL ? playerData.detailInfo : 
-                    currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
-                    playerData.playerInfo, 
-                    currentGame
-                  )}
-                  alt={`${(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
-                         currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
-                         playerData.playerInfo)?.nickname || '玩家'}的头像`}
-                  className="player-avatar-img"
-                  // 兜底：加载失败显示默认头像
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://enka.network/ui/UI_AvatarIcon_Unknown.png';
-                  }}
-                />
+              <div className="game-icon genshin-icon">
+                {gameIcons[GameType.GENSHIN] && (
+                  <img 
+                    src={gameIcons[GameType.GENSHIN]} 
+                    alt="原神图标" 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }}
+                    onError={(e) => {
+                      console.error('原神图标加载失败:', e);
+                      (e.target as HTMLImageElement).src = '';
+                    }}
+                  />
+                )}
               </div>
-              <div className="player-info-content">
-                <h3 className="player-nickname">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
-                                     currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
-                                     playerData.playerInfo)?.nickname || '未知玩家'}</h3>
-                <div className="player-levels">
-                  <span>等级 {(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+              {!sidebarCollapsed && <span>原神</span>}
+            </button>
+            <button 
+              className={`game-item ${currentGame === GameType.STARRAIL ? 'active' : ''}`}
+              onClick={() => {
+                setCurrentGame(GameType.STARRAIL);
+                setPlayerData(null);
+                setGachaRecords([]);
+                setUid('');
+                setGachaUrl('');
+                setInputsVisible(true);
+              }}
+            >
+              <div className="game-icon starrail-icon">
+                {gameIcons[GameType.STARRAIL] && (
+                  <img 
+                    src={gameIcons[GameType.STARRAIL]} 
+                    alt="星穹铁道图标" 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }}
+                    onError={(e) => {
+                      console.error('星穹铁道图标加载失败:', e);
+                      (e.target as HTMLImageElement).src = '';
+                    }}
+                  />
+                )}
+              </div>
+              {!sidebarCollapsed && <span>崩坏：星穹铁道</span>}
+            </button>
+            <button 
+              className={`game-item ${currentGame === GameType.ZENLESS ? 'active' : ''}`}
+              onClick={() => {
+                setCurrentGame(GameType.ZENLESS);
+                setPlayerData(null);
+                setGachaRecords([]);
+                setUid('');
+                setGachaUrl('');
+                setInputsVisible(true);
+              }}
+            >
+              <div className="game-icon zenless-icon">
+                {gameIcons[GameType.ZENLESS] && (
+                  <img 
+                    src={gameIcons[GameType.ZENLESS]} 
+                    alt="绝区零图标" 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }}
+                    onError={(e) => {
+                      console.error('绝区零图标加载失败:', e);
+                      (e.target as HTMLImageElement).src = '';
+                    }}
+                  />
+                )}
+              </div>
+              {!sidebarCollapsed && <span>绝区零</span>}
+            </button>
+            <button 
+              className={`game-item ${currentGame === GameType.WUTHERING ? 'active' : ''}`}
+              onClick={() => {
+                setCurrentGame(GameType.WUTHERING);
+                setPlayerData(null);
+                setGachaRecords([]);
+                setUid('');
+                setGachaUrl('');
+                setInputsVisible(true);
+              }}
+            >
+              <div className="game-icon wuthering-icon">
+                {gameIcons[GameType.WUTHERING] && (
+                  <img 
+                    src={gameIcons[GameType.WUTHERING]} 
+                    alt="鸣潮图标" 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }}
+                    onError={(e) => {
+                      console.error('鸣潮图标加载失败:', e);
+                      (e.target as HTMLImageElement).src = '';
+                    }}
+                  />
+                )}
+              </div>
+              {!sidebarCollapsed && <span>鸣潮</span>}
+            </button>
+          </div>
+        </div>
+
+        {/* 右侧主内容 */}
+        <div className="main-content">
+          <div className="content-container">
+            {/* 玩家数据输入 */}
+            <div className={`player-input ${inputsVisible ? 'visible' : 'hidden'}`}>
+              <h2>玩家数据</h2>
+              <div className="input-group">
+                <label>玩家 UID：</label>
+                <input 
+                  type="text" 
+                  value={uid} 
+                  onChange={(e) => setUid(e.target.value.replace(/[^0-9]/g, ''))}
+                  onKeyPress={(e) => e.key === 'Enter' && handleGetPlayerData()}
+                  placeholder="输入玩家 UID"
+                />
+                <button 
+                  onClick={handleGetPlayerData} 
+                  disabled={loading}
+                >
+                  获取数据
+                </button>
+              </div>
+            </div>
+            
+            {/* 抽卡记录输入 */}
+            <div className={`gacha-input ${inputsVisible ? 'visible' : 'hidden'}`}>
+              <h2>抽卡记录</h2>
+              <div className="gacha-query-mode">
+                <label className={`mode-option ${gachaQueryMode === 'url' ? 'active' : ''}`}>
+                  <input 
+                    type="radio" 
+                    name="gachaQueryMode" 
+                    value="url" 
+                    checked={gachaQueryMode === 'url'}
+                    onChange={() => setGachaQueryMode('url')}
+                  />
+                  通过 URL
+                </label>
+                <label className={`mode-option ${gachaQueryMode === 'uid' ? 'active' : ''}`}>
+                  <input 
+                    type="radio" 
+                    name="gachaQueryMode" 
+                    value="uid" 
+                    checked={gachaQueryMode === 'uid'}
+                    onChange={() => setGachaQueryMode('uid')}
+                  />
+                  通过 UID
+                </label>
+              </div>
+              <div className="input-group">
+                <label>{gachaQueryMode === 'url' ? '抽卡记录 URL：' : '玩家 UID：'}</label>
+                {gachaQueryMode === 'url' ? (
+                  <input 
+                  type="text" 
+                  value={gachaUrl} 
+                  onChange={(e) => setGachaUrl(e.target.value.replace(/[^a-zA-Z0-9]/g, ''))}
+                  onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
+                  placeholder="输入抽卡记录 URL"
+                  style={{ flex: 1 }}
+                  disabled={loading}
+                />
+                ) : (
+                  <input 
+                    type="text" 
+                    value={uid} 
+                    onChange={(e) => setUid(e.target.value.replace(/[^0-9]/g, ''))}
+                    onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
+                    placeholder="输入玩家 UID"
+                    style={{ flex: 1 }}
+                    disabled={loading}
+                  />
+                )}
+                <button 
+                  onClick={handleGetGachaRecords} 
+                  disabled={loading}
+                >
+                  获取记录
+                </button>
+              </div>
+            </div>
+            
+            {/* 错误提示 */}
+            {error && (
+              <div className="error">
+                {error}
+              </div>
+            )}
+            
+            {/* 玩家数据展示 */}
+            {loading && (
+              <div className="player-data-loading">
+                <div className="loading-spinner"></div>
+                <span className="loading-text">加载中...</span>
+              </div>
+            )}
+            {playerData && (playerData.playerInfo || (currentGame === GameType.STARRAIL && playerData.detailInfo) || (currentGame === GameType.ZENLESS && playerData.PlayerInfo)) && (
+              <div 
+                className={`player-data ${currentGame === GameType.STARRAIL ? 'player-data-hsr' : currentGame === GameType.ZENLESS ? 'player-data-zzz' : 'player-data-genshin'} ${isDragging ? 'dragging' : ''}`}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={handleMouseUp}
+              >
+                <h2>玩家信息</h2>
+                <div className="player-info-card">
+                  <div className="player-avatar-container">
+                    {/* 使用新的 getPlayerAvatarUrl 函数获取头像 URL */}
+                    <img
+                      src={getPlayerAvatarUrl(
+                        currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                        currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
+                        playerData.playerInfo, 
+                        currentGame
+                      )}
+                      alt={`${(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
                              currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
-                             playerData.playerInfo)?.level || 0}</span>
-                  <span className="separator">•</span>
-                  <span>{currentGame === GameType.STARRAIL ? '均衡等级' : 
-                         currentGame === GameType.ZENLESS ? '世界等级' : '世界等级'} 
-                         {(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
-                           currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
-                           playerData.playerInfo)?.worldLevel || 0}</span>
-                </div>
-                <p className="player-signature">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                             playerData.playerInfo)?.nickname || '玩家'}的头像`}
+                      className="player-avatar-img"
+                      // 兜底：加载失败显示默认头像
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = 'https://enka.network/ui/UI_AvatarIcon_Unknown.png';
+                      }}
+                    />
+                  </div>
+                  <div className="player-info-content">
+                    <h3 className="player-nickname">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                                         currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
+                                         playerData.playerInfo)?.nickname || '未知玩家'}</h3>
+                    <div className="player-levels">
+                      <span>等级 {(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                                 currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
+                                 playerData.playerInfo)?.level || 0}</span>
+                      <span className="separator">•</span>
+                      <span>{currentGame === GameType.STARRAIL ? '均衡等级' : 
+                             currentGame === GameType.ZENLESS ? '世界等级' : '世界等级'} 
+                             {(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
+                               currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.ProfileDetail : 
+                               playerData.playerInfo)?.worldLevel || 0}</span>
+                    </div>
+                    <p className="player-signature">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : 
                                        currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail : 
                                        playerData.playerInfo)?.signature || 
                                        (currentGame === GameType.ZENLESS ? playerData.PlayerInfo.SocialDetail.Desc : '')}</p>
-              </div>
-            </div>
-            <div className="player-stats">
-              {/* 绝区零特有数据 */}
-              {currentGame === GameType.ZENLESS && playerData.PlayerInfo.SocialDetail.MedalList && (
-                playerData.PlayerInfo.SocialDetail.MedalList.map((medal: any, index: number) => (
-                  <div key={index} className="stat-item">
-                    <span className="stat-label">
-                      {medal.MedalType === 1 ? '世御卫' : 
-                       medal.MedalType === 2 ? '模拟战塔' : 
-                       medal.MedalType === 3 ? '死斗' : 
-                       medal.MedalType === 4 ? '模拟战塔-背水一战' : '勋章'}
-                    </span>
-                    <span className="stat-value">{medal.Value}</span>
                   </div>
-                ))
-              )}
-              
-              {/* 通用数据 */}
-              {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
-                (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.finishAchievementNum) && (
-                <div className="stat-item">
-                  <span className="stat-label">成就数</span>
-                  <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.finishAchievementNum}</span>
                 </div>
-              )}
-              {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
-                (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerFloorIndex && 
-                (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerLevelIndex) && (
-                <div className="stat-item">
-                  <span className="stat-label">深境螺旋</span>
-                  <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerFloorIndex}-{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerLevelIndex}</span>
+                <div className="player-stats">
+                  {/* 绝区零特有数据 */}
+                  {currentGame === GameType.ZENLESS && playerData.PlayerInfo.SocialDetail.MedalList && (
+                    playerData.PlayerInfo.SocialDetail.MedalList.map((medal: any, index: number) => (
+                      <div key={index} className="stat-item">
+                        <span className="stat-label">
+                          {medal.MedalType === 1 ? '世御卫' : 
+                           medal.MedalType === 2 ? '模拟战塔' : 
+                           medal.MedalType === 3 ? '死斗' : 
+                           medal.MedalType === 4 ? '模拟战塔-背水一战' : '勋章'}
+                        </span>
+                        <span className="stat-value">{medal.Value}</span>
+                      </div>
+                    ))
+                  )}
+                  
+                  {/* 通用数据 */}
+                  {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
+                    (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.finishAchievementNum) && (
+                    <div className="stat-item">
+                      <span className="stat-label">成就数</span>
+                      <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.finishAchievementNum}</span>
+                    </div>
+                  )}
+                  {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
+                    (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerFloorIndex && 
+                    (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerLevelIndex) && (
+                    <div className="stat-item">
+                      <span className="stat-label">深境螺旋</span>
+                      <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerFloorIndex}-{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerLevelIndex}</span>
+                    </div>
+                  )}
+                  {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
+                    (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.fetterCount) && (
+                    <div className="stat-item">
+                      <span className="stat-label">满好感度角色</span>
+                      <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.fetterCount}</span>
+                    </div>
+                  )}
+                  {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
+                    (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerStarIndex) && (
+                    <div className="stat-item">
+                      <span className="stat-label">深境螺旋星数</span>
+                      <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerStarIndex}</span>
+                    </div>
+                  )}
                 </div>
-              )}
-              {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
-                (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.fetterCount) && (
-                <div className="stat-item">
-                  <span className="stat-label">满好感度角色</span>
-                  <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.fetterCount}</span>
-                </div>
-              )}
-              {((currentGame === GameType.STARRAIL || currentGame === GameType.GENSHIN) && 
-                (currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerStarIndex) && (
-                <div className="stat-item">
-                  <span className="stat-label">深境螺旋星数</span>
-                  <span className="stat-value">{(currentGame === GameType.STARRAIL ? playerData.detailInfo : playerData.playerInfo)?.towerStarIndex}</span>
-                </div>
-              )}
-            </div>
-            
-            {((playerData.avatarInfoList && playerData.avatarInfoList.length > 0) || (currentGame === GameType.STARRAIL && playerData.detailInfo?.avatarDetailList && playerData.detailInfo.avatarDetailList.length > 0) || (currentGame === GameType.ZENLESS && playerData.PlayerInfo?.ShowcaseDetail?.AvatarList && playerData.PlayerInfo.ShowcaseDetail.AvatarList.length > 0)) && (
-              <>
-                {/* 横向可滚动角色头像栏 */}
-                <div className="avatar-scroll-container">
-                  {currentGame === GameType.STARRAIL && playerData.detailInfo?.avatarDetailList ? playerData.detailInfo.avatarDetailList.map((avatar: any) => {
-                    const avatarLevel = avatar.level || 0;
-                    const isSelected = avatar.avatarId === selectedAvatarId;
-                    return (
-                      <button
-                        key={avatar.avatarId}
-                        className={`avatar-scroll-btn ${isSelected ? 'active' : ''}`}
-                        onClick={() => setSelectedAvatarId(avatar.avatarId)}
-                        title={getCharacterName(avatar.avatarId, currentGame)}
-                      >
-                        <div className="avatar-scroll-img-wrapper">
-                          <img 
-                            src={currentGame === GameType.STARRAIL ? getHsrAvatarIcon(avatar.avatarId, playerData) : getAvatarUrl(avatar.avatarId, currentGame)}
-                            alt={getCharacterName(avatar.avatarId, currentGame)} 
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
-                            }}
-                          />
-                        </div>
-                        <span className="avatar-level-badge">Lv.{avatarLevel}</span>
-                      </button>
-                    );
-                  }) : currentGame === GameType.ZENLESS && playerData.PlayerInfo?.ShowcaseDetail?.AvatarList ? playerData.PlayerInfo.ShowcaseDetail.AvatarList.map((avatar: any) => {
-                    const avatarLevel = avatar.Level || 0;
-                    const isSelected = avatar.Id === selectedAvatarId;
-                    return (
-                      <button
-                        key={avatar.Id}
-                        className={`avatar-scroll-btn ${isSelected ? 'active' : ''}`}
-                        onClick={() => setSelectedAvatarId(avatar.Id)}
-                        title={getCharacterName(avatar.Id, currentGame)}
-                      >
-                        <div className="avatar-scroll-img-wrapper">
-                          <img 
-                            src={getAvatarUrl(avatar.Id, currentGame)}
-                            alt={getCharacterName(avatar.Id, currentGame)} 
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
-                            }}
-                          />
-                        </div>
-                        <span className="avatar-level-badge">Lv.{avatarLevel}</span>
-                      </button>
-                    );
-                  }) : playerData.avatarInfoList.map((avatar: any) => {
-                    const avatarLevel = avatar.propMap?.[4001]?.val || 0;
-                    const isSelected = avatar.avatarId === selectedAvatarId;
-                    return (
-                      <button
-                        key={avatar.avatarId}
-                        className={`avatar-scroll-btn ${isSelected ? 'active' : ''}`}
-                        onClick={() => setSelectedAvatarId(avatar.avatarId)}
-                        title={getCharacterName(avatar.avatarId, currentGame)}
-                      >
-                        <div className="avatar-scroll-img-wrapper">
-                          <img 
-                            src={getAvatarUrl(avatar.avatarId, currentGame)}
-                            alt={getCharacterName(avatar.avatarId, currentGame)} 
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
-                            }}
-                          />
-                        </div>
-                        <span className="avatar-level-badge">Lv.{avatarLevel}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* 选中角色的详情卡片 */}
-                {selectedAvatar && (
-                  <div className={`avatar-detail-card theme-${characterElement}`}>
-                    <div className="avatar-detail-content-wrapper">
-                      {/* 左栏：角色立绘+基础信息 */}
-                      <div className="character-splash-section">
-                        {/* 加载中占位 */}
-                        <div className={`splash-loading-overlay ${isSplashLoading ? '' : 'hide'}`}>
-                          <img 
-                            src={avatarPlaceholderUrl} 
-                            alt="角色占位图"
-                            className="placeholder-img"
-                          />
-                        </div>
-                        {/* 主立绘 */}
-                        <img 
-                          key={avatarSplashUrl}
-                          src={avatarSplashUrl} 
-                          alt={characterName}
-                          className="character-main-splash"
-                          onLoad={() => setIsSplashLoading(false)}
-                          onError={(e) => {
-                            const target = e.target as HTMLImageElement;
-                            const englishName = getCharacterEnglishName(selectedAvatar.avatarId, currentGame);
-                            if (englishName && target.src.includes(IMAGE_CDN.splash.primary)) {
-                              target.src = getSplashFallbackUrl(englishName);
-                            } else {
-                              target.style.display = 'none';
-                              setIsSplashLoading(false);
-                            }
-                          }}
-                        />
-                        {/* 角色基础信息 */}
-                        <div className="character-base-info">
-                          <div className="character-name-row">
-                            <h1 className="character-name">{characterName}</h1>
-                            <span className="character-level">Lv. {characterLevel} / {currentGame === GameType.STARRAIL ? 80 : 90}</span>
-                          </div>
-                          <div className="character-meta-row">
-
-                          </div>
-                          
-                          {/* 命座和技能布局 */}
-                          <div className="character-talents-container">
-                            {/* 左侧命座 */}
-                            <div className="constellations-section">
-                              {Array.from({ length: 6 }).map((_, index) => {
-                                let isUnlocked = false;
-                                if (currentGame === GameType.STARRAIL) {
-                                  // 星铁使用 rank 字段
-                                  isUnlocked = index < (selectedAvatar.rank || 0);
-                                } else {
-                                  // 原神使用 talentIdList 的长度
-                                  isUnlocked = index < (selectedAvatar.talentIdList?.length || 0);
-                                }
-                                return (
-                                  <div key={`constellation-${index}`} className={`constellation-item ${isUnlocked ? 'constellation-unlocked' : 'constellation-locked'}`}>
-                                    <div className="constellation-icon">
-                                      {constellationIcons[index] ? (
-                                        <img 
-                                          src={constellationIcons[index]} 
-                                          alt={`命座 ${index + 1}`}
-                                          onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
-                                        />
-                                      ) : '⭐'}
-                                    </div>
-                                  </div>
-                                );
-                              })}
+                
+                {((playerData.avatarInfoList && playerData.avatarInfoList.length > 0) || (currentGame === GameType.STARRAIL && playerData.detailInfo?.avatarDetailList && playerData.detailInfo.avatarDetailList.length > 0) || (currentGame === GameType.ZENLESS && playerData.PlayerInfo?.ShowcaseDetail?.AvatarList && playerData.PlayerInfo.ShowcaseDetail.AvatarList.length > 0)) && (
+                  <>
+                    {/* 横向可滚动角色头像栏 */}
+                    <div className="avatar-scroll-container">
+                      {currentGame === GameType.STARRAIL && playerData.detailInfo?.avatarDetailList ? playerData.detailInfo.avatarDetailList.map((avatar: any) => {
+                        const avatarLevel = avatar.level || 0;
+                        const isSelected = avatar.avatarId === selectedAvatarId;
+                        return (
+                          <button
+                            key={avatar.avatarId}
+                            className={`avatar-scroll-btn ${isSelected ? 'active' : ''}`}
+                            onClick={() => setSelectedAvatarId(avatar.avatarId)}
+                            title={getCharacterName(avatar.avatarId, currentGame)}
+                          >
+                            <div className="avatar-scroll-img-wrapper">
+                              <img 
+                                src={currentGame === GameType.STARRAIL ? getHsrAvatarIcon(avatar.avatarId, playerData) : getAvatarUrl(avatar.avatarId, currentGame)}
+                                alt={getCharacterName(avatar.avatarId, currentGame)} 
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
+                                }}
+                              />
                             </div>
+                            <span className="avatar-level-badge">Lv.{avatarLevel}</span>
+                          </button>
+                        );
+                      }) : currentGame === GameType.ZENLESS && playerData.PlayerInfo?.ShowcaseDetail?.AvatarList ? playerData.PlayerInfo.ShowcaseDetail.AvatarList.map((avatar: any) => {
+                        const avatarLevel = avatar.Level || 0;
+                        const isSelected = avatar.Id === selectedAvatarId;
+                        return (
+                          <button
+                            key={avatar.Id}
+                            className={`avatar-scroll-btn ${isSelected ? 'active' : ''}`}
+                            onClick={() => setSelectedAvatarId(avatar.Id)}
+                            title={getCharacterName(avatar.Id, currentGame)}
+                          >
+                            <div className="avatar-scroll-img-wrapper">
+                              <img 
+                                src={getAvatarUrl(avatar.Id, currentGame)}
+                                alt={getCharacterName(avatar.Id, currentGame)} 
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
+                                }}
+                              />
+                            </div>
+                            <span className="avatar-level-badge">Lv.{avatarLevel}</span>
+                          </button>
+                        );
+                      }) : playerData.avatarInfoList.map((avatar: any) => {
+                        const avatarLevel = avatar.propMap?.[4001]?.val || 0;
+                        const isSelected = avatar.avatarId === selectedAvatarId;
+                        return (
+                          <button
+                            key={avatar.avatarId}
+                            className={`avatar-scroll-btn ${isSelected ? 'active' : ''}`}
+                            onClick={() => setSelectedAvatarId(avatar.avatarId)}
+                            title={getCharacterName(avatar.avatarId, currentGame)}
+                          >
+                            <div className="avatar-scroll-img-wrapper">
+                              <img 
+                                src={getAvatarUrl(avatar.avatarId, currentGame)}
+                                alt={getCharacterName(avatar.avatarId, currentGame)} 
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
+                                }}
+                              />
+                            </div>
+                            <span className="avatar-level-badge">Lv.{avatarLevel}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* 选中角色的详情卡片 */}
+                    {selectedAvatar && (
+                      <div className={`avatar-detail-card theme-${characterElement}`}>
+                        <div className="avatar-detail-content-wrapper">
+                          {/* 左栏：角色立绘+基础信息 */}
+                          <div className="character-splash-section">
+                            {/* 加载中占位 */}
+                            <div className={`splash-loading-overlay ${isSplashLoading ? '' : 'hide'}`}>
+                              <img 
+                                src={avatarPlaceholderUrl} 
+                                alt="角色占位图"
+                                className="placeholder-img"
+                              />
+                            </div>
+                            {/* 主立绘 */}
+                            <img 
+                              key={avatarSplashUrl}
+                              src={avatarSplashUrl} 
+                              alt={characterName}
+                              className="character-main-splash"
+                              onLoad={() => setIsSplashLoading(false)}
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                const englishName = getCharacterEnglishName(selectedAvatar.avatarId, currentGame);
+                                if (englishName && target.src.includes(IMAGE_CDN.splash.primary)) {
+                                  target.src = getSplashFallbackUrl(englishName);
+                                } else {
+                                  target.style.display = 'none';
+                                  setIsSplashLoading(false);
+                                }
+                              }}
+                            />
+                            {/* 角色基础信息 */}
+                            <div className="character-base-info">
+                              <div className="character-name-row">
+                                <h1 className="character-name">{characterName}</h1>
+                                <span className="character-level">Lv. {characterLevel} / {currentGame === GameType.STARRAIL ? 80 : 90}</span>
+                              </div>
+                              <div className="character-meta-row">
+
+                              </div>
+                              
+                              {/* 命座和技能布局 */}
+                              <div className="character-talents-container">
+                                {/* 左侧命座 */}
+                                <div className="constellations-section">
+                                  {Array.from({ length: 6 }).map((_, index) => {
+                                    let isUnlocked = false;
+                                    if (currentGame === GameType.STARRAIL) {
+                                      // 星铁使用 rank 字段
+                                      isUnlocked = index < (selectedAvatar.rank || 0);
+                                    } else {
+                                      // 原神使用 talentIdList 的长度
+                                      isUnlocked = index < (selectedAvatar.talentIdList?.length || 0);
+                                    }
+                                    return (
+                                      <div key={`constellation-${index}`} className={`constellation-item ${isUnlocked ? 'constellation-unlocked' : 'constellation-locked'}`}>
+                                        <div className="constellation-icon">
+                                          {constellationIcons[index] ? (
+                                            <img 
+                                              src={constellationIcons[index]} 
+                                              alt={`命座 ${index + 1}`}
+                                              onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                                            />
+                                          ) : '⭐'}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                                
+                                {/* 右侧技能 */}
+                                {currentGame !== GameType.STARRAIL && (
+                                  <div className="skills-section">
+                                    {selectedAvatar.skillLevelMap ? Object.values(selectedAvatar.skillLevelMap).slice(0, 3).map((level: any, index: number) => (
+                                      <div key={index} className="skill-item">
+                                        <div className="skill-icon">
+                                          {skillIcons[index] ? (
+                                            <img 
+                                              src={skillIcons[index]} 
+                                              alt={`技能 ${index + 1}`}
+                                              onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                                            />
+                                          ) : ['⚔️', '👁️', '✨'][index]}
+                                        </div>
+                                        <span className="skill-level">{level}</span>
+                                      </div>
+                                    )) : [
+                                      { icon: '⚔️', level: 8 },
+                                      { icon: '👁️', level: 10 },
+                                      { icon: '✨', level: 10 },
+                                    ].map((talent, index) => (
+                                      <div key={index} className="skill-item">
+                                        <div className="skill-icon">
+                                          {skillIcons[index] ? (
+                                            <img 
+                                              src={skillIcons[index]} 
+                                              alt={`技能 ${index + 1}`}
+                                              onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                                            />
+                                          ) : talent.icon}
+                                        </div>
+                                        <span className="skill-level">{talent.level}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* 中栏：武器+属性面板 */}
+                          <div className="character-stats-section">
+                            {currentGame === GameType.GENSHIN && (
+                              <GenshinCard selectedAvatar={selectedAvatar} element={characterElement} />
+                            )}
+                            {currentGame === GameType.STARRAIL && (
+                              <HsrCard selectedAvatar={selectedAvatar} />
+                            )}
+                            {currentGame === GameType.ZENLESS && (
+                              <ZzzCard 
+                                avatar={selectedAvatar} 
+                                characterName={characterName} 
+                                characterLevel={characterLevel} 
+                                properties={selectedAvatar.properties} 
+                                weapon={selectedAvatar.weapon} 
+                                driveDisks={selectedAvatar.driveDisks} 
+                                skillLevels={selectedAvatar.skillLevels} 
+                              />
+                            )}
+                          </div>
+
+                          {/* 右栏：圣遗物/遗器列表 */}
+                          <div className="artifact-section">
+                            {/* 原神模式：圣遗物 */}
+                            {currentGame === GameType.GENSHIN && selectedAvatar.equipList?.filter((item: any) => item.flat.itemType === 'ITEM_RELIQUARY').map((artifact: any) => (
+                              <div key={artifact.itemId} className="artifact-card-new">
+                                <div className="artifact-header-new">
+                                  <div className="artifact-icon-new">
+                                    <img 
+                                      src={`https://enka.network/ui/${artifact.flat.icon}.png`} 
+                                      alt={getArtifactName(artifact.itemId)}
+                                      onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                                    />
+                                  </div>
+                                  <div className="artifact-main-stat" data-stat-type={artifact.flat.reliquaryMainstat?.mainPropId ? getArtifactPropType(artifact.flat.reliquaryMainstat.mainPropId) : 'unknown'}>
+                                    <div className="artifact-main-value">
+                                      {artifact.flat.reliquaryMainstat?.statValue}{artifact.flat.reliquaryMainstat?.mainPropId?.includes('PERCENT') || artifact.flat.reliquaryMainstat?.mainPropId?.includes('CRITICAL') || artifact.flat.reliquaryMainstat?.mainPropId?.includes('CHARGE_EFFICIENCY') || artifact.flat.reliquaryMainstat?.mainPropId?.includes('ADD_HURT') ? '%' : ''}
+                                    </div>
+                                    <div className="artifact-main-name">
+                                      {artifact.flat.reliquaryMainstat?.mainPropId ? getArtifactPropName(artifact.flat.reliquaryMainstat.mainPropId) : ''}
+                                    </div>
+                                  </div>
+                                  <div className="artifact-level-star">
+                                    <div className="artifact-level-new">+{(artifact.reliquary?.level || 0) - 1}</div>
+                                    <div className="artifact-star-new">
+                                      {Array.from({ length: artifact.flat.rankLevel || 0 }).map((_, i) => (
+                                        <span key={i} className="star-icon">★</span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="artifact-sub-stats">
+                                  {artifact.flat.reliquarySubstats?.map((substat: any, index: number) => (
+                                    <div key={index} className="sub-stat-item" data-stat-type={substat.appendPropId ? getArtifactPropType(substat.appendPropId) : 'unknown'}>
+                                      <span className="sub-stat-icon">✦</span>
+                                      <span className="sub-stat-name">{substat.appendPropId ? getArtifactPropName(substat.appendPropId) : ''}</span>
+                                      <span className="sub-stat-value">
+                                        {substat.statValue}{substat.appendPropId?.includes('PERCENT') || substat.appendPropId?.includes('CRITICAL') || substat.appendPropId?.includes('CHARGE_EFFICIENCY') || substat.appendPropId?.includes('ADD_HURT') ? '%' : ''}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
                             
-                            {/* 右侧技能 */}
-                            {currentGame !== GameType.STARRAIL && (
-                              <div className="skills-section">
-                                {selectedAvatar.skillLevelMap ? Object.values(selectedAvatar.skillLevelMap).slice(0, 3).map((level: any, index: number) => (
-                                  <div key={index} className="skill-item">
-                                    <div className="skill-icon">
-                                      {skillIcons[index] ? (
-                                        <img 
-                                          src={skillIcons[index]} 
-                                          alt={`技能 ${index + 1}`}
-                                          onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
-                                        />
-                                      ) : ['⚔️', '👁️', '✨'][index]}
+                            {/* 星铁模式：遗器 */}
+                            {currentGame === GameType.STARRAIL && selectedAvatar.relicList && (
+                              <div className="artifact-section-hsr">
+                                <h4 className="stats-panel-title">遗器</h4>
+                                {/* 遗器套装信息 */}
+                                {(() => {
+                                  const setMap: Record<number, number> = {};
+                                  selectedAvatar.relicList.forEach((relic: any) => {
+                                    if (relic.setId) {
+                                      setMap[relic.setId] = (setMap[relic.setId] || 0) + 1;
+                                    }
+                                  });
+                                  const relicSetCount = Object.entries(setMap)
+                                    .map(([setId, count]) => ({
+                                      setId: Number(setId),
+                                      name: getHsrRelicSetName(Number(setId), 'zh-cn'),
+                                      count,
+                                    }))
+                                    .filter(item => item.count >= 2);
+                                  return relicSetCount.length > 0 ? (
+                                    <div className="artifact-set-info-hsr">
+                                      <div className="set-name-hsr">
+                                        {relicSetCount.map((set, index) => (
+                                          <span key={index} className="set-item-hsr">
+                                            {set.name}
+                                          </span>
+                                        ))}
+                                      </div>
+                                      <div className="set-count-hsr">
+                                        {relicSetCount
+                                          .map(set => {
+                                            const displayCount = set.count === 1 ? '' : Math.floor(set.count / 2) * 2;
+                                            return displayCount ? `${displayCount}件套` : '';
+                                          })
+                                          .filter(Boolean)
+                                          .join(' + ')}
+                                      </div>
                                     </div>
-                                    <span className="skill-level">{level}</span>
-                                  </div>
-                                )) : [
-                                  { icon: '⚔️', level: 8 },
-                                  { icon: '👁️', level: 10 },
-                                  { icon: '✨', level: 10 },
-                                ].map((talent, index) => (
-                                  <div key={index} className="skill-item">
-                                    <div className="skill-icon">
-                                      {skillIcons[index] ? (
-                                        <img 
-                                          src={skillIcons[index]} 
-                                          alt={`技能 ${index + 1}`}
-                                          onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
-                                        />
-                                      ) : talent.icon}
-                                    </div>
-                                    <span className="skill-level">{talent.level}</span>
-                                  </div>
-                                ))}
+                                  ) : null;
+                                })()}
+                                {/* 遗器卡片列表 */}
+                                <div className="artifacts-list">
+                                  {parseHsrRelics(selectedAvatar.relicList).map((relic, index) => (
+                                    <>
+                                      <div key={index} className="artifact-card-hsr">
+                                        <div className="artifact-header-hsr">
+                                          <div className="artifact-icon-hsr">
+                                            {relic.setId && relic.type && (
+                                              <img 
+                                                src={getHsrRelicIcon(relic.setId, relic.type.toString())}
+                                                alt="遗器图标"
+                                                onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
+                                              />
+                                            )}
+                                          </div>
+                                          <div className="artifact-main-info-hsr" data-stat-type={STAT_MAP[relic.mainProp.type]?.type || 'unknown'}>
+                                            <div className="artifact-main-value-hsr">{relic.mainProp.value}</div>
+                                            <div className="artifact-main-name-hsr">{relic.mainProp.name}</div>
+                                          </div>
+                                          <div className="artifact-meta-hsr">
+                                            <div className="artifact-level-hsr">+{relic.level}</div>
+                                            <div className="artifact-star-hsr">
+                                              {Array.from({ length: relic.rarity || 0 }).map((_, i) => (
+                                                <span key={i} className="star-icon">★</span>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <div className="artifact-sub-stats-hsr">
+                                          {relic.subProps.map((sub, subIndex) => (
+                                            <div key={subIndex} className="sub-stat-item-hsr" data-stat-type={STAT_MAP[sub.type]?.type || 'unknown'}>
+                                              <div className="sub-stat-info-hsr">
+                                                <span className="sub-stat-icon-hsr">{STAT_MAP[sub.type]?.icon || <AtkIcon />}</span>
+                                                <span className="sub-stat-name-hsr">{sub.name}</span>
+                                              </div>
+                                              <span className="sub-stat-value-hsr">{sub.value}</span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </div>
+                                      {/* 在第四个遗器后添加分割线 */}
+                                      {index === 3 && (
+                                        <div className="artifact-divider"></div>
+                                      )}
+                                    </>
+                                  ))}
+                                </div>
                               </div>
                             )}
                           </div>
                         </div>
                       </div>
-
-                      {/* 中栏：武器+属性面板 */}
-                      <div className="character-stats-section">
-                        {currentGame === GameType.GENSHIN && (
-                          <GenshinCard selectedAvatar={selectedAvatar} element={characterElement} />
-                        )}
-                        {currentGame === GameType.STARRAIL && (
-                          <HsrCard selectedAvatar={selectedAvatar} />
-                        )}
-                        {currentGame === GameType.ZENLESS && (
-                          <ZzzCard 
-                            avatar={selectedAvatar} 
-                            characterName={characterName} 
-                            characterLevel={characterLevel} 
-                            properties={selectedAvatar.properties} 
-                            weapon={selectedAvatar.weapon} 
-                            driveDisks={selectedAvatar.driveDisks} 
-                            skillLevels={selectedAvatar.skillLevels} 
-                          />
-                        )}
-                      </div>
-
-                      {/* 右栏：圣遗物/遗器列表 */}
-                      <div className="artifact-section">
-                        {/* 原神模式：圣遗物 */}
-                        {currentGame === GameType.GENSHIN && selectedAvatar.equipList?.filter((item: any) => item.flat.itemType === 'ITEM_RELIQUARY').map((artifact: any) => (
-                          <div key={artifact.itemId} className="artifact-card-new">
-                            <div className="artifact-header-new">
-                              <div className="artifact-icon-new">
-                                <img 
-                                  src={`https://enka.network/ui/${artifact.flat.icon}.png`} 
-                                  alt={getArtifactName(artifact.itemId)}
-                                  onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
-                                />
-                              </div>
-                              <div className="artifact-main-stat" data-stat-type={artifact.flat.reliquaryMainstat?.mainPropId ? getArtifactPropType(artifact.flat.reliquaryMainstat.mainPropId) : 'unknown'}>
-                                <div className="artifact-main-value">
-                                  {artifact.flat.reliquaryMainstat?.statValue}{artifact.flat.reliquaryMainstat?.mainPropId?.includes('PERCENT') || artifact.flat.reliquaryMainstat?.mainPropId?.includes('CRITICAL') || artifact.flat.reliquaryMainstat?.mainPropId?.includes('CHARGE_EFFICIENCY') || artifact.flat.reliquaryMainstat?.mainPropId?.includes('ADD_HURT') ? '%' : ''}
-                                </div>
-                                <div className="artifact-main-name">
-                                  {artifact.flat.reliquaryMainstat?.mainPropId ? getArtifactPropName(artifact.flat.reliquaryMainstat.mainPropId) : ''}
-                                </div>
-                              </div>
-                              <div className="artifact-level-star">
-                                <div className="artifact-level-new">+{(artifact.reliquary?.level || 0) - 1}</div>
-                                <div className="artifact-star-new">
-                                  {Array.from({ length: artifact.flat.rankLevel || 0 }).map((_, i) => (
-                                    <span key={i} className="star-icon">★</span>
-                                  ))}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="artifact-sub-stats">
-                              {artifact.flat.reliquarySubstats?.map((substat: any, index: number) => (
-                                <div key={index} className="sub-stat-item" data-stat-type={substat.appendPropId ? getArtifactPropType(substat.appendPropId) : 'unknown'}>
-                                  <span className="sub-stat-icon">✦</span>
-                                  <span className="sub-stat-name">{substat.appendPropId ? getArtifactPropName(substat.appendPropId) : ''}</span>
-                                  <span className="sub-stat-value">
-                                    {substat.statValue}{substat.appendPropId?.includes('PERCENT') || substat.appendPropId?.includes('CRITICAL') || substat.appendPropId?.includes('CHARGE_EFFICIENCY') || substat.appendPropId?.includes('ADD_HURT') ? '%' : ''}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                        
-                        {/* 星铁模式：遗器 */}
-                        {currentGame === GameType.STARRAIL && selectedAvatar.relicList && (
-                          <div className="artifact-section-hsr">
-                            <h4 className="stats-panel-title">遗器</h4>
-                            {/* 遗器套装信息 */}
-                            {(() => {
-                              const setMap: Record<number, number> = {};
-                              selectedAvatar.relicList.forEach((relic: any) => {
-                                if (relic.setId) {
-                                  setMap[relic.setId] = (setMap[relic.setId] || 0) + 1;
-                                }
-                              });
-                              const relicSetCount = Object.entries(setMap)
-                                .map(([setId, count]) => ({
-                                  setId: Number(setId),
-                                  name: getHsrRelicSetName(Number(setId), 'zh-cn'),
-                                  count,
-                                }))
-                                .filter(item => item.count >= 2);
-                              return relicSetCount.length > 0 ? (
-                                <div className="artifact-set-info-hsr">
-                                  <div className="set-name-hsr">
-                                    {relicSetCount.map((set, index) => (
-                                      <span key={index} className="set-item-hsr">
-                                        {set.name}
-                                      </span>
-                                    ))}
-                                  </div>
-                                  <div className="set-count-hsr">
-                                    {relicSetCount
-                                      .map(set => {
-                                        const displayCount = set.count === 1 ? '' : Math.floor(set.count / 2) * 2;
-                                        return displayCount ? `${displayCount}件套` : '';
-                                      })
-                                      .filter(Boolean)
-                                      .join(' + ')}
-                                  </div>
-                                </div>
-                              ) : null;
-                            })()}
-                            {/* 遗器卡片列表 */}
-                            <div className="artifacts-list">
-                              {parseHsrRelics(selectedAvatar.relicList).map((relic, index) => (
-                                <>
-                                  <div key={index} className="artifact-card-hsr">
-                                    <div className="artifact-header-hsr">
-                                      <div className="artifact-icon-hsr">
-                                        {relic.setId && relic.type && (
-                                          <img 
-                                            src={getHsrRelicIcon(relic.setId, relic.type.toString())}
-                                            alt="遗器图标"
-                                            onError={(e) => (e.target as HTMLImageElement).style.display = 'none'}
-                                          />
-                                        )}
-                                      </div>
-                                      <div className="artifact-main-info-hsr" data-stat-type={STAT_MAP[relic.mainProp.type]?.type || 'unknown'}>
-                                        <div className="artifact-main-value-hsr">{relic.mainProp.value}</div>
-                                        <div className="artifact-main-name-hsr">{relic.mainProp.name}</div>
-                                      </div>
-                                      <div className="artifact-meta-hsr">
-                                        <div className="artifact-level-hsr">+{relic.level}</div>
-                                        <div className="artifact-star-hsr">
-                                          {Array.from({ length: relic.rarity || 0 }).map((_, i) => (
-                                            <span key={i} className="star-icon">★</span>
-                                          ))}
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <div className="artifact-sub-stats-hsr">
-                                      {relic.subProps.map((sub, subIndex) => (
-                                        <div key={subIndex} className="sub-stat-item-hsr" data-stat-type={STAT_MAP[sub.type]?.type || 'unknown'}>
-                                          <div className="sub-stat-info-hsr">
-                                            <span className="sub-stat-icon-hsr">{STAT_MAP[sub.type]?.icon || <AtkIcon />}</span>
-                                            <span className="sub-stat-name-hsr">{sub.name}</span>
-                                          </div>
-                                          <span className="sub-stat-value-hsr">{sub.value}</span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                  {/* 在第四个遗器后添加分割线 */}
-                                  {index === 3 && (
-                                    <div className="artifact-divider"></div>
-                                  )}
-                                </>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                    )}
+                  </>
                 )}
-              </>
+              </div>
+            )}
+            
+            {/* 抽卡记录分析 */}
+            {gachaRecords && gachaRecords.length > 0 && (
+              <div className="gacha-analysis">
+                <GachaAnalyzer currentGame={currentGame} uid={uid} externalRecords={gachaRecords} loading={loading} />
+              </div>
             )}
           </div>
-        )}
-        
-        {/* 抽卡记录分析 */}
-        {gachaRecords && gachaRecords.length > 0 && (
-          <div className="gacha-analysis">
-            <GachaAnalyzer currentGame={currentGame} uid={uid} externalRecords={gachaRecords} loading={loading} />
+
+          {/* 右下角启动游戏按钮和菜单按钮 */}
+          <div className="launch-button-container">
+            <button className={`launch-game-button ${!gamesFound ? 'disabled' : ''}`} onClick={launchGame} disabled={!gamesFound} title={!gamesFound ? '游戏目录查找中' : ''}>
+              启动游戏
+            </button>
+            <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)}>
+              ☰
+            </button>
           </div>
-        )}
+          
+          {/* 菜单 */}
+          {menuOpen && (
+            <div className="game-menu">
+              <button className="menu-item" onClick={() => setShowGameSettings(true)}>
+                游戏设置
+              </button>
+            </div>
+          )}
         </div>
-      </main>
+      </div>
       
-      <footer className="footer">
-        <p>© 2026 GameDB</p>
-      </footer>
+      {/* 游戏设置模态框 */}
+      {showGameSettings && (
+        <div className="modal-overlay" onClick={() => setShowGameSettings(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>游戏设置</h3>
+              <button className="modal-close" onClick={() => setShowGameSettings(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <div className="game-info">
+                <h4>游戏信息</h4>
+                <p>当前游戏: {currentGame === 'genshin' ? '原神' : currentGame === 'starrail' ? '星穹铁道' : '绝区零'}</p>
+              </div>
+              <div className="game-directory">
+                <h4>游戏安装目录</h4>
+                <p>{gamePath ? gamePath : '未设置'}</p>
+              </div>
+              <div className="modal-actions">
+                <button className="btn-primary" onClick={openGameDirectoryDialog}>
+                  手动定位游戏目录
+                </button>
+                <button className="btn-secondary" onClick={() => setShowGameSettings(false)}>
+                  关闭
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

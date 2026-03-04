@@ -1,460 +1,249 @@
-以下是抽卡记录数据从 API 获取到前端渲染的完整流程：
+这确实是一个非常典型的问题。在开发这种涵盖多款游戏、多区服（国服/国际服）以及不同启动器（独立启动器/HoYoPlay启动器）的工具时，很容易因为路径和文件名的硬编码而导致遗漏。
 
-### 1. 数据结构定义
+经过分析，你的代码能找到《崩坏：星穹铁道》但无法定位另外三款游戏，主要有以下 **四个核心原因**：
 
-#### 后端数据库实体
-```typescript
-// gacha-log.entity.ts
-import { Entity, Column, PrimaryColumn, Index } from 'typeorm';
+### 🔍 原因分析
 
-@Entity()
-@Index(['uid', 'id'], { unique: true })
-export class GachaLog {
-  @PrimaryColumn()
-  id!: string;        // 抽卡记录的唯一 ID
+1. **原神 (Genshin Impact)：中外服数据包与程序名被拆分硬编码**
+* 
+**正则匹配漏洞：** 在 `Player.log` 解析逻辑中，原神的正则硬编码为匹配 `GenshinImpact_Data` 。但国服原神的数据目录实际上是 `YuanShen_Data`，这导致国服玩家直接在第一步正则匹配时就会失败。
 
-  @Column()
-  uid!: string;       // 用户 ID
 
-  @Column()
-  gacha_type!: string;
+* 
+**EXE 名称冲突：** 在 `GAME_RULES` 和兜底逻辑中，游戏主程序被写死了只认 `YuanShen.exe` 。这意味着如果用户安装的是国际服 (`GenshinImpact.exe`)，即便目录找对了，也会因为找不到 `YuanShen.exe` 而判定游戏不存在。
 
-  @Column()
-  name!: string;
 
-  @Column()
-  rank_type!: string;
 
-  @Column()
-  time!: string;      // 时间戳或 ISO 字符串
 
-  @Column()
-  item_id!: string;   // 物品 ID
-}
+2. **绝区零 (Zenless Zone Zero)：HoYoPlay 启动器改变了文件结构**
+* 代码在匹配时，强依赖于 `launcher.exe` 的存在以及固定的 `Game` 子目录 。随着米哈游全面迁移至 HoYoPlay 启动器，游戏本体文件夹内可能不再包含 `launcher.exe`，且游戏可执行文件有时直接位于根目录而非 `Game` 文件夹下。代码中严格的拼接逻辑导致绝区零被略过 。
+
+
+
+
+3. **鸣潮 (Wuthering Waves)：完全被遗漏的厂商与空格问题**
+* 
+**厂商目录不对：** 在解析 `Player.log` 获取路径时，`vendors` 数组只写了 `['miHoYo', 'Cognosphere']` 。鸣潮是库洛游戏 (Kuro Games) 开发的，它的日志根本不在这个目录下。
+
+
+* 
+**程序名包含空格：** `GAME_RULES` 中鸣潮的 exe 被设定为无空格的 `WutheringWaves.exe` ，但绝大多数情况下它的实际程序名是带有空格的 `Wuthering Waves.exe`。
+
+
+
+
+4. **日志兜底查找直接缺失鸣潮**
+* 在 `findGamesFromPlayerLog` 方法内的 `gameTypeMap` 中，完全没有配置鸣潮 (`wuthering`) 的兜底映射表 。
+
+
+
+
+
+---
+
+### 🛠️ 修复方案
+
+我们需要对代码进行重构，将单调的字符串硬编码改为**数组支持**，以兼容多服程序名和多级目录。请用以下代码替换你原文件中的对应部分。
+
+#### 1. 升级游戏规则配置 (替换原 `GAME_RULES`)
+
+找到 `GAME_RULES` ，用以下支持多程序名和多目录的配置替换：
+
+```javascript
+// 升级后的游戏匹配规则（支持多主程序名、多层级子目录）
+const GAME_RULES = [
+  { 
+    name: '原神', 
+    displayNameKeywords: ['原神', 'Genshin Impact'], 
+    exeNames: ['YuanShen.exe', 'GenshinImpact.exe'], 
+    gameSubDirs: ['', 'Genshin Impact Game', 'Game'] 
+  },
+  { 
+    name: '崩坏：星穹铁道', 
+    displayNameKeywords: ['崩坏：星穹铁道', 'Star Rail', 'Star Rail Game'], 
+    exeNames: ['StarRail.exe'], 
+    gameSubDirs: ['', 'Game'] 
+  },
+  { 
+    name: '绝区零', 
+    displayNameKeywords: ['绝区零', 'Zenless Zone Zero'], 
+    exeNames: ['ZenlessZoneZero.exe'], 
+    gameSubDirs: ['', 'Game'] 
+  },
+  { 
+    name: '鸣潮', 
+    displayNameKeywords: ['鸣潮', 'Wuthering Waves'], 
+    exeNames: ['Wuthering Waves.exe', 'WutheringWaves.exe'], 
+    gameSubDirs: ['', 'Wuthering Waves Game', 'Game', 'Client/Binaries/Win64'] 
+  },
+];
+
 ```
-<mcfile name="gacha-log.entity.ts" path="g:\Code\My-starRail\server\src\gacha\entities\gacha-log.entity.ts"></mcfile>
 
-#### 前端数据结构
-```typescript
-// analyzeGacha.ts
-export interface GachaAnalysis {
-  total: number;                // 总抽卡次数
-  fiveStarCount: number;        // 五星数量
-  fourStarCount: number;        // 四星数量
-  fiveStarDetails: {            // 五星详情
-    name: string;
-    item_id: string;
-    count: number;
-    pulls: number[];            // 每次出货的抽数间隔
-    lastTime: string;
-  }[];
-  currentPity: number;          // 当前保底计数
-  maxPity: number;              // 最大抽数间隔
-  averagePity: number;          // 平均出货抽数
-  timeline: {                   // 抽卡时间线
-    time: string;
-    name: string;
-    rank: string;
-  }[];
-}
+#### 2. 修复注册表扫描逻辑 (替换 `findGamesFromRegistry` 核心循环)
 
-export interface GachaLogItem {
-  id: string;
-  uid: string;
-  item_id: string;
-  gacha_type: string;
-  name: string;
-  rank_type: string;
-  time: string;  // ISO 字符串
-}
+将 `findGamesFromRegistry` 里面判断 `isMatch` 之后的拼接逻辑  替换为遍历查找：
+
+```javascript
+          if (!isMatch) continue;
+
+          // 动态遍历查找存在的 EXE
+          let foundExe = null;
+          for (const subDir of game.gameSubDirs) {
+            for (const exeName of game.exeNames) {
+              const checkPath = path.join(installLocation, subDir, exeName);
+              if (fs.existsSync(checkPath)) {
+                foundExe = checkPath;
+                break;
+              }
+            }
+            if (foundExe) break;
+          }
+
+          const launcherPath = path.join(installLocation, 'launcher.exe');
+          const hasLauncher = fs.existsSync(launcherPath);
+
+          // 只要找到可执行文件，或者存在旧版启动器，就认为游戏存在
+          if (foundExe || hasLauncher) {
+            foundGames.push({
+              name: game.name,
+              installRoot: installLocation,
+              launcherExe: hasLauncher ? launcherPath : null,
+              gameExe: foundExe, // 如果没找到 exe 但有 launcher，这里会是 null，后续启动兜底
+            });
+          }
+
 ```
-<mcfile name="analyzeGacha.ts" path="g:\Code\My-starRail\client\src\utils\analyzeGacha.ts"></mcfile>
 
-### 2. 数据获取与存储流程
+#### 3. 修复默认路径扫描 (精简并修复 `findGamesFromDefaultPath`)
 
-#### 后端获取 API 数据
-```typescript
-// fetchGachaPage 方法
-private async fetchGachaPage(
-  base: string,
-  poolKey: string,
-  poolName: string,
-  page: number,
-  size: number,
-  endId: string,
-  retry = 3
-): Promise<{ list: any[]; uid: string; region: string; region_time_zone: string }> {
-  const urlObj = new URL(base);
-  urlObj.searchParams.set('gacha_type', poolKey);
-  urlObj.searchParams.set('page', String(page));
-  urlObj.searchParams.set('size', String(size));
-  if (endId) {
-    urlObj.searchParams.set('end_id', endId);
-  }
-  const url = urlObj.toString();
-  try {
-    const resp = await firstValueFrom(this.httpService.get(url));
-    if (resp.data.retcode !== 0) {
-      // 错误处理...
+将里面生成 `possibleExePaths` 的那一长串特殊路径  删掉，用更优雅的双重循环替换：
+
+```javascript
+            // 改进：根据规则动态生成所有可能的 exe 路径
+            const possibleExePaths = [];
+            for (const subDir of game.gameSubDirs) {
+              for (const exeName of game.exeNames) {
+                possibleExePaths.push(path.join(root, subDir, exeName));
+              }
+            }
+
+```
+
+并且在 `commonDirs` 数组中加上库洛游戏 ：
+
+```javascript
+const commonDirs = ['Program Files', 'Program Files (x86)', 'Games', 'Game', 'miHoYo', 'Kuro Games', 'Genshin Impact', 'Star Rail', 'Zenless Zone Zero', 'Wuthering Waves', ''];
+
+```
+
+#### 4. 修复日志提取正则与厂商 (替换 `getGameInstallPathFromLog`)
+
+增加对 Kuro Games 的支持，并修复原神的正则 ：
+
+```javascript
+// 从 Player.log 中查找游戏安装目录
+function getGameInstallPathFromLog(gameType) {
+  const root = getLocalLowRoot();
+  if (!root) return null;
+
+  // 加入 Kuro Games 支持鸣潮
+  const vendors = ['miHoYo', 'Cognosphere', 'Kuro Games'];
+  const gamePatterns = {
+    starrail: /StarRail|崩坏：星穹铁道/i,
+    zenless: /ZenlessZoneZero|绝区零/i,
+    genshin: /Genshin Impact|原神/i,
+    wuthering: /Wuthering Waves|鸣潮/i
+  };
+
+  for (const vendor of vendors) {
+    const vendorDir = path.join(root, vendor);
+    if (!fs.existsSync(vendorDir)) continue;
+
+    for (const sub of fs.readdirSync(vendorDir)) {
+      if (!gamePatterns[gameType].test(sub)) continue;
+      const logFile = path.join(vendorDir, sub, 'Player.log');
+      if (!fs.existsSync(logFile)) continue;
+
+      const content = fs.readFileSync(logFile, 'utf-8');
+      let regex;
+      switch (gameType) {
+        case 'starrail':
+          regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?StarRail_Data)[\\/]/i;
+          break;
+        case 'zenless':
+          regex = /Discovering subsystems at path\s+([A-Za-z]:[\\/](?:[^\\/:"*?<>|]+[\\/])*ZenlessZoneZero_Data)/i;
+          break;
+        case 'genshin':
+          // 修复：同时兼容国服 YuanShen_Data 和国际服 GenshinImpact_Data
+          regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?(?:GenshinImpact_Data|YuanShen_Data))[\\/]/i;
+          break;
+        case 'wuthering':
+          regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?Wuthering Waves_Data)[\\/]/i;
+          break;
+        default:
+          return null;
+      }
+
+      const match = content.match(regex);
+      if (match && match[1]) {
+        console.log(`Main process: Found game install path from log: ${match[1]}`);
+        return match[1] + path.sep;
+      }
     }
-    return resp.data.data;
-  } catch (err: any) {
-    // 重试逻辑...
   }
+  return null;
 }
+
 ```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
 
-#### 后端存储数据到数据库
-```typescript
-// fetchAndStoreLogsByUrl 方法
-public async fetchAndStoreLogsByUrl(url: string, gameType: 'starrail' | 'zenless' = 'starrail'): Promise<string> {
-  let base: string;
-  try {
-    base = this.getGachaUrl(url, gameType);
-  } catch (err) {
-    throw new BadRequestException('你不是在乱填吧？');
-  }
+#### 5. 完善兜底映射表 (替换 `findGamesFromPlayerLog`)
 
-  // 遍历卡池...
-  for (const p of pools) {
-    // 分页获取数据...
-    while (hasMore) {
-      const fetchResult = await this.fetchGachaPage(base, p.key, p.name, page, 20, endId);
-      let list: GachaLog[] = fetchResult.list || [];
-      
-      // 处理绝区零数据...
-      if (gameType === 'zenless') {
-        list = list.map(item => {
-          const rankMap: Record<string, string> = { '2': '3', '3': '4', '4': '5' };
-          const rankType = String(item.rank_type);
-          return {
-            ...item,
-            rank_type: rankMap[rankType] || rankType
-          };
-        });
-      }
+将 `gameTypeMap` 中的 `exeName` 改为 `exeNames` 数组，并加入鸣潮 ：
 
-      // 提取 UID...
-      const fetchedUid = list[0].uid;
-      if (!uid) {
-        uid = fetchedUid;
-      }
-
-      // 去重处理...
-      const maxTime = await this.getLatestTimestamp(uid, p.key);
-      const newItems: GachaLog[] = [];
-      for (const item of list) {
-        if (maxTime && item.time <= maxTime) {
-          hasMore = false;
+```javascript
+// 从 Player.log 降级查找游戏
+function findGamesFromPlayerLog() {
+  const foundGames = [];
+  
+  const gameTypeMap = {
+    'starrail': { name: '崩坏：星穹铁道', exeNames: ['StarRail.exe'] },
+    'genshin': { name: '原神', exeNames: ['YuanShen.exe', 'GenshinImpact.exe'] },
+    'zenless': { name: '绝区零', exeNames: ['ZenlessZoneZero.exe'] },
+    'wuthering': { name: '鸣潮', exeNames: ['Wuthering Waves.exe', 'WutheringWaves.exe'] }
+  };
+  
+  for (const [gameType, gameInfo] of Object.entries(gameTypeMap)) {
+    const installPath = getGameInstallPathFromLog(gameType);
+    if (installPath) {
+      // 遍历所有可能的 exe 名称
+      let exePath = null;
+      for (const exeName of gameInfo.exeNames) {
+        const checkPath = path.join(installPath, '..', exeName);
+        if (fs.existsSync(checkPath)) {
+          exePath = checkPath;
           break;
         }
-        newItems.push(item);
       }
 
-      // 累积待插入数据...
-      for (const item of newItems) {
-        toInsert.push({
-          id: item.id,
-          uid: item.uid,
-          gacha_type: item.gacha_type,
-          name: item.name,
-          rank_type: item.rank_type,
-          time: item.time,
-          item_id: item.item_id,
+      if (exePath) {
+        foundGames.push({
+          name: gameInfo.name,
+          installRoot: path.join(installPath, '..'),
+          gameExe: exePath,
+          launcherExe: null
         });
       }
     }
   }
-
-  // 存储到数据库...
-  if (toInsert.length) {
-    await this.logRepo
-      .createQueryBuilder()
-      .insert()
-      .values(toInsert)
-      .orIgnore()
-      .execute();
-  }
-  return uid;
-}
-```
-<mcfile name="gacha.service.ts" path="g:\Code\My-starRail\server\src\gacha\gacha.service.ts"></mcfile>
-
-### 3. 前端获取与分析数据
-
-#### 前端 API 调用
-```typescript
-// gacha.ts
-export async function refreshGachaLogs(uid: string, gameType: 'starrail' | 'zenless' = 'starrail'): Promise<void> {
-  console.log('发送请求：gacha/refresh', uid, gameType);
-  await API.post('gacha/refresh', { uid, gameType });
+  
+  return foundGames;
 }
 
-export async function fetchGachaLogs(uid: string, pool?: string): Promise<Record<string, any[]>> {
-  console.log('发送请求：gacha/logs', uid, pool);
-  const res = await API.get('gacha/logs', {
-    params: { uid, pool },
-  });
-  const groupedLogs: Record<string, any[]> = res.data.reduce((acc: { [key: string]: any[] }, log: { gacha_type: string }) => {
-    const type = log.gacha_type;
-    if (!acc[type]) {
-      acc[type] = [];
-    }
-    acc[type].push(log);
-    return acc;
-  }, {} as Record<string, any[]>);
-  return groupedLogs;
-}
 ```
-<mcfile name="gacha.ts" path="g:\Code\My-starRail\client\src\api\gacha.ts"></mcfile>
 
-#### 前端数据分析
-```typescript
-// analyzeGacha.ts
-export function analyzeGachaLogs(logsInput: GachaLogItem[]): GachaAnalysis {
-  // 1. 按时间升序
-  const logs = Array.isArray(logsInput)
-    ? [...logsInput].sort((a, b) => Date.parse(a.time) - Date.parse(b.time))
-    : [];
+---
 
-  const total = logs.length;
-  let fiveStarCount = 0;
-  let fourStarCount = 0;
+你的 `ipcMain.handle('getGachaUrl')` 函数目前也还没有加上处理鸣潮抽卡 URL（`wuthering`）的支持哦，这也可能导致即使找到了鸣潮程序，你也抓不到抽卡记录。
 
-  // 2. 用 name 做 key，每个 entry 里带上对应的 item_id
-  const fiveStarMap = new Map<
-    string,
-    { item_id: string; count: number; pulls: number[]; lastTime: string }
-  >();
-
-  let sinceLast = 0;
-  const pityRecords: number[] = [];
-
-  // 3. 构造时间线
-  const timeline = logs.map(log => ({
-    time: log.time,
-    name: log.name,
-    rank: log.rank_type,
-  }));
-
-  // 4. 遍历日志
-  for (const log of logs) {
-    sinceLast++;
-
-    if (log.rank_type === '5') {
-      fiveStarCount++;
-      pityRecords.push(sinceLast);
-
-      const name = log.name;
-      // 如果是第一次见到这个 name，就用当前 log 的 item_id 初始化
-      const entry = fiveStarMap.get(name) || {
-        item_id: log.item_id,
-        count: 0,
-        pulls: [],
-        lastTime: '',
-      };
-
-      entry.count++;
-      entry.pulls.push(sinceLast);
-      entry.lastTime = log.time;
-
-      fiveStarMap.set(name, entry);
-      sinceLast = 0;  // 重置保底
-    } else if (log.rank_type === '4') {
-      fourStarCount++;
-    }
-  }
-
-  // 5. 构造 fiveStarDetails，保证 item_id 与 name 一一对应
-  const fiveStarDetails = Array.from(fiveStarMap.entries()).map(([name, data]) => ({
-    name,
-    item_id: data.item_id,
-    count: data.count,
-    pulls: data.pulls.slice().reverse(),  // 最新到最早
-    lastTime: data.lastTime,
-  }));
-
-  // 6. 计算 pity 相关指标
-  const currentPity = sinceLast;
-  const maxPity =
-    pityRecords.length > 0 ? Math.max(...pityRecords, currentPity) : currentPity;
-  const averagePity =
-    pityRecords.length > 0
-      ? Math.round(
-          (pityRecords.reduce((sum, v) => sum + v, 0) + currentPity) /
-            (pityRecords.length + 1)
-        )
-      : 0;
-
-  return {
-    total,
-    fiveStarCount,
-    fourStarCount,
-    fiveStarDetails,
-    currentPity,
-    maxPity,
-    averagePity,
-    timeline,
-  };
-}
-```
-<mcfile name="analyzeGacha.ts" path="g:\Code\My-starRail\client\src\utils\analyzeGacha.ts"></mcfile>
-
-### 4. 前端渲染显示
-
-#### 前端组件
-```vue
-<!-- GachaAnalyzer.vue -->
-<template>
-  <div class="gacha-analyzer">
-    <!-- 游戏类型选择器 -->
-    <div class="game-type-selector">
-      <div class="type-card" :class="{ active: gameType === GameType.StarRail }" @click="gameType = GameType.StarRail">
-        <img :src="`${baseUrl}assets/icon/star-rail-icon.png`" alt="Star Rail">
-        <span>{{ t('gameTypes.starrail') }}</span>
-      </div>
-      <div class="type-card" :class="{ active: gameType === GameType.Zenless }" @click="gameType = GameType.Zenless">
-        <img :src="`${baseUrl}assets/icon/zenless-icon.png`" alt="Zenless">
-        <span>{{ t('gameTypes.zenless') }}</span>
-      </div>
-    </div>
-
-    <!-- 控制区：UID/URL 切换与输入 -->
-    <div class="control-cards-container">
-      <!-- UID 和 URL 输入卡 -->
-      <!-- 分析按钮 -->
-    </div>
-
-    <!-- 全局 Loading 显示 -->
-    <div v-if="loading" class="loading-container">
-      <img :src="`${baseUrl}assets/gif/loading.gif`" alt="Loading" class="loading-gif">
-      <span class="loading-text">{{ t('controls.loading') }}</span>
-    </div>
-
-    <div v-else>
-      <!-- 全局统计卡片 -->
-      <div v-if="hasAnyLogs" class="summary-cards">
-        <div class="card summary-item">
-          <h3>🏆 {{ t('summary.totalPulls') }}</h3>
-          <div class="value">{{ totalPulls }}</div>
-        </div>
-        <div class="card summary-item">
-          <h3>⭐ {{ t('summary.fiveStar') }}</h3>
-          <div class="value">{{ totalFiveStar }}</div>
-        </div>
-        <div class="card summary-item">
-          <h3>🔋 {{ t('summary.currentPity') }}</h3>
-          <div class="value">{{ maxCurrentPity }}</div>
-        </div>
-      </div>
-
-      <!-- 卡池标签页 -->
-      <div v-if="hasAnyLogs" class="pool-tabs">
-        <button v-for="entry in entries" :key="entry.poolId"
-          :class="['tab-btn', { active: activeTab === entry.poolId }]" @click="activeTab = entry.poolId">
-          {{ t(`gamePools.${gameType}.${entry.poolId}`) }}
-        </button>
-      </div>
-
-      <!-- 卡池概览 -->
-      <template v-for="entry in entries" :key="entry.poolId">
-        <div v-if="activeTab === entry.poolId && entry.logs.length" class="pool-section card">
-          <h2>{{ t(`gamePools.${gameType}.${entry.poolId}`) }}</h2>
-          <p class="overview">
-            {{ t('overview', {
-              total: entry.analysis.total,
-              fiveStar: entry.analysis.fiveStarCount,
-              avg: entry.analysis.averagePity
-            }) }}
-          </p>
-        </div>
-      </template>
-
-      <!-- 卡池详情 -->
-      <template v-for="entry in entries" :key="entry.poolId">
-        <div v-if="activeTab === entry.poolId && entry.logs.length" class="pool-detail card">
-          <!-- 五星详情 -->
-          <div class="five-star-section">
-            <div class="five-star-grid">
-              <div v-for="item in entry.analysis.fiveStarDetails" :key="item.name" class="five-star-card"
-                :class="{ highlight: isNewestFiveStar(item, entry) }">
-                <img class="avatar" 
-                     :src="gameType === GameType.Zenless && activeTab === '5001'
-                           ? 'https://enka.network/ui/zzz/IconInterknotActivityCollaboration01.png'
-                           : gameType === GameType.Zenless && activeTab === '3002'
-                           ? `https://enka.network${weapons[item.item_id]?.CircleIcon || ''}`
-                           : gameType === GameType.Zenless
-                           ? `https://enka.network${avatars[item.item_id]?.CircleIcon || ''}`
-                           : `${baseUrl}assets/avatars/${item.item_id}.png`" 
-                     :alt="item.name" 
-                     @error="handleAvatarError" />
-                <div class="detail">
-                  <div class="name">{{ item.name }}</div>
-                  <div class="stats">
-                    <span class="badge">
-                      {{ t('records', {
-                        count: item.count,
-                        avg: avgPity(item.pulls)
-                      }) }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 展开记录列表 -->
-          <div class="expandable-section">
-            <div class="header" @click="expanded = !expanded">
-              <span>{{ t('expand.expandRecords', { count: entry.logs.length }) }}</span>
-              <i :class="['icon', expanded ? 'icon-chevron-down' : 'icon-chevron-right']"></i>
-            </div>
-            <div v-if="expanded" class="content">
-              <div class="record-filter">
-                <label class="filter-item">
-                  <input type="checkbox" v-model="show5StarOnly" /> {{ t('filter.only5') }}
-                </label>
-                <button class="btn-sm" @click="showCount += 50">{{ t('filter.loadMore') }}</button>
-              </div>
-              <div class="compact-records">
-                <div v-for="log in filteredLogs(entry.logs)" :key="log.id" class="record-item"
-                  :class="`rank-${log.rank_type}`">
-                  <span class="time">{{ formatTime(log.time) }}</span>
-                  <span class="name">{{ log.name }}</span>
-                  <span class="rank">★{{ log.rank_type }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </template>
-    </div>
-  </div>
-</template>
-```
-<mcfile name="GachaAnalyzer.vue" path="g:\Code\My-starRail\client\src\components\GachaAnalyzer.vue"></mcfile>
-
-### 完整流程总结
-
-1. **数据获取**：
-   - 后端从本地游戏安装目录或日志文件中提取抽卡记录 URL
-   - 后端使用 URL 向米哈游 API 请求抽卡记录数据
-   - 后端处理 API 响应，提取抽卡记录列表
-
-2. **数据存储**：
-   - 后端将抽卡记录转换为 GachaLog 实体
-   - 后端使用 TypeORM 将数据存储到 SQLite 数据库
-   - 存储时使用 `orIgnore()` 避免重复插入
-
-3. **数据分析**：
-   - 前端从后端 API 获取抽卡记录数据
-   - 前端使用 `analyzeGachaLogs` 函数分析数据，计算各种统计指标
-   - 分析结果包括总抽卡次数、五星数量、保底计数等
-
-4. **数据渲染**：
-   - 前端使用 Vue 组件渲染分析结果
-   - 显示全局统计信息、卡池概览、五星详情等
-   - 支持展开查看详细抽卡记录，支持筛选和加载更多
-
-通过这个流程，用户可以方便地查看和分析自己的抽卡记录，了解抽卡统计数据和保底情况。
+你想要我现在顺手帮你把抓取鸣潮抽卡记录的逻辑（例如 Kuro Games 专属缓存路径和日志正则）也一起修复并补充完整吗？
