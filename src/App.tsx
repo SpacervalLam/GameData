@@ -8,6 +8,7 @@ import ZzzCard from './components/ZzzCard';
 import { GachaStatsChart } from './components/GachaStatsChart';
 import { GachaAnalyzer } from './components/GachaAnalyzer';
 import { savePlayerData, getPlayerData as getStoredPlayerData, saveGachaRecords, getGachaRecords as getStoredGachaRecords } from './utils/storage';
+import * as path from 'path';
 import { getGachaConfig, generateProbabilityCurve } from './utils/gachaProbability';
 import { getCharacterName, getCharacterEnglishName, getArtifactName, getCharacterElement, getSkillIconUrls, getConstellationIconUrls, getHsrRelicSetName, getHsrRelicIcon, getHsrAvatarCutin, getHsrAvatarIcon } from './utils/localization';
 
@@ -49,6 +50,9 @@ const getSplashFallbackUrl = (englishName: string) => `${IMAGE_CDN.splash.fallba
 // 通用兜底图：原未知头像URL（保留原代码的稳定兜底）
 const DEFAULT_AVATAR = `${IMAGE_CDN.avatar}/UI_AvatarIcon_Unknown.png`;
 
+// 检查是否在 Electron 环境中
+const isElectron = typeof window !== 'undefined' && (window as any).electron;
+
 function App() {
   const [currentGame, setCurrentGame] = useState<GameType>(GameType.GENSHIN);
   const [uid, setUid] = useState('');
@@ -79,6 +83,8 @@ function App() {
   // 菜单是否打开的状态
   const [menuOpen, setMenuOpen] = useState(false);
   const [showGameSettings, setShowGameSettings] = useState(false);
+  // 当前选中的设置页面
+  const [selectedSettingsTab, setSelectedSettingsTab] = useState('basic');
   const [gamePath, setGamePath] = useState<string | null>(null);
   // 侧边栏是否收缩的状态
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -102,6 +108,28 @@ function App() {
     properties: null,
     loaded: false
   });
+
+  // 最后一次游玩日期
+  const [lastPlayedDate, setLastPlayedDate] = useState('2026-03-03');
+  const [gameSize, setGameSize] = useState('0 GB');
+
+  // 获取最后一次游玩日期
+  useEffect(() => {
+    const loadLastPlayedDate = async () => {
+      try {
+        if (window.electron?.ipcRenderer) {
+          const date = await window.electron.ipcRenderer.invoke('getLastPlayedDate', 'genshin');
+          if (date) {
+            setLastPlayedDate(date);
+          }
+        }
+      } catch (error) {
+        console.error('Error loading last played date:', error);
+      }
+    };
+
+    loadLastPlayedDate();
+  }, []);
 
   // 加载星穹铁道元数据
   useEffect(() => {
@@ -277,26 +305,43 @@ function App() {
               
               setGameIcons(icons);
               
-              // 更新当前游戏路径
+              // 更新当前游戏路径和大小
               let currentGamePath: string | null = null;
+              let currentGameSize: string = '0 GB';
               games.forEach((game: any) => {
                 if (game.name === '原神' && currentGame === GameType.GENSHIN) {
                   currentGamePath = game.installRoot || null;
+                  if (game.size) {
+                    currentGameSize = game.size;
+                  }
                 }
                 if (game.name === '崩坏：星穹铁道' && currentGame === GameType.STARRAIL) {
                   currentGamePath = game.installRoot || null;
+                  if (game.size) {
+                    currentGameSize = game.size;
+                  }
                 }
                 if (game.name === '绝区零' && currentGame === GameType.ZENLESS) {
                   currentGamePath = game.installRoot || null;
+                  if (game.size) {
+                    currentGameSize = game.size;
+                  }
                 }
                 if (game.name === '鸣潮' && currentGame === GameType.WUTHERING) {
                   currentGamePath = game.installRoot || null;
+                  if (game.size) {
+                    currentGameSize = game.size;
+                  }
                 }
               });
               
               if (currentGamePath) {
                 setGamePath(currentGamePath);
               }
+              setGameSize(currentGameSize);
+              
+              // 从本地存储加载到游戏信息，立即设置 gamesFound 为 true，使按钮变为可点击状态
+              setGamesFound(games.length > 0);
               
               // 本地存储中有数据，直接从Electron获取最新信息
               fetchGamesFromElectron();
@@ -368,39 +413,53 @@ function App() {
         
         // 查找当前游戏的路径
         let currentGamePath: string | null = null;
+        let currentGameSize: string = '0 GB';
         games.forEach((game: any) => {
           // 这里的 game.name 必须与 main.cjs 中 GAME_RULES 的 name 严格一致
           if (game.name === '原神') {
             icons[GameType.GENSHIN] = game.iconBase64 || null;
             if (currentGame === GameType.GENSHIN) {
               currentGamePath = game.installRoot || null;
+              if (game.size) {
+                currentGameSize = game.size;
+              }
             }
           }
           if (game.name === '崩坏：星穹铁道') {
             icons[GameType.STARRAIL] = game.iconBase64 || null;
             if (currentGame === GameType.STARRAIL) {
               currentGamePath = game.installRoot || null;
+              if (game.size) {
+                currentGameSize = game.size;
+              }
             }
           }
           if (game.name === '绝区零') {
             icons[GameType.ZENLESS] = game.iconBase64 || null;
             if (currentGame === GameType.ZENLESS) {
               currentGamePath = game.installRoot || null;
+              if (game.size) {
+                currentGameSize = game.size;
+              }
             }
           }
           if (game.name === '鸣潮') {
             icons[GameType.WUTHERING] = game.iconBase64 || null;
             if (currentGame === GameType.WUTHERING) {
               currentGamePath = game.installRoot || null;
+              if (game.size) {
+                currentGameSize = game.size;
+              }
             }
           }
         });
         setGameIcons(icons);
         
-        // 更新当前游戏路径
+        // 更新当前游戏路径和大小
         if (currentGamePath) {
           setGamePath(currentGamePath);
         }
+        setGameSize(currentGameSize);
         
         // 保存游戏信息到本地存储
         try {
@@ -418,31 +477,66 @@ function App() {
 
   // 当playerData加载完成时，隐藏输入组件
   useEffect(() => {
-    if (playerData) {
+    console.log('playerData 变化:', playerData);
+    // 检查playerData是否真正包含可显示的数据
+    const hasValidData = playerData && (
+      playerData.playerInfo || 
+      (currentGame === GameType.STARRAIL && playerData.detailInfo) || 
+      (currentGame === GameType.ZENLESS && playerData.PlayerInfo)
+    );
+    console.log('hasValidData:', hasValidData);
+    if (hasValidData) {
+      console.log('playerData 加载完成，隐藏输入组件');
       setInputsVisible(false);
     }
-  }, [playerData]);
+  }, [playerData, currentGame]);
+
+  // 监控 inputsVisible 状态变化
+  useEffect(() => {
+    console.log('inputsVisible 状态变化:', inputsVisible);
+  }, [inputsVisible]);
+
+  // 当输入组件隐藏时，自动收纳侧边栏
+  useEffect(() => {
+    // 当输入组件隐藏（玩家信息展示）时，自动收纳侧边栏
+    if (!inputsVisible) {
+      setSidebarCollapsed(true);
+    }
+  }, [inputsVisible]);
   
-  // 当当前游戏变化时，更新游戏路径
+  // 当当前游戏变化时，更新游戏路径和大小
   useEffect(() => {
     try {
       const storedGames = localStorage.getItem('gameCache');
       if (storedGames) {
         const games = JSON.parse(storedGames);
         let currentGamePath: string | null = null;
+        let currentGameSize: string = '0 GB';
         
         games.forEach((game: any) => {
           if (game.name === '原神' && currentGame === GameType.GENSHIN) {
             currentGamePath = game.installRoot || null;
+            if (game.size) {
+              currentGameSize = game.size;
+            }
           }
           if (game.name === '崩坏：星穹铁道' && currentGame === GameType.STARRAIL) {
             currentGamePath = game.installRoot || null;
+            if (game.size) {
+              currentGameSize = game.size;
+            }
           }
           if (game.name === '绝区零' && currentGame === GameType.ZENLESS) {
             currentGamePath = game.installRoot || null;
+            if (game.size) {
+              currentGameSize = game.size;
+            }
           }
           if (game.name === '鸣潮' && currentGame === GameType.WUTHERING) {
             currentGamePath = game.installRoot || null;
+            if (game.size) {
+              currentGameSize = game.size;
+            }
           }
         });
         
@@ -450,9 +544,11 @@ function App() {
           setGamePath(currentGamePath);
           console.log('当前游戏路径更新为:', currentGamePath);
         }
+        setGameSize(currentGameSize);
+        console.log('当前游戏大小更新为:', currentGameSize);
       }
     } catch (error) {
-      console.error('从本地存储加载游戏路径失败:', error);
+      console.error('从本地存储加载游戏路径和大小失败:', error);
     }
   }, [currentGame]);
 
@@ -1304,11 +1400,6 @@ const selectedAvatar = useMemo(() => {
     return null;
   };
 
-  // 检查是否在Electron环境中
-  const isElectron = typeof window !== 'undefined' && (window as any).electron;
-
-
-
   // 启动游戏的函数
   const launchGame = async () => {
     console.log(`启动游戏: ${currentGame}`);
@@ -1352,6 +1443,10 @@ const selectedAvatar = useMemo(() => {
           alert(`游戏目录已更新: ${result.path}`);
           // 更新游戏路径
           setGamePath(result.path);
+          // 更新游戏大小
+          if (result.size) {
+            setGameSize(result.size);
+          }
           // 更新游戏图标
           if (result.iconBase64) {
             setGameIcons(prevIcons => ({
@@ -1369,6 +1464,25 @@ const selectedAvatar = useMemo(() => {
         alert('打开游戏目录选择对话框失败');
       }
     } else {
+      // 在浏览器环境中，提示用户
+      alert('请在Electron环境中运行以使用此功能');
+    }
+  };
+
+  // 打开游戏所在目录
+  const openDirectory = () => {
+    if (gamePath && window.electron?.shell) {
+      window.electron.shell.openPath(gamePath)
+        .then((result) => {
+          // Electron的shell.openPath()在成功时返回空字符串，失败时返回错误信息
+          if (result !== '') {
+            console.error('打开目录失败:', result);
+          }
+        })
+        .catch((error) => {
+          console.error('打开目录失败:', error);
+        });
+    } else if (gamePath) {
       // 在浏览器环境中，提示用户
       alert('请在Electron环境中运行以使用此功能');
     }
@@ -2075,22 +2189,148 @@ const selectedAvatar = useMemo(() => {
               <h3>游戏设置</h3>
               <button className="modal-close" onClick={() => setShowGameSettings(false)}>×</button>
             </div>
-            <div className="modal-body">
-              <div className="game-info">
-                <h4>游戏信息</h4>
-                <p>当前游戏: {currentGame === 'genshin' ? '原神' : currentGame === 'starrail' ? '星穹铁道' : '绝区零'}</p>
-              </div>
-              <div className="game-directory">
-                <h4>游戏安装目录</h4>
-                <p>{gamePath ? gamePath : '未设置'}</p>
-              </div>
-              <div className="modal-actions">
-                <button className="btn-primary" onClick={openGameDirectoryDialog}>
-                  手动定位游戏目录
+            <div className="modal-body game-settings-modal">
+              <div className="game-settings-sidebar">
+                <button 
+                  className={`sidebar-item ${selectedSettingsTab === 'basic' ? 'active' : ''}`}
+                  onClick={() => setSelectedSettingsTab('basic')}
+                >
+                  基本信息
                 </button>
-                <button className="btn-secondary" onClick={() => setShowGameSettings(false)}>
-                  关闭
+                <button 
+                  className={`sidebar-item ${selectedSettingsTab === 'advanced' ? 'active' : ''}`}
+                  onClick={() => setSelectedSettingsTab('advanced')}
+                >
+                  高级设置
                 </button>
+                <button 
+                  className={`sidebar-item ${selectedSettingsTab === 'logs' ? 'active' : ''}`}
+                  onClick={() => setSelectedSettingsTab('logs')}
+                >
+                  日志信息
+                </button>
+              </div>
+              <div className="game-settings-content">
+                {selectedSettingsTab === 'basic' && (
+                  <div className="settings-section">
+                    <h4>基本信息</h4>
+                    <div className="game-info-header">
+                      <div className={`game-icon ${currentGame === GameType.GENSHIN ? 'genshin-icon' : currentGame === GameType.STARRAIL ? 'starrail-icon' : currentGame === GameType.ZENLESS ? 'zenless-icon' : 'wuthering-icon'}`}>
+                        {gameIcons[currentGame] && (
+                          <img 
+                            src={gameIcons[currentGame]} 
+                            alt={`${currentGame === GameType.GENSHIN ? '原神' : currentGame === GameType.STARRAIL ? '星穹铁道' : currentGame === GameType.ZENLESS ? '绝区零' : '鸣潮'}图标`} 
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            onError={(e) => {
+                              console.error(`${currentGame === GameType.GENSHIN ? '原神' : currentGame === GameType.STARRAIL ? '星穹铁道' : currentGame === GameType.ZENLESS ? '绝区零' : '鸣潮'}图标加载失败:`, e);
+                              (e.target as HTMLImageElement).src = '';
+                            }}
+                          />
+                        )}
+                      </div>
+                      <h5>{currentGame === GameType.GENSHIN ? '原神' : currentGame === GameType.STARRAIL ? '崩坏：星穹铁道' : currentGame === GameType.ZENLESS ? '绝区零' : '鸣潮'}</h5>
+                    </div>
+                    <div className="game-info-content">
+                      <div className="game-stats">
+                        <p>大小: {gameSize}</p>
+                        <p>安装时间: 2025-01-18</p>
+                        <p>最后一次游玩: {lastPlayedDate}</p>
+                      </div>
+                    </div>
+                    <div className="game-directory-section">
+                      <h4>游戏目录</h4>
+                      <div className="directory-info">
+                        <p>{gamePath ? gamePath : '未设置'}</p>
+                        <button className="open-directory-btn" onClick={openDirectory} disabled={!gamePath}>
+                          📁 打开所在目录
+                        </button>
+                      </div>
+                      <div className="relocate-section">
+                        <div className="relocate-info">
+                          <h5>重新定位游戏</h5>
+                          <p>请选择"{currentGame === GameType.GENSHIN ? 'YuanShen.exe' : currentGame === GameType.STARRAIL ? 'StarRail.exe' : currentGame === GameType.ZENLESS ? 'ZenlessZoneZero.exe' : 'WutheringWaves.exe'}"所在的文件夹进行重新定位</p>
+                        </div>
+                        <button className="relocate-btn" onClick={openGameDirectoryDialog}>
+                          重新定位
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {selectedSettingsTab === 'logs' && (
+                  <div className="settings-section logs-section">
+                    <h4>日志信息</h4>
+                    <div className="log-item">
+                      <div className="log-content" onClick={() => {
+                        if (window.electron?.shell) {
+                          // 根据当前游戏类型打开对应日志目录
+                          let logPath = '';
+                          if (currentGame === GameType.GENSHIN) {
+                            logPath = path.join(process.env.USERPROFILE || '', 'AppData', 'LocalLow', 'miHoYo', 'Genshin Impact', 'output_log.txt');
+                          } else if (currentGame === GameType.STARRAIL) {
+                            logPath = path.join(process.env.USERPROFILE || '', 'AppData', 'LocalLow', 'miHoYo', 'Star Rail', 'Player.log');
+                          } else if (currentGame === GameType.ZENLESS) {
+                            logPath = path.join(process.env.USERPROFILE || '', 'AppData', 'LocalLow', 'miHoYo', 'Zenless Zone Zero', 'Player.log');
+                          } else if (currentGame === GameType.WUTHERING) {
+                            logPath = path.join(process.env.USERPROFILE || '', 'AppData', 'LocalLow', 'Kuro Game', 'Wuthering Waves', 'Player.log');
+                          }
+                          
+                          // 打开日志文件所在目录
+                          const logDir = path.dirname(logPath);
+                          window.electron.shell.openPath(logDir)
+                            .then((result) => {
+                              if (result !== '') {
+                                console.error('打开日志目录失败:', result);
+                              }
+                            })
+                            .catch((error) => {
+                              console.error('打开日志目录失败:', error);
+                            });
+                        }
+                      }}>
+                        <span>查看客户端日志</span>
+                      </div>
+                    </div>
+                    <div className="log-item">
+                      <div className="log-content" onClick={() => {
+                        if (window.electron?.shell) {
+                          // 根据当前游戏类型打开对应崩溃日志目录
+                          let crashLogPath = '';
+                          if (currentGame === GameType.GENSHIN) {
+                            crashLogPath = path.join(process.env.USERPROFILE || '', 'AppData', 'Local', 'CrashDumps');
+                          } else if (currentGame === GameType.STARRAIL) {
+                            crashLogPath = path.join(process.env.USERPROFILE || '', 'AppData', 'Local', 'CrashDumps');
+                          } else if (currentGame === GameType.ZENLESS) {
+                            crashLogPath = path.join(process.env.USERPROFILE || '', 'AppData', 'Local', 'CrashDumps');
+                          } else if (currentGame === GameType.WUTHERING) {
+                            crashLogPath = path.join(process.env.USERPROFILE || '', 'AppData', 'Local', 'CrashDumps');
+                          }
+                          
+                          // 打开崩溃日志目录
+                          window.electron.shell.openPath(crashLogPath)
+                            .then((result) => {
+                              if (result !== '') {
+                                console.error('打开崩溃日志目录失败:', result);
+                              }
+                            })
+                            .catch((error) => {
+                              console.error('打开崩溃日志目录失败:', error);
+                            });
+                        }
+                      }}>
+                        <span>查看崩溃日志</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {selectedSettingsTab === 'advanced' && (
+                  <div className="settings-section advanced-section">
+                    <h4>高级设置</h4>
+                    <div className="advanced-content">
+                      <p>高级设置功能正在开发中...</p>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

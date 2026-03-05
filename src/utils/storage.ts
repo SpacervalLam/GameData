@@ -63,6 +63,17 @@ export function generateGachaCacheKey(uid: string, game: string): string {
  */
 export async function savePlayerData(uid: string, game: string, data: any): Promise<boolean> {
   try {
+    // 在 Electron 环境中，使用 IPC 调用主进程保存到本地文件
+    if (isElectron) {
+      console.log('Saving player data via Electron IPC');
+      const ipcRenderer = (window as any).ipcRenderer || (window as any).electron?.ipcRenderer;
+      if (ipcRenderer) {
+        const result = await ipcRenderer.invoke('savePlayerData', { uid, game, data });
+        return result;
+      }
+    }
+    
+    // 在浏览器环境中，使用本地存储
     const cacheKey = generateCacheKey(uid, game);
     const cacheData = {
       data,
@@ -92,6 +103,17 @@ export async function savePlayerData(uid: string, game: string, data: any): Prom
  */
 export async function getPlayerData(uid: string, game: string): Promise<any | null> {
   try {
+    // 在 Electron 环境中，使用 IPC 调用主进程从本地文件读取
+    if (isElectron) {
+      console.log('Getting player data via Electron IPC');
+      const ipcRenderer = (window as any).ipcRenderer || (window as any).electron?.ipcRenderer;
+      if (ipcRenderer) {
+        const data = await ipcRenderer.invoke('getPlayerData', { uid, game });
+        return data;
+      }
+    }
+    
+    // 在浏览器环境中，使用本地存储
     const cacheKey = generateCacheKey(uid, game);
     let cacheData;
     

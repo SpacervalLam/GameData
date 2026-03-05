@@ -1,249 +1,230 @@
-这确实是一个非常典型的问题。在开发这种涵盖多款游戏、多区服（国服/国际服）以及不同启动器（独立启动器/HoYoPlay启动器）的工具时，很容易因为路径和文件名的硬编码而导致遗漏。
+https://ys.mihoyo.com/我要怎么抓取这个网站显示在这个主页面的这张大图？
+要在 Electron 应用中自动获取并渲染这张图，核心思路是：用 Electron 模拟浏览器加载页面 -> 提取图片 URL -> 渲染到你的应用界面。
+核心流程
+主进程 (Main Process)：创建一个隐藏的浏览器窗口，加载原神官网，等页面渲染好后，用 JS 提取图片 URL。
+预加载脚本 (Preload)：作为桥梁，安全地把图片 URL 传给渲染进程。
+渲染进程 (Renderer)：拿到 URL 后，直接用 <img> 标签显示在你的应用 UI 上。
+这是关键部分。我们创建一个隐藏窗口去加载官网，然后像 “浏览器插件” 一样把图片 URL 抠出来。
+const { app, BrowserWindow, ipcMain } = require('electron');
+const path = require('path');
 
-经过分析，你的代码能找到《崩坏：星穹铁道》但无法定位另外三款游戏，主要有以下 **四个核心原因**：
+let mainWindow;
 
-### 🔍 原因分析
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    webPreferences: {
+      // 🔒 安全设置：开启上下文隔离，禁用 Node 集成
+      contextIsolation: true,
+      nodeIntegration: false,
+      preload: path.join(__dirname, 'preload.js')
+    }
+  });
 
-1. **原神 (Genshin Impact)：中外服数据包与程序名被拆分硬编码**
-* 
-**正则匹配漏洞：** 在 `Player.log` 解析逻辑中，原神的正则硬编码为匹配 `GenshinImpact_Data` 。但国服原神的数据目录实际上是 `YuanShen_Data`，这导致国服玩家直接在第一步正则匹配时就会失败。
+  mainWindow.loadFile('index.html');
+}
 
+// 1. 定义“获取图片”的任务
+ipcMain.handle('get-genshin-banner', async () => {
+  return new Promise((resolve, reject) => {
+    // 创建一个隐藏的临时窗口来爬取页面
+    const scrapeWindow = new BrowserWindow({
+      show: false, // 不显示这个窗口，在后台运行
+      webPreferences: { javascript: true }
+    });
 
-* 
-**EXE 名称冲突：** 在 `GAME_RULES` 和兜底逻辑中，游戏主程序被写死了只认 `YuanShen.exe` 。这意味着如果用户安装的是国际服 (`GenshinImpact.exe`)，即便目录找对了，也会因为找不到 `YuanShen.exe` 而判定游戏不存在。
+    // 加载原神官网
+    scrapeWindow.loadURL('https://ys.mihoyo.com/');
 
+    // 等页面加载完成
+    scrapeWindow.webContents.on('did-finish-load', async () => {
+      try {
+        // 稍微等待一下，确保轮播图等动态资源加载完毕 (可根据网速调整)
+        await new Promise(r => setTimeout(r, 3000));
 
+        // 2. 核心：在页面中执行 JS 来提取图片 URL
+        // 这里的选择器需要根据官网实际结构微调
+        const imageUrl = await scrapeWindow.webContents.executeJavaScript(`
+          (() => {
+            // 尝试查找主视觉图的容器 (通常是一个大的 div 或 img)
+            // 方法 A: 如果你发现它是一个 <img> 标签
+            // const img = document.querySelector('一些特定的类名 img');
+            
+            // 方法 B: 通常这种 Banner 是背景图 (background-image)
+            // 这里需要你用浏览器“检查元素”看一下那个大图的容器类名是什么
+            // 假设那个容器的 class 包含 'banner' 或 'home-cover'
+            // 这里写一个通用的查找逻辑：
+            let targetUrl = '';
+            
+            // 遍历所有 div，找背景图最大的那个 ( heuristic 方法)
+            const allDivs = document.querySelectorAll('div');
+            for(const div of allDivs) {
+                const style = window.getComputedStyle(div);
+                const bgImg = style.backgroundImage;
+                if(bgImg && bgImg.includes('url')) {
+                    // 简单的正则提取 url
+                    const match = bgImg.match(/url\\(['"]?(.*?)['"]?\\)/);
+                    if(match && match[1]) {
+                        // 这里可以加个判断，比如图片尺寸看起来像 Banner
+                        // 暂时直接返回第一个找到的大背景图，或者你可以根据具体类名筛选
+                        // 注意：这里需要根据实际页面结构修改选择逻辑
+                        // 比如直接通过精准的类名找:
+                        // if(div.classList.contains('specific-class-name')) ...
+                    }
+                }
+            }
+            
+            // 【更精准的做法】
+            // 打开浏览器 F12，选中那个图，看它的父级 class，比如假设叫 'main-banner'
+            // 直接写死精准选择器 (推荐，只要官网不改版就最稳)：
+            const banner = document.querySelector('.home-cover'); // 请替换成实际的 Class
+            if(banner) {
+                const style = getComputedStyle(banner);
+                const urlMatch = style.backgroundImage.match(/url\\(['"]?([^'"]+)['"]?\\)/);
+                if(urlMatch) targetUrl = urlMatch[1];
+            }
+            
+            // 处理相对路径
+            if(targetUrl && !targetUrl.startsWith('http')) {
+                targetUrl = new URL(targetUrl, window.location.href).href;
+            }
+            
+            return targetUrl;
+          })()
+        `);
 
+        console.log('提取到的图片URL:', imageUrl);
+        scrapeWindow.close(); // 关闭临时窗口
+        resolve(imageUrl);
 
-2. **绝区零 (Zenless Zone Zero)：HoYoPlay 启动器改变了文件结构**
-* 代码在匹配时，强依赖于 `launcher.exe` 的存在以及固定的 `Game` 子目录 。随着米哈游全面迁移至 HoYoPlay 启动器，游戏本体文件夹内可能不再包含 `launcher.exe`，且游戏可执行文件有时直接位于根目录而非 `Game` 文件夹下。代码中严格的拼接逻辑导致绝区零被略过 。
+      } catch (err) {
+        scrapeWindow.close();
+        reject(err);
+      }
+    });
+  });
+});
 
+app.whenReady().then(createWindow);
+预加载脚本 (preload.js)
+为了安全，我们不能直接在渲染层用 Node，而是通过预加载暴露接口。
+const { contextBridge, ipcRenderer } = require('electron');
 
+// 暴露给渲染层的 API
+contextBridge.exposeInMainWorld('myAPI', {
+  fetchBanner: () => ipcRenderer.invoke('get-genshin-banner')
+});
+如何确定选择器？
+代码中 document.querySelector('.home-cover') 这部分需要你根据当天的官网实际结构来填写。
+如果我只给我的应用提供那个网站的网址，要怎么从这个网址的源代码里找精准的找到这个图片
+非常简单！既然我们已经通过分析源码知道了这张图的**“身份证号”**（特定的类名），我们直接在代码里按“身份证号”搜人就行了。
 
+你只需要用 **`document.querySelector('.pz-video-poster')`** 这个精准的选择器。
 
-3. **鸣潮 (Wuthering Waves)：完全被遗漏的厂商与空格问题**
-* 
-**厂商目录不对：** 在解析 `Player.log` 获取路径时，`vendors` 数组只写了 `['miHoYo', 'Cognosphere']` 。鸣潮是库洛游戏 (Kuro Games) 开发的，它的日志根本不在这个目录下。
-
-
-* 
-**程序名包含空格：** `GAME_RULES` 中鸣潮的 exe 被设定为无空格的 `WutheringWaves.exe` ，但绝大多数情况下它的实际程序名是带有空格的 `Wuthering Waves.exe`。
-
-
-
-
-4. **日志兜底查找直接缺失鸣潮**
-* 在 `findGamesFromPlayerLog` 方法内的 `gameTypeMap` 中，完全没有配置鸣潮 (`wuthering`) 的兜底映射表 。
-
-
-
-
+以下是完整的、极简的 Electron 实现逻辑，直接复制就能用：
 
 ---
 
-### 🛠️ 修复方案
+### 核心代码逻辑（直接精准定位）
 
-我们需要对代码进行重构，将单调的字符串硬编码改为**数组支持**，以兼容多服程序名和多级目录。请用以下代码替换你原文件中的对应部分。
-
-#### 1. 升级游戏规则配置 (替换原 `GAME_RULES`)
-
-找到 `GAME_RULES` ，用以下支持多程序名和多目录的配置替换：
+你不需要再去遍历整个页面，直接在 `main.js` 的 `executeJavaScript` 里用这段代码：
 
 ```javascript
-// 升级后的游戏匹配规则（支持多主程序名、多层级子目录）
-const GAME_RULES = [
-  { 
-    name: '原神', 
-    displayNameKeywords: ['原神', 'Genshin Impact'], 
-    exeNames: ['YuanShen.exe', 'GenshinImpact.exe'], 
-    gameSubDirs: ['', 'Genshin Impact Game', 'Game'] 
-  },
-  { 
-    name: '崩坏：星穹铁道', 
-    displayNameKeywords: ['崩坏：星穹铁道', 'Star Rail', 'Star Rail Game'], 
-    exeNames: ['StarRail.exe'], 
-    gameSubDirs: ['', 'Game'] 
-  },
-  { 
-    name: '绝区零', 
-    displayNameKeywords: ['绝区零', 'Zenless Zone Zero'], 
-    exeNames: ['ZenlessZoneZero.exe'], 
-    gameSubDirs: ['', 'Game'] 
-  },
-  { 
-    name: '鸣潮', 
-    displayNameKeywords: ['鸣潮', 'Wuthering Waves'], 
-    exeNames: ['Wuthering Waves.exe', 'WutheringWaves.exe'], 
-    gameSubDirs: ['', 'Wuthering Waves Game', 'Game', 'Client/Binaries/Win64'] 
-  },
-];
-
-```
-
-#### 2. 修复注册表扫描逻辑 (替换 `findGamesFromRegistry` 核心循环)
-
-将 `findGamesFromRegistry` 里面判断 `isMatch` 之后的拼接逻辑  替换为遍历查找：
-
-```javascript
-          if (!isMatch) continue;
-
-          // 动态遍历查找存在的 EXE
-          let foundExe = null;
-          for (const subDir of game.gameSubDirs) {
-            for (const exeName of game.exeNames) {
-              const checkPath = path.join(installLocation, subDir, exeName);
-              if (fs.existsSync(checkPath)) {
-                foundExe = checkPath;
-                break;
-              }
-            }
-            if (foundExe) break;
-          }
-
-          const launcherPath = path.join(installLocation, 'launcher.exe');
-          const hasLauncher = fs.existsSync(launcherPath);
-
-          // 只要找到可执行文件，或者存在旧版启动器，就认为游戏存在
-          if (foundExe || hasLauncher) {
-            foundGames.push({
-              name: game.name,
-              installRoot: installLocation,
-              launcherExe: hasLauncher ? launcherPath : null,
-              gameExe: foundExe, // 如果没找到 exe 但有 launcher，这里会是 null，后续启动兜底
-            });
-          }
-
-```
-
-#### 3. 修复默认路径扫描 (精简并修复 `findGamesFromDefaultPath`)
-
-将里面生成 `possibleExePaths` 的那一长串特殊路径  删掉，用更优雅的双重循环替换：
-
-```javascript
-            // 改进：根据规则动态生成所有可能的 exe 路径
-            const possibleExePaths = [];
-            for (const subDir of game.gameSubDirs) {
-              for (const exeName of game.exeNames) {
-                possibleExePaths.push(path.join(root, subDir, exeName));
-              }
-            }
-
-```
-
-并且在 `commonDirs` 数组中加上库洛游戏 ：
-
-```javascript
-const commonDirs = ['Program Files', 'Program Files (x86)', 'Games', 'Game', 'miHoYo', 'Kuro Games', 'Genshin Impact', 'Star Rail', 'Zenless Zone Zero', 'Wuthering Waves', ''];
-
-```
-
-#### 4. 修复日志提取正则与厂商 (替换 `getGameInstallPathFromLog`)
-
-增加对 Kuro Games 的支持，并修复原神的正则 ：
-
-```javascript
-// 从 Player.log 中查找游戏安装目录
-function getGameInstallPathFromLog(gameType) {
-  const root = getLocalLowRoot();
-  if (!root) return null;
-
-  // 加入 Kuro Games 支持鸣潮
-  const vendors = ['miHoYo', 'Cognosphere', 'Kuro Games'];
-  const gamePatterns = {
-    starrail: /StarRail|崩坏：星穹铁道/i,
-    zenless: /ZenlessZoneZero|绝区零/i,
-    genshin: /Genshin Impact|原神/i,
-    wuthering: /Wuthering Waves|鸣潮/i
-  };
-
-  for (const vendor of vendors) {
-    const vendorDir = path.join(root, vendor);
-    if (!fs.existsSync(vendorDir)) continue;
-
-    for (const sub of fs.readdirSync(vendorDir)) {
-      if (!gamePatterns[gameType].test(sub)) continue;
-      const logFile = path.join(vendorDir, sub, 'Player.log');
-      if (!fs.existsSync(logFile)) continue;
-
-      const content = fs.readFileSync(logFile, 'utf-8');
-      let regex;
-      switch (gameType) {
-        case 'starrail':
-          regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?StarRail_Data)[\\/]/i;
-          break;
-        case 'zenless':
-          regex = /Discovering subsystems at path\s+([A-Za-z]:[\\/](?:[^\\/:"*?<>|]+[\\/])*ZenlessZoneZero_Data)/i;
-          break;
-        case 'genshin':
-          // 修复：同时兼容国服 YuanShen_Data 和国际服 GenshinImpact_Data
-          regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?(?:GenshinImpact_Data|YuanShen_Data))[\\/]/i;
-          break;
-        case 'wuthering':
-          regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?Wuthering Waves_Data)[\\/]/i;
-          break;
-        default:
-          return null;
+// 在 Electron 隐藏窗口中执行的代码
+const imageUrl = await scrapeWindow.webContents.executeJavaScript(`
+  (() => {
+    // 1. 精准定位：直接找 class 为 pz-video-poster 的图片标签
+    const targetImg = document.querySelector('img.pz-video-poster');
+    
+    if (targetImg) {
+      // 2. 获取它的 src 属性
+      let url = targetImg.src;
+      
+      // 3. 安全起见，处理一下相对路径（虽然米哈游这里一般是绝对路径）
+      if (url && !url.startsWith('http')) {
+        url = new URL(url, window.location.href).href;
       }
-
-      const match = content.match(regex);
-      if (match && match[1]) {
-        console.log(`Main process: Found game install path from log: ${match[1]}`);
-        return match[1] + path.sep;
-      }
+      return url; // 返回找到的图片链接
     }
-  }
-  return null;
-}
-
-```
-
-#### 5. 完善兜底映射表 (替换 `findGamesFromPlayerLog`)
-
-将 `gameTypeMap` 中的 `exeName` 改为 `exeNames` 数组，并加入鸣潮 ：
-
-```javascript
-// 从 Player.log 降级查找游戏
-function findGamesFromPlayerLog() {
-  const foundGames = [];
-  
-  const gameTypeMap = {
-    'starrail': { name: '崩坏：星穹铁道', exeNames: ['StarRail.exe'] },
-    'genshin': { name: '原神', exeNames: ['YuanShen.exe', 'GenshinImpact.exe'] },
-    'zenless': { name: '绝区零', exeNames: ['ZenlessZoneZero.exe'] },
-    'wuthering': { name: '鸣潮', exeNames: ['Wuthering Waves.exe', 'WutheringWaves.exe'] }
-  };
-  
-  for (const [gameType, gameInfo] of Object.entries(gameTypeMap)) {
-    const installPath = getGameInstallPathFromLog(gameType);
-    if (installPath) {
-      // 遍历所有可能的 exe 名称
-      let exePath = null;
-      for (const exeName of gameInfo.exeNames) {
-        const checkPath = path.join(installPath, '..', exeName);
-        if (fs.existsSync(checkPath)) {
-          exePath = checkPath;
-          break;
-        }
-      }
-
-      if (exePath) {
-        foundGames.push({
-          name: gameInfo.name,
-          installRoot: path.join(installPath, '..'),
-          gameExe: exePath,
-          launcherExe: null
-        });
-      }
-    }
-  }
-  
-  return foundGames;
-}
-
+    
+    return null; // 没找到
+  })()
+`);
 ```
 
 ---
 
-你的 `ipcMain.handle('getGachaUrl')` 函数目前也还没有加上处理鸣潮抽卡 URL（`wuthering`）的支持哦，这也可能导致即使找到了鸣潮程序，你也抓不到抽卡记录。
+### 完整的 `main.js` 复制版
 
-你想要我现在顺手帮你把抓取鸣潮抽卡记录的逻辑（例如 Kuro Games 专属缓存路径和日志正则）也一起修复并补充完整吗？
+为了方便你，我把整个流程整合好了，你可以直接替换你的 `main.js` 内容：
+
+```javascript
+const { app, BrowserWindow, ipcMain } = require('electron');
+const path = require('path');
+
+let mainWindow;
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      preload: path.join(__dirname, 'preload.js')
+    }
+  });
+  mainWindow.loadFile('index.html');
+}
+
+// 核心任务：去官网“拿”图
+ipcMain.handle('fetch-genshin-image', async () => {
+  return new Promise((resolve, reject) => {
+    // 1. 创建一个后台隐藏窗口
+    const hiddenWindow = new BrowserWindow({
+      show: false, // 不显示出来
+      webPreferences: { images: true } // 允许加载图片
+    });
+
+    // 2. 加载原神官网
+    hiddenWindow.loadURL('https://ys.mihoyo.com/');
+
+    // 3. 等页面加载完
+    hiddenWindow.webContents.on('did-finish-load', async () => {
+      try {
+        // 稍微等待，确保动态内容渲染完毕
+        await new Promise(r => setTimeout(r, 2000));
+
+        // 4. 【核心逻辑】精准提取
+        const result = await hiddenWindow.webContents.executeJavaScript(`
+          (() => {
+            // 直接通过类名定位元素
+            const imgElement = document.querySelector('img.pz-video-poster');
+            return imgElement ? imgElement.src : null;
+          })()
+        `);
+
+        console.log('抓取结果:', result);
+        hiddenWindow.close(); // 任务完成，关闭后台窗口
+        resolve(result);
+
+      } catch (err) {
+        hiddenWindow.close();
+        reject(err);
+      }
+    });
+  });
+});
+
+app.whenReady().then(createWindow);
+```
+
+### 原理说明
+
+1.  **精准定位**：我们利用了已知的特征 `class="pz-video-poster"`。
+2.  **`document.querySelector`**：这是浏览器原生的查找函数，就像在说“帮我找一个标签，它的 class 里必须包含 `pz-video-poster`”。
+3.  **`.src`**：找到这个标签后，直接读取它的 `src` 属性，就是那张图的链接。
+
+### 万一以后失效了怎么办？
+如果米哈游官网改版，把 `class` 名改了，你只需要重新按 `F12`，看一眼那张图的新 class 叫什么，然后把代码里的 `'img.pz-video-poster'` 里的 `.pz-video-poster` 换成新的类名即可。

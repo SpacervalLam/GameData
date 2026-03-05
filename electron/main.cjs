@@ -4,6 +4,99 @@ const url = require('url');
 const fs = require('fs');
 const os = require('os');
 const Registry = require('winreg');
+const Database = require('better-sqlite3');
+
+// 初始化数据库
+let db;
+function initDatabase() {
+  console.log('Starting database initialization...');
+  try {
+    const dbPath = path.join(app.getPath('userData'), 'gamedata.db');
+    console.log('Database path:', dbPath);
+    
+    // 检查目录是否存在
+    const dbDir = path.dirname(dbPath);
+    if (!fs.existsSync(dbDir)) {
+      console.log('Creating database directory...');
+      fs.mkdirSync(dbDir, { recursive: true });
+    }
+    
+    console.log('Opening database...');
+    db = new Database(dbPath);
+    console.log('Database opened successfully');
+    
+    // 创建玩家数据表
+    console.log('Creating players table...');
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS players (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid TEXT NOT NULL,
+        game TEXT NOT NULL,
+        data TEXT NOT NULL,
+        timestamp INTEGER NOT NULL,
+        ttl INTEGER NOT NULL,
+        UNIQUE(uid, game)
+      );
+    `);
+    console.log('Players table created');
+
+    // 创建角色数据表
+    console.log('Creating characters table...');
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS characters (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid TEXT NOT NULL,
+        game TEXT NOT NULL,
+        character_id TEXT NOT NULL,
+        data TEXT NOT NULL,
+        timestamp INTEGER NOT NULL,
+        UNIQUE(uid, game, character_id)
+      );
+    `);
+    console.log('Characters table created');
+
+    // 创建抽卡记录表
+    console.log('Creating gacha_records table...');
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS gacha_records (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid TEXT NOT NULL,
+        game TEXT NOT NULL,
+        record_id TEXT NOT NULL,
+        time TEXT NOT NULL,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        rarity INTEGER NOT NULL,
+        pity INTEGER NOT NULL,
+        is_new INTEGER NOT NULL,
+        is_limited INTEGER NOT NULL,
+        item_id TEXT NOT NULL,
+        gacha_type TEXT NOT NULL,
+        rank_type TEXT NOT NULL,
+        gacha_id TEXT NOT NULL,
+        UNIQUE(record_id)
+      );
+    `);
+    console.log('Gacha_records table created');
+
+    // 创建索引
+    console.log('Creating indexes...');
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_players_uid_game ON players(uid, game);
+      CREATE INDEX IF NOT EXISTS idx_characters_uid_game ON characters(uid, game);
+      CREATE INDEX IF NOT EXISTS idx_characters_character_id ON characters(character_id);
+      CREATE INDEX IF NOT EXISTS idx_gacha_records_uid_game ON gacha_records(uid, game);
+      CREATE INDEX IF NOT EXISTS idx_gacha_records_time ON gacha_records(time);
+    `);
+    console.log('Indexes created');
+    
+    console.log('Database initialized successfully');
+  } catch (error) {
+    console.error('Error initializing database:', error);
+    // 数据库初始化失败，设置 db 为 null，让应用继续运行
+    db = null;
+  }
+}
 
 console.log('Electron app starting...');
 
@@ -213,75 +306,9 @@ ipcMain.handle('fetchGachaPage', async (event, url) => {
   });
 });
 
-// IPC 处理抽卡记录存储
-ipcMain.handle('saveGachaRecords', async (event, { uid, game, records }) => {
-  console.log(`Main process: Saving gacha records for ${game} ${uid}`);
-  
-  try {
-    // 获取应用数据目录
-    const appDataPath = app.getPath('userData');
-    const gachaDataPath = path.join(appDataPath, 'gacha_records');
-    
-    // 确保目录存在
-    if (!fs.existsSync(gachaDataPath)) {
-      fs.mkdirSync(gachaDataPath, { recursive: true });
-    }
-    
-    // 生成文件路径
-    const filePath = path.join(gachaDataPath, `${game}_${uid}.json`);
-    
-    // 准备存储数据
-    const data = {
-      records,
-      timestamp: Date.now(),
-      ttl: 86400 // 缓存 24 小时
-    };
-    
-    // 写入文件
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
-    console.log(`Main process: Saved gacha records to ${filePath}`);
-    return true;
-  } catch (error) {
-    console.error(`Main process: Error saving gacha records:`, error);
-    return false;
-  }
-});
 
-// IPC 处理抽卡记录读取
-ipcMain.handle('getGachaRecords', async (event, { uid, game }) => {
-  console.log(`Main process: Getting gacha records for ${game} ${uid}`);
-  
-  try {
-    // 获取应用数据目录
-    const appDataPath = app.getPath('userData');
-    const gachaDataPath = path.join(appDataPath, 'gacha_records');
-    
-    // 生成文件路径
-    const filePath = path.join(gachaDataPath, `${game}_${uid}.json`);
-    
-    // 检查文件是否存在
-    if (!fs.existsSync(filePath)) {
-      console.log(`Main process: Gacha records file not found: ${filePath}`);
-      return [];
-    }
-    
-    // 读取文件
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-    
-    // 检查缓存是否过期
-    const now = Date.now();
-    if (now - data.timestamp > data.ttl * 1000) {
-      console.log(`Main process: Gacha records expired`);
-      return [];
-    }
-    
-    console.log(`Main process: Loaded gacha records from ${filePath}`);
-    return data.records;
-  } catch (error) {
-    console.error(`Main process: Error getting gacha records:`, error);
-    return [];
-  }
-});
+
+
 
 // 升级后的游戏匹配规则（支持多主程序名、特征文件夹名、注册表关键词）
 const GAME_RULES = [
@@ -625,27 +652,35 @@ async function findAllMiHoYoGames() {
     // 先尝试从缓存加载图标
     game.iconBase64 = loadIconFromCache(game.name);
     
-    // 如果缓存中没有，从文件获取并保存到缓存
+    // 如果缓存中没有，从文件获取
     if (!game.iconBase64) {
       if (game.gameExe) {
         try {
           game.iconBase64 = await getFileIconBase64(game.gameExe);
-          if (game.iconBase64) {
-            saveIconToCache(game.name, game.iconBase64);
-          }
         } catch (e) {
           console.warn(`Failed to get icon for ${game.name}`, e);
         }
       } else if (game.launcherExe) {
         try {
           game.iconBase64 = await getFileIconBase64(game.launcherExe);
-          if (game.iconBase64) {
-            saveIconToCache(game.name, game.iconBase64);
-          }
         } catch (e) {
           console.warn(`Failed to get icon for ${game.name}`, e);
         }
       }
+    }
+    
+    // 计算游戏目录大小
+    if (game.installRoot) {
+      try {
+        const sizeBytes = calculateDirectorySize(game.installRoot);
+        game.size = formatFileSize(sizeBytes);
+        console.log(`Main process: Calculated size for ${game.name}: ${game.size}`);
+      } catch (e) {
+        console.warn(`Failed to calculate size for ${game.name}`, e);
+        game.size = '0 GB';
+      }
+    } else {
+      game.size = '0 GB';
     }
     
     // 保存游戏信息到缓存
@@ -656,11 +691,20 @@ async function findAllMiHoYoGames() {
   return uniqueGames;
 }
 
+// 存储游戏列表的全局变量
+let cachedGames = [];
+
 // IPC 处理游戏查找
 ipcMain.handle('findGames', async (event) => {
   console.log('Main process: Finding games via IPC');
   try {
-    const games = await findAllMiHoYoGames();
+    // 优先使用缓存的游戏列表
+    if (cachedGames.length > 0) {
+      console.log('Main process: Using cached games');
+      return cachedGames;
+    }
+    // 如果缓存为空，重新查找并缓存
+    const games = await findAndCacheGames();
     return games;
   } catch (error) {
     console.error('Main process: Error finding games:', error);
@@ -668,8 +712,47 @@ ipcMain.handle('findGames', async (event) => {
   }
 });
 
-// 存储游戏列表的全局变量
-let cachedGames = [];
+// IPC 处理获取最后一次游玩日期
+ipcMain.handle('getLastPlayedDate', async (event, gameType) => {
+  console.log(`Main process: Getting last played date for ${gameType}`);
+  try {
+    const root = getLocalLowRoot();
+    if (!root) return null;
+
+    // 加入 Kuro Games 支持鸣潮
+    const vendors = ['miHoYo', 'Cognosphere', 'Kuro Games'];
+    const gamePatterns = {
+      starrail: /StarRail|崩坏：星穹铁道/i,
+      zenless: /ZenlessZoneZero|绝区零/i,
+      genshin: /Genshin Impact|原神/i,
+      wuthering: /Wuthering Waves|鸣潮/i
+    };
+
+    for (const vendor of vendors) {
+      const vendorDir = path.join(root, vendor);
+      if (!fs.existsSync(vendorDir)) continue;
+
+      for (const sub of fs.readdirSync(vendorDir)) {
+        if (!gamePatterns[gameType].test(sub)) continue;
+        const logFile = path.join(vendorDir, sub, 'Player.log');
+        if (!fs.existsSync(logFile)) continue;
+
+        // 获取文件的最后修改时间作为最后一次游玩日期
+        const stats = fs.statSync(logFile);
+        const lastModified = stats.mtime;
+        
+        // 格式化为 YYYY-MM-DD 格式
+        const formattedDate = lastModified.toISOString().split('T')[0];
+        console.log(`Main process: Last played date for ${gameType}: ${formattedDate}`);
+        return formattedDate;
+      }
+    }
+    return null;
+  } catch (error) {
+    console.error('Main process: Error getting last played date:', error);
+    return null;
+  }
+});
 
 // 获取游戏缓存目录
 function getGameCacheDir() {
@@ -693,6 +776,7 @@ function saveGameToCache(game) {
       gameExe: game.gameExe,
       launcherExe: game.launcherExe,
       iconBase64: game.iconBase64,
+      size: game.size,
       timestamp: Date.now()
     };
     fs.writeFileSync(cacheFile, JSON.stringify(cacheData));
@@ -739,28 +823,10 @@ function getIconCacheDir() {
   return iconCachePath;
 }
 
-// 保存图标到缓存
-function saveIconToCache(gameName, iconBase64) {
-  try {
-    const cacheDir = getIconCacheDir();
-    // 使用游戏ID而不是游戏名称来生成缓存文件名称，避免中文字符的问题
-    const gameId = GAME_RULES.find(game => game.name === gameName)?.id || gameName;
-    const cacheFile = path.join(cacheDir, `${gameId}.json`);
-    const cacheData = {
-      iconBase64: iconBase64,
-      timestamp: Date.now(),
-      gameName: gameName
-    };
-    fs.writeFileSync(cacheFile, JSON.stringify(cacheData));
-  } catch (error) {
-    console.error('Error saving icon to cache:', error);
-  }
-}
-
-// 从缓存加载图标
+// 从缓存加载图标（从 game_cache 目录）
 function loadIconFromCache(gameName) {
   try {
-    const cacheDir = getIconCacheDir();
+    const cacheDir = getGameCacheDir();
     // 使用游戏ID而不是游戏名称来生成缓存文件名称，避免中文字符的问题
     const gameId = GAME_RULES.find(game => game.name === gameName)?.id || gameName;
     const cacheFile = path.join(cacheDir, `${gameId}.json`);
@@ -779,13 +845,21 @@ async function findAndCacheGames() {
   try {
     // 首先从缓存加载游戏
     const cachedGamesFromDisk = loadGamesFromCache();
+    console.log(`Main process: Loaded ${cachedGamesFromDisk.length} games from cache`);
+    
+    // 立即设置缓存变量为从磁盘加载的游戏
     if (cachedGamesFromDisk.length > 0) {
       cachedGames = cachedGamesFromDisk;
+      console.log(`Main process: Using cached games initially`);
     }
     
     // 然后在后台查找并更新游戏
     const games = await findAllMiHoYoGames();
+    console.log(`Main process: Found ${games.length} games from search`);
+    
+    // 更新缓存变量
     cachedGames = games;
+    console.log(`Main process: Cached games updated with fresh search results`);
     return games;
   } catch (error) {
     console.error('Main process: Error finding games:', error);
@@ -842,6 +916,41 @@ ipcMain.handle('launchGame', async (event, gameName) => {
   }
 });
 
+// 计算目录大小的函数
+function calculateDirectorySize(dirPath) {
+  let totalSize = 0;
+  
+  try {
+    const files = fs.readdirSync(dirPath);
+    
+    for (const file of files) {
+      const filePath = path.join(dirPath, file);
+      const stat = fs.statSync(filePath);
+      
+      if (stat.isFile()) {
+        totalSize += stat.size;
+      } else if (stat.isDirectory()) {
+        totalSize += calculateDirectorySize(filePath);
+      }
+    }
+  } catch (error) {
+    console.error('Error calculating directory size:', error);
+  }
+  
+  return totalSize;
+}
+
+// 格式化文件大小
+function formatFileSize(bytes) {
+  if (bytes === 0) return '0 B';
+  
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
 // IPC 处理打开游戏目录选择对话框
 ipcMain.handle('openGameDirectoryDialog', async (event, gameType) => {
   console.log(`Main process: Opening game directory dialog for ${gameType}`);
@@ -884,10 +993,15 @@ ipcMain.handle('openGameDirectoryDialog', async (event, gameType) => {
         // 获取游戏图标
         const iconBase64 = await getFileIconBase64(foundExe);
         
+        // 计算游戏目录大小
+        const sizeBytes = calculateDirectorySize(selectedPath);
+        const formattedSize = formatFileSize(sizeBytes);
+        
         // 更新缓存的游戏列表
         const updatedGame = {
           name: gameRule.name,
           installRoot: selectedPath,
+          size: formattedSize,
           gameExe: foundExe,
           launcherExe: fs.existsSync(path.join(selectedPath, 'launcher.exe')) ? path.join(selectedPath, 'launcher.exe') : null,
           iconBase64: iconBase64
@@ -918,15 +1032,298 @@ ipcMain.handle('openGameDirectoryDialog', async (event, gameType) => {
   }
 });
 
+// IPC 处理玩家数据存储
+ipcMain.handle('savePlayerData', async (event, { uid, game, data }) => {
+  console.log(`Main process: Saving player data for ${game} ${uid}`);
+  
+  if (!db) {
+    console.error(`Main process: Database not initialized`);
+    return false;
+  }
+  
+  try {
+    const stmt = db.prepare(`
+      INSERT OR REPLACE INTO players (uid, game, data, timestamp, ttl)
+      VALUES (?, ?, ?, ?, ?)
+    `);
+    
+    stmt.run(uid, game, JSON.stringify(data), Date.now(), data.ttl || 3600);
+    console.log(`Main process: Saved player data to database`);
+    return true;
+  } catch (error) {
+    console.error(`Main process: Error saving player data:`, error);
+    return false;
+  }
+});
+
+// IPC 处理玩家数据读取
+ipcMain.handle('getPlayerData', async (event, { uid, game }) => {
+  console.log(`Main process: Getting player data for ${game} ${uid}`);
+  
+  if (!db) {
+    console.error(`Main process: Database not initialized`);
+    return null;
+  }
+  
+  try {
+    const stmt = db.prepare(`
+      SELECT data, timestamp, ttl FROM players WHERE uid = ? AND game = ?
+    `);
+    
+    const result = stmt.get(uid, game);
+    if (!result) {
+      console.log(`Main process: Player data not found in database`);
+      return null;
+    }
+    
+    const { data, timestamp, ttl } = result;
+    const now = Date.now();
+    
+    // 检查缓存是否过期
+    if (now - timestamp > ttl * 1000) {
+      // 缓存过期，删除
+      const deleteStmt = db.prepare(`
+        DELETE FROM players WHERE uid = ? AND game = ?
+      `);
+      deleteStmt.run(uid, game);
+      console.log(`Main process: Player data expired`);
+      return null;
+    }
+    
+    console.log(`Main process: Loaded player data from database`);
+    return JSON.parse(data);
+  } catch (error) {
+    console.error(`Main process: Error getting player data:`, error);
+    return null;
+  }
+});
+
+// IPC 处理抽卡记录存储
+ipcMain.handle('saveGachaRecords', async (event, { uid, game, records }) => {
+  console.log(`Main process: Saving gacha records for ${game} ${uid}`);
+  
+  if (!db) {
+    console.error(`Main process: Database not initialized`);
+    return false;
+  }
+  
+  try {
+    // 开始事务
+    db.transaction(() => {
+      const stmt = db.prepare(`
+        INSERT OR IGNORE INTO gacha_records (
+          uid, game, record_id, time, name, type, rarity, pity, 
+          is_new, is_limited, item_id, gacha_type, rank_type, gacha_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      
+      for (const record of records) {
+        stmt.run(
+          uid, game, record.id, record.time, record.name, record.type, record.rarity,
+          record.pity, record.isNew ? 1 : 0, record.isLimited ? 1 : 0, record.item_id,
+          record.gacha_type, record.rank_type, record.gacha_id
+        );
+      }
+    })();
+    
+    console.log(`Main process: Saved gacha records to database`);
+    return true;
+  } catch (error) {
+    console.error(`Main process: Error saving gacha records:`, error);
+    return false;
+  }
+});
+
+// IPC 处理抽卡记录读取
+ipcMain.handle('getGachaRecords', async (event, { uid, game }) => {
+  console.log(`Main process: Getting gacha records for ${game} ${uid}`);
+  
+  if (!db) {
+    console.error(`Main process: Database not initialized`);
+    return [];
+  }
+  
+  try {
+    const stmt = db.prepare(`
+      SELECT 
+        record_id as id, time, name, type, rarity, pity, 
+        is_new as isNew, is_limited as isLimited, item_id, 
+        gacha_type, rank_type, gacha_id, uid
+      FROM gacha_records 
+      WHERE uid = ? AND game = ? 
+      ORDER BY time ASC
+    `);
+    
+    const records = stmt.all(uid, game);
+    
+    // 转换 isNew 和 isLimited 为布尔值
+    const result = records.map(record => ({
+      ...record,
+      isNew: Boolean(record.isNew),
+      isLimited: Boolean(record.isLimited)
+    }));
+    
+    console.log(`Main process: Loaded ${result.length} gacha records from database`);
+    return result;
+  } catch (error) {
+    console.error(`Main process: Error getting gacha records:`, error);
+    return [];
+  }
+});
+
+// IPC 处理角色数据存储
+ipcMain.handle('saveCharacterData', async (event, { uid, game, characterId, data }) => {
+  console.log(`Main process: Saving character data for ${game} ${uid} character ${characterId}`);
+  
+  if (!db) {
+    console.error(`Main process: Database not initialized`);
+    return false;
+  }
+  
+  try {
+    const stmt = db.prepare(`
+      INSERT OR REPLACE INTO characters (uid, game, character_id, data, timestamp)
+      VALUES (?, ?, ?, ?, ?)
+    `);
+    
+    stmt.run(uid, game, characterId, JSON.stringify(data), Date.now());
+    console.log(`Main process: Saved character data to database`);
+    return true;
+  } catch (error) {
+    console.error(`Main process: Error saving character data:`, error);
+    return false;
+  }
+});
+
+// IPC 处理角色数据读取
+ipcMain.handle('getCharacterData', async (event, { uid, game, characterId }) => {
+  console.log(`Main process: Getting character data for ${game} ${uid} character ${characterId}`);
+  
+  if (!db) {
+    console.error(`Main process: Database not initialized`);
+    return null;
+  }
+  
+  try {
+    const stmt = db.prepare(`
+      SELECT data, timestamp FROM characters WHERE uid = ? AND game = ? AND character_id = ?
+    `);
+    
+    const result = stmt.get(uid, game, characterId);
+    if (!result) {
+      console.log(`Main process: Character data not found in database`);
+      return null;
+    }
+    
+    console.log(`Main process: Loaded character data from database`);
+    return JSON.parse(result.data);
+  } catch (error) {
+    console.error(`Main process: Error getting character data:`, error);
+    return null;
+  }
+});
+
+// IPC 处理获取所有角色数据
+ipcMain.handle('getAllCharacters', async (event, { uid, game }) => {
+  console.log(`Main process: Getting all characters for ${game} ${uid}`);
+  
+  if (!db) {
+    console.error(`Main process: Database not initialized`);
+    return [];
+  }
+  
+  try {
+    const stmt = db.prepare(`
+      SELECT character_id, data, timestamp FROM characters WHERE uid = ? AND game = ?
+    `);
+    
+    const results = stmt.all(uid, game);
+    
+    // 转换数据格式
+    const characters = results.map(row => ({
+      characterId: row.character_id,
+      data: JSON.parse(row.data),
+      timestamp: row.timestamp
+    }));
+    
+    console.log(`Main process: Loaded ${characters.length} characters from database`);
+    return characters;
+  } catch (error) {
+    console.error(`Main process: Error getting all characters:`, error);
+    return [];
+  }
+});
+
+// IPC 处理数据库状态
+ipcMain.handle('getDatabaseStatus', async (event) => {
+  console.log(`Main process: Getting database status`);
+  
+  if (!db) {
+    console.error(`Main process: Database not initialized`);
+    return {
+      playerCount: 0,
+      characterCount: 0,
+      gachaRecordCount: 0,
+      gameStats: {}
+    };
+  }
+  
+  try {
+    // 获取玩家数量
+    const playerCountStmt = db.prepare(`SELECT COUNT(*) as count FROM players`);
+    const playerCount = playerCountStmt.get().count;
+    
+    // 获取角色数量
+    const characterCountStmt = db.prepare(`SELECT COUNT(*) as count FROM characters`);
+    const characterCount = characterCountStmt.get().count;
+    
+    // 获取抽卡记录数量
+    const gachaCountStmt = db.prepare(`SELECT COUNT(*) as count FROM gacha_records`);
+    const gachaRecordCount = gachaCountStmt.get().count;
+    
+    // 获取每个游戏的统计
+    const gameStatsStmt = db.prepare(`
+      SELECT game, COUNT(DISTINCT uid) as players, COUNT(*) as records
+      FROM gacha_records
+      GROUP BY game
+    `);
+    const gameStatsResult = gameStatsStmt.all();
+    
+    const gameStats = {};
+    gameStatsResult.forEach(row => {
+      gameStats[row.game] = {
+        players: row.players,
+        records: row.records
+      };
+    });
+    
+    return {
+      playerCount,
+      characterCount,
+      gachaRecordCount,
+      gameStats
+    };
+  } catch (error) {
+    console.error(`Main process: Error getting database status:`, error);
+    return {
+      playerCount: 0,
+      characterCount: 0,
+      gachaRecordCount: 0,
+      gameStats: {}
+    };
+  }
+});
+
 // 写入预加载脚本文件
 function createPreloadScript() {
   const preloadContent = `
-  const { ipcRenderer } = require('electron');
+  const { ipcRenderer, shell } = require('electron');
 
-  // 暴露 ipcRenderer 到全局对象
+  // 暴露 ipcRenderer 和 shell 到全局对象
   window.ipcRenderer = ipcRenderer;
   window.electron = {
-    ipcRenderer
+    ipcRenderer,
+    shell
   };
   `;
   
@@ -937,84 +1334,100 @@ function createPreloadScript() {
 
 function createWindow() {
   console.log('Creating window...');
-  const preloadPath = createPreloadScript();
-  
-  // 获取屏幕分辨率
-  const primaryDisplay = screen.getPrimaryDisplay();
-  const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
-  console.log(`Screen resolution: ${screenWidth}x${screenHeight}`);
-  
-  // 根据屏幕分辨率智能调整窗口大小
-  let windowWidth, windowHeight;
-  if (screenWidth >= 1920 && screenHeight >= 1080) {
-    // 1080p 及以上分辨率
-    windowWidth = 1600;
-    windowHeight = 900;
-  } else if (screenWidth >= 1366 && screenHeight >= 768) {
-    // 720p 及以上分辨率
-    windowWidth = 1400;
-    windowHeight = 800;
-  } else {
-    // 低分辨率
-    windowWidth = Math.floor(screenWidth * 0.85);
-    windowHeight = Math.floor(screenHeight * 0.8);
-  }
-  
-  console.log(`Window size: ${windowWidth}x${windowHeight}`);
-  
-  let mainWindow = new BrowserWindow({
-    width: windowWidth,
-    height: windowHeight,
-    frame: false,
-    resizable: false,
-    webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false,
-      devTools: true,
-      preload: preloadPath
+  try {
+    const preloadPath = createPreloadScript();
+    console.log('Preload script created at:', preloadPath);
+    
+    // 获取屏幕分辨率
+    const primaryDisplay = screen.getPrimaryDisplay();
+    const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
+    console.log(`Screen resolution: ${screenWidth}x${screenHeight}`);
+    
+    // 根据屏幕分辨率智能调整窗口大小
+    let windowWidth, windowHeight;
+    if (screenWidth >= 1920 && screenHeight >= 1080) {
+      // 1080p 及以上分辨率
+      windowWidth = 1600;
+      windowHeight = 900;
+    } else if (screenWidth >= 1366 && screenHeight >= 768) {
+      // 720p 及以上分辨率
+      windowWidth = 1400;
+      windowHeight = 800;
+    } else {
+      // 低分辨率
+      windowWidth = Math.floor(screenWidth * 0.85);
+      windowHeight = Math.floor(screenHeight * 0.8);
     }
-  });
+    
+    console.log(`Window size: ${windowWidth}x${windowHeight}`);
+    
+    console.log('Creating BrowserWindow...');
+    let mainWindow = new BrowserWindow({
+      width: windowWidth,
+      height: windowHeight,
+      frame: false,
+      resizable: false,
+      webPreferences: {
+        nodeIntegration: true,
+        contextIsolation: false,
+        devTools: true,
+        preload: preloadPath
+      }
+    });
+    console.log('BrowserWindow created');
 
-  // 在开发环境中加载 Vite 开发服务器
-  // 在生产环境中加载构建后的文件
-  const isDev = process.env.NODE_ENV !== 'production';
-  console.log('Is dev:', isDev);
-  
-  if (isDev) {
-    console.log('Loading from http://localhost:5173');
-    mainWindow.loadURL('http://localhost:5173');
-    mainWindow.webContents.openDevTools();
-  } else {
-    const buildPath = path.join(__dirname, '../build/index.html');
-    console.log('Loading from build:', buildPath);
-    mainWindow.loadURL(url.format({
-      pathname: buildPath,
-      protocol: 'file:',
-      slashes: true
-    }));
+    // 在开发环境中加载 Vite 开发服务器
+    // 在生产环境中加载构建后的文件
+    const isDev = process.env.NODE_ENV !== 'production';
+    console.log('Is dev:', isDev);
+    
+    if (isDev) {
+      console.log('Loading from http://localhost:5173');
+      mainWindow.loadURL('http://localhost:5173');
+      console.log('URL loaded, opening dev tools...');
+      mainWindow.webContents.openDevTools();
+    } else {
+      const buildPath = path.join(__dirname, '../build/index.html');
+      console.log('Loading from build:', buildPath);
+      mainWindow.loadURL(url.format({
+        pathname: buildPath,
+        protocol: 'file:',
+        slashes: true
+      }));
+    }
+
+    mainWindow.on('closed', function () {
+      console.log('Window closed');
+      mainWindow = null;
+    });
+    
+    mainWindow.on('ready-to-show', function () {
+      console.log('Window ready to show');
+      mainWindow.show();
+      console.log('Window shown');
+    });
+    
+    mainWindow.webContents.on('did-fail-load', function (event, errorCode, errorDescription) {
+      console.log('Failed to load:', errorCode, errorDescription);
+    });
+    
+    mainWindow.webContents.on('did-finish-load', function () {
+      console.log('Finished loading');
+    });
+    
+    mainWindow.webContents.on('console-message', function (event, level, message) {
+      console.log('Renderer console:', message);
+    });
+  } catch (error) {
+    console.error('Error creating window:', error);
   }
-
-  mainWindow.on('closed', function () {
-    console.log('Window closed');
-    mainWindow = null;
-  });
-  
-  mainWindow.on('ready-to-show', function () {
-    console.log('Window ready to show');
-    mainWindow.show();
-  });
-  
-  mainWindow.webContents.on('did-fail-load', function (event, errorCode, errorDescription) {
-    console.log('Failed to load:', errorCode, errorDescription);
-  });
-  
-  mainWindow.webContents.on('did-finish-load', function () {
-    console.log('Finished loading');
-  });
 }
 
 app.whenReady().then(() => {
-  // 先创建窗口，提高启动速度
+  // 初始化数据库
+  initDatabase();
+  
+  // 立即创建窗口，不等待游戏查找完成
   createWindow();
   
   // 在后台查找并缓存所有游戏

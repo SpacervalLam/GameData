@@ -25,6 +25,19 @@ const ENKA_API_BASE = '/enka-api/api';
 const cache = new Map<string, CacheItem>();
 
 /**
+ * 从本地存储加载所有玩家数据到内存缓存
+ */
+export async function preloadPlayerData(): Promise<void> {
+  try {
+    const { getCacheStatus } = await import('../utils/storage');
+    const status = await getCacheStatus();
+    console.log('Preloading player data from local storage:', status);
+  } catch (error) {
+    console.warn('Failed to preload player data:', error);
+  }
+}
+
+/**
  * 检测是否在浏览器环境中（非 Electron）
  */
 function isBrowser(): boolean {
@@ -489,12 +502,28 @@ export async function getPlayerData(uid: string, game: string): Promise<EnkaResp
   const gamePrefix = game === 'genshin' ? '' : `/${game === 'starrail' ? 'hsr' : game === 'zenless' ? 'zzz' : game === 'wuthering' ? 'ww' : game}`;
   const cacheKey = `${game}:${uid}:full`;
   
-  // 检查缓存
+  // 检查内存缓存
   const cached = cache.get(cacheKey);
   if (cached && Date.now() < cached.expiry) {
     return cached.data;
   }
   
+  // 尝试从本地存储读取数据
+  try {
+    const { getPlayerData: getLocalPlayerData } = await import('../utils/storage');
+    const localData = await getLocalPlayerData(uid, game);
+    if (localData) {
+      console.log('Loaded player data from local storage');
+      // 设置内存缓存
+      const expiry = Date.now() + (localData.ttl * 1000);
+      cache.set(cacheKey, { data: localData, expiry });
+      return localData;
+    }
+  } catch (localError) {
+    console.warn('Failed to load player data from local storage:', localError);
+  }
+  
+  // 从网络获取数据
   try {
     const url = `${ENKA_API_BASE}${gamePrefix}/uid/${uid}`;
     
@@ -502,9 +531,42 @@ export async function getPlayerData(uid: string, game: string): Promise<EnkaResp
       timeout: 30000 // 增加到 30 秒超时
     });
     
-    // 设置缓存
+    // 设置内存缓存
     const expiry = Date.now() + (response.data.ttl * 1000);
     cache.set(cacheKey, { data: response.data, expiry });
+    
+    // 保存到本地存储
+    try {
+      const { savePlayerData } = await import('../utils/storage');
+      await savePlayerData(uid, game, response.data);
+      console.log('Player data saved to local storage');
+      
+      // 提取并保存角色数据
+      if (response.data.avatars || response.data.characters) {
+        const characters = response.data.avatars || response.data.characters;
+        for (const character of characters) {
+          const characterId = character.id || character.avatarId || character.characterId;
+          if (characterId) {
+            try {
+              const ipcRenderer = (window as any).ipcRenderer || (window as any).electron?.ipcRenderer;
+              if (ipcRenderer) {
+                await ipcRenderer.invoke('saveCharacterData', {
+                  uid,
+                  game,
+                  characterId: characterId.toString(),
+                  data: character
+                });
+                console.log(`Character data saved for ${characterId}`);
+              }
+            } catch (error) {
+              console.warn('Failed to save character data:', error);
+            }
+          }
+        }
+      }
+    } catch (storageError) {
+      console.warn('Failed to save player data to local storage:', storageError);
+    }
     
     return response.data;
   } catch (error: any) {
