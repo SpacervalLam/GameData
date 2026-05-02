@@ -66,9 +66,9 @@ export async function savePlayerData(uid: string, game: string, data: any): Prom
     // 在 Electron 环境中，使用 IPC 调用主进程保存到本地文件
     if (isElectron) {
       console.log('Saving player data via Electron IPC');
-      const ipcRenderer = (window as any).ipcRenderer || (window as any).electron?.ipcRenderer;
-      if (ipcRenderer) {
-        const result = await ipcRenderer.invoke('savePlayerData', { uid, game, data });
+      const ipcRenderer = (window as any).electron?.ipcRenderer;
+      if (ipcRenderer && typeof ipcRenderer.invoke === 'function') {
+        const result = await ipcRenderer.invoke('savePlayerData', uid, game, data, data.ttl || 3600);
         return result;
       }
     }
@@ -106,9 +106,9 @@ export async function getPlayerData(uid: string, game: string): Promise<any | nu
     // 在 Electron 环境中，使用 IPC 调用主进程从本地文件读取
     if (isElectron) {
       console.log('Getting player data via Electron IPC');
-      const ipcRenderer = (window as any).ipcRenderer || (window as any).electron?.ipcRenderer;
-      if (ipcRenderer) {
-        const data = await ipcRenderer.invoke('getPlayerData', { uid, game });
+      const ipcRenderer = (window as any).electron?.ipcRenderer;
+      if (ipcRenderer && typeof ipcRenderer.invoke === 'function') {
+        const data = await ipcRenderer.invoke('getPlayerData', uid, game);
         return data;
       }
     }
@@ -163,9 +163,9 @@ export async function saveGachaRecords(uid: string, game: string, records: any[]
     // 在 Electron 环境中，使用 IPC 调用主进程保存到本地文件
     if (isElectron) {
       console.log('Saving gacha records via Electron IPC');
-      const ipcRenderer = (window as any).ipcRenderer || (window as any).electron?.ipcRenderer;
-      if (ipcRenderer) {
-        const result = await ipcRenderer.invoke('saveGachaRecords', { uid, game, records });
+      const ipcRenderer = (window as any).electron?.ipcRenderer;
+      if (ipcRenderer && typeof ipcRenderer.invoke === 'function') {
+        const result = await ipcRenderer.invoke('saveGachaRecords', uid, game, records);
         return result;
       }
     }
@@ -203,9 +203,9 @@ export async function getGachaRecords(uid: string, game: string): Promise<any[]>
     // 在 Electron 环境中，使用 IPC 调用主进程从本地文件读取
     if (isElectron) {
       console.log('Getting gacha records via Electron IPC');
-      const ipcRenderer = (window as any).ipcRenderer || (window as any).electron?.ipcRenderer;
-      if (ipcRenderer) {
-        const records = await ipcRenderer.invoke('getGachaRecords', { uid, game });
+      const ipcRenderer = (window as any).electron?.ipcRenderer;
+      if (ipcRenderer && typeof ipcRenderer.invoke === 'function') {
+        const records = await ipcRenderer.invoke('getGachaRecords', uid, game);
         return records;
       }
     }

@@ -64,7 +64,8 @@ export function GachaAnalyzer({ currentGame, uid, externalRecords, loading: exte
         [GameType.GENSHIN]: 'genshin',
         [GameType.STARRAIL]: 'starrail',
         [GameType.ZENLESS]: 'zenless',
-        [GameType.WUTHERING]: 'starrail' // 鸣潮暂时使用 starrail 类型
+        [GameType.WUTHERING]: 'starrail', // 鸣潮暂时使用 starrail 类型
+        [GameType.ENDFIELD]: 'starrail' // 明日方舟：终末地暂时使用 starrail 类型
       };
 
       const records = await GachaService.getRecordsFromLocal(gameTypeMap[currentGame], uid);
@@ -132,7 +133,8 @@ export function GachaAnalyzer({ currentGame, uid, externalRecords, loading: exte
     [GameType.GENSHIN]: 'genshin',
     [GameType.STARRAIL]: 'starrail',
     [GameType.ZENLESS]: 'zenless',
-    [GameType.WUTHERING]: 'starrail' // 鸣潮暂时使用 starrail 类型
+    [GameType.WUTHERING]: 'starrail', // 鸣潮暂时使用 starrail 类型
+    [GameType.ENDFIELD]: 'starrail' // 明日方舟：终末地暂时使用 starrail 类型
   };
 
   // 按卡池分组记录

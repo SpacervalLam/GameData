@@ -12,11 +12,17 @@ import * as path from 'path';
 import { getGachaConfig, generateProbabilityCurve } from './utils/gachaProbability';
 import { getCharacterName, getCharacterEnglishName, getArtifactName, getCharacterElement, getSkillIconUrls, getConstellationIconUrls, getHsrRelicSetName, getHsrRelicIcon, getHsrAvatarCutin, getHsrAvatarIcon } from './utils/localization';
 
+// 检查是否在 Electron 环境中
+const isElectron = typeof window !== 'undefined' && (window as any).electron;
+
+
 
 
 // 导入样式
 import './App.css';
 import './App.hsr.css';
+
+
 
 
 
@@ -50,18 +56,62 @@ const getSplashFallbackUrl = (englishName: string) => `${IMAGE_CDN.splash.fallba
 // 通用兜底图：原未知头像URL（保留原代码的稳定兜底）
 const DEFAULT_AVATAR = `${IMAGE_CDN.avatar}/UI_AvatarIcon_Unknown.png`;
 
-// 检查是否在 Electron 环境中
-const isElectron = typeof window !== 'undefined' && (window as any).electron;
-
 function App() {
   const [currentGame, setCurrentGame] = useState<GameType>(GameType.GENSHIN);
-  const [uid, setUid] = useState('');
-  const [gachaUrl, setGachaUrl] = useState('');
-  const [playerData, setPlayerData] = useState<any>(null);
-  const [gachaRecords, setGachaRecords] = useState<any[]>([]);
+  // 按游戏类型缓存状态
+  const [gameStates, setGameStates] = useState<Record<GameType, {
+    uid: string;
+    gachaUrl: string;
+    playerData: any;
+    gachaRecords: any[];
+    gachaQueryMode: 'uid' | 'url';
+  }>>({
+    [GameType.GENSHIN]: {
+      uid: '',
+      gachaUrl: '',
+      playerData: null,
+      gachaRecords: [],
+      gachaQueryMode: 'url'
+    },
+    [GameType.STARRAIL]: {
+      uid: '',
+      gachaUrl: '',
+      playerData: null,
+      gachaRecords: [],
+      gachaQueryMode: 'url'
+    },
+    [GameType.ZENLESS]: {
+      uid: '',
+      gachaUrl: '',
+      playerData: null,
+      gachaRecords: [],
+      gachaQueryMode: 'url'
+    },
+    [GameType.WUTHERING]: {
+      uid: '',
+      gachaUrl: '',
+      playerData: null,
+      gachaRecords: [],
+      gachaQueryMode: 'url'
+    },
+    [GameType.ENDFIELD]: {
+      uid: '',
+      gachaUrl: '',
+      playerData: null,
+      gachaRecords: [],
+      gachaQueryMode: 'url'
+    }
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [gachaQueryMode, setGachaQueryMode] = useState<'uid' | 'url'>('url');
+  
+  // 从缓存中获取当前游戏的状态
+  const currentGameState = gameStates[currentGame];
+  const [uid, setUid] = useState(currentGameState.uid);
+  const [gachaUrl, setGachaUrl] = useState(currentGameState.gachaUrl);
+  const [playerData, setPlayerData] = useState(currentGameState.playerData);
+  const [gachaRecords, setGachaRecords] = useState(currentGameState.gachaRecords);
+  const [gachaQueryMode, setGachaQueryMode] = useState<'uid' | 'url'>(currentGameState.gachaQueryMode);
 
   const [selectedAvatarId, setSelectedAvatarId] = useState<number | null>(null);
   // ========== 优化3：新增立绘加载状态 ==========
@@ -76,18 +126,29 @@ function App() {
     [GameType.GENSHIN]: null,
     [GameType.STARRAIL]: null,
     [GameType.ZENLESS]: null,
-    [GameType.WUTHERING]: null
+    [GameType.WUTHERING]: null,
+    [GameType.ENDFIELD]: null
   });
   // 游戏是否已找到的状态
   const [gamesFound, setGamesFound] = useState(false);
-  // 菜单是否打开的状态
   const [menuOpen, setMenuOpen] = useState(false);
   const [showGameSettings, setShowGameSettings] = useState(false);
+  const [showGachaAlert, setShowGachaAlert] = useState(false);
   // 当前选中的设置页面
   const [selectedSettingsTab, setSelectedSettingsTab] = useState('basic');
   const [gamePath, setGamePath] = useState<string | null>(null);
   // 侧边栏是否收缩的状态
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  // 侧边栏拖动状态
+  const [isSidebarDragging, setIsSidebarDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  
+  // 从网络获取的大图URL
+  const [bannerImageUrl, setBannerImageUrl] = useState<string | null>(null);
+  // Banner 图片本地缓存
+  const [bannerCache, setBannerCache] = useState<Record<string, string>>({});
+  // 数据获取模式状态
+  const [dataFetchMode, setDataFetchMode] = useState<boolean>(false);
   
   // 星穹铁道元数据状态
   const [hsrData, setHsrData] = useState({
@@ -109,27 +170,8 @@ function App() {
     loaded: false
   });
 
-  // 最后一次游玩日期
-  const [lastPlayedDate, setLastPlayedDate] = useState('2026-03-03');
+  // 游戏大小
   const [gameSize, setGameSize] = useState('0 GB');
-
-  // 获取最后一次游玩日期
-  useEffect(() => {
-    const loadLastPlayedDate = async () => {
-      try {
-        if (window.electron?.ipcRenderer) {
-          const date = await window.electron.ipcRenderer.invoke('getLastPlayedDate', 'genshin');
-          if (date) {
-            setLastPlayedDate(date);
-          }
-        }
-      } catch (error) {
-        console.error('Error loading last played date:', error);
-      }
-    };
-
-    loadLastPlayedDate();
-  }, []);
 
   // 加载星穹铁道元数据
   useEffect(() => {
@@ -271,6 +313,62 @@ function App() {
     return () => clearInterval(interval);
   }, []);
 
+  // 初始化时预加载所有游戏的banner缓存
+  useEffect(() => {
+    const preloadAllBanners = async () => {
+      if ((window as any).myAPI) {
+        try {
+          const bannerPromises = [
+            (async () => {
+              const url = await (window as any).myAPI.fetchBanner();
+              return { game: GameType.GENSHIN, url };
+            })(),
+            (async () => {
+              const url = await (window as any).myAPI.fetchSrBanner();
+              return { game: GameType.STARRAIL, url };
+            })(),
+            (async () => {
+              const url = await (window as any).myAPI.fetchZzzBanner();
+              return { game: GameType.ZENLESS, url };
+            })(),
+            (async () => {
+              const url = await (window as any).myAPI.fetchWwBanner();
+              return { game: GameType.WUTHERING, url };
+            })(),
+            (async () => {
+              const url = await (window as any).myAPI.fetchEndfieldBanner();
+              return { game: GameType.ENDFIELD, url };
+            })()
+          ];
+
+          const results = await Promise.all(bannerPromises);
+          const newBannerCache: Record<string, string> = {};
+          results.forEach(result => {
+            if (result.url) {
+              newBannerCache[result.game] = result.url;
+            }
+          });
+          setBannerCache(newBannerCache);
+          // 设置当前游戏的banner
+          if (newBannerCache[currentGame]) {
+            setBannerImageUrl(newBannerCache[currentGame]);
+          }
+        } catch (error) {
+          console.error('预加载banner失败:', error);
+        }
+      }
+    };
+
+    preloadAllBanners();
+  }, []); // 只在初始化时执行一次
+
+  // 当当前游戏变化时，直接从缓存中获取banner
+  useEffect(() => {
+    if (bannerCache[currentGame]) {
+      setBannerImageUrl(bannerCache[currentGame]);
+    }
+  }, [currentGame, bannerCache]);
+
   // 加载游戏图标
   useEffect(() => {
     // 首先从本地存储加载游戏信息
@@ -285,21 +383,25 @@ function App() {
                 [GameType.GENSHIN]: null,
                 [GameType.STARRAIL]: null,
                 [GameType.ZENLESS]: null,
-                [GameType.WUTHERING]: null
+                [GameType.WUTHERING]: null,
+                [GameType.ENDFIELD]: null
               };
               
               games.forEach((game: any) => {
-                if (game.name === '原神') {
+                if (game.name === GAME_NAMES[GameType.GENSHIN]) {
                   icons[GameType.GENSHIN] = game.iconBase64 || null;
                 }
-                if (game.name === '崩坏：星穹铁道') {
+                if (game.name === GAME_NAMES[GameType.STARRAIL]) {
                   icons[GameType.STARRAIL] = game.iconBase64 || null;
                 }
-                if (game.name === '绝区零') {
+                if (game.name === GAME_NAMES[GameType.ZENLESS]) {
                   icons[GameType.ZENLESS] = game.iconBase64 || null;
                 }
-                if (game.name === '鸣潮') {
+                if (game.name === GAME_NAMES[GameType.WUTHERING]) {
                   icons[GameType.WUTHERING] = game.iconBase64 || null;
+                }
+                if (game.name === GAME_NAMES[GameType.ENDFIELD]) {
+                  icons[GameType.ENDFIELD] = game.iconBase64 || null;
                 }
               });
               
@@ -309,25 +411,31 @@ function App() {
               let currentGamePath: string | null = null;
               let currentGameSize: string = '0 GB';
               games.forEach((game: any) => {
-                if (game.name === '原神' && currentGame === GameType.GENSHIN) {
+                if (game.name === GAME_NAMES[GameType.GENSHIN] && currentGame === GameType.GENSHIN) {
                   currentGamePath = game.installRoot || null;
                   if (game.size) {
                     currentGameSize = game.size;
                   }
                 }
-                if (game.name === '崩坏：星穹铁道' && currentGame === GameType.STARRAIL) {
+                if (game.name === GAME_NAMES[GameType.STARRAIL] && currentGame === GameType.STARRAIL) {
                   currentGamePath = game.installRoot || null;
                   if (game.size) {
                     currentGameSize = game.size;
                   }
                 }
-                if (game.name === '绝区零' && currentGame === GameType.ZENLESS) {
+                if (game.name === GAME_NAMES[GameType.ZENLESS] && currentGame === GameType.ZENLESS) {
                   currentGamePath = game.installRoot || null;
                   if (game.size) {
                     currentGameSize = game.size;
                   }
                 }
-                if (game.name === '鸣潮' && currentGame === GameType.WUTHERING) {
+                if (game.name === GAME_NAMES[GameType.WUTHERING] && currentGame === GameType.WUTHERING) {
+                  currentGamePath = game.installRoot || null;
+                  if (game.size) {
+                    currentGameSize = game.size;
+                  }
+                }
+                if (game.name === GAME_NAMES[GameType.ENDFIELD] && currentGame === GameType.ENDFIELD) {
                   currentGamePath = game.installRoot || null;
                   if (game.size) {
                     currentGameSize = game.size;
@@ -346,132 +454,158 @@ function App() {
               // 本地存储中有数据，直接从Electron获取最新信息
               fetchGamesFromElectron();
             } catch (parseError) {
-              // 解析失败，从默认路径加载
-              loadGameIcons();
+              console.error('解析本地存储游戏信息失败:', parseError);
+              // 解析失败，设置 gamesFound 为 false
+              setGamesFound(false);
               // 然后从Electron获取游戏信息
               fetchGamesFromElectron();
             }
           } else {
-            // 本地存储中没有数据，从默认路径加载
-            loadGameIcons();
+            // 本地存储中没有数据，设置 gamesFound 为 false
+            setGamesFound(false);
             // 然后从Electron获取游戏信息
             fetchGamesFromElectron();
           }
         } else {
-          // 本地存储不可用，从默认路径加载
-          loadGameIcons();
+          // 本地存储不可用，设置 gamesFound 为 false
+          setGamesFound(false);
           // 然后从Electron获取游戏信息
           fetchGamesFromElectron();
         }
       } catch (error) {
-        // 加载失败，从默认路径加载
-        loadGameIcons();
+        console.error('加载本地存储游戏信息失败:', error);
+        // 加载失败，设置 gamesFound 为 false
+        setGamesFound(false);
         // 然后从Electron获取游戏信息
         fetchGamesFromElectron();
       }
-    };
-    
-    const loadGameIcons = () => {
-      const icons: Record<GameType, string | null> = {
-        [GameType.GENSHIN]: null,
-        [GameType.STARRAIL]: null,
-        [GameType.ZENLESS]: null,
-        [GameType.WUTHERING]: null
-      };
-      
-      // 遍历所有游戏类型
-      Object.values(GameType).forEach((gameType) => {
-        const gameInfo = findGameLauncher(gameType);
-        if (gameInfo) {
-          icons[gameType] = gameInfo.icon;
-        } else {
-          icons[gameType] = null;
-        }
-      });
-      
-      setGameIcons(icons);
     };
     
     // 首先从本地存储加载
     loadGamesFromLocalStorage();
   }, []); // 空依赖数组，确保只在应用启动时执行一次
   
-  // 从Electron主进程获取游戏信息
-  const fetchGamesFromElectron = async () => {
-    if (isElectron) {
-      try {
-        const games = await (window as any).electron.ipcRenderer.invoke('findGames');
-        // 设置游戏找到状态
-        setGamesFound(games.length > 0);
-        // 更新游戏图标
-        const icons: Record<GameType, string | null> = {
-          [GameType.GENSHIN]: null,
-          [GameType.STARRAIL]: null,
-          [GameType.ZENLESS]: null,
-          [GameType.WUTHERING]: null
-        };
-        
-        // 查找当前游戏的路径
-        let currentGamePath: string | null = null;
-        let currentGameSize: string = '0 GB';
-        games.forEach((game: any) => {
-          // 这里的 game.name 必须与 main.cjs 中 GAME_RULES 的 name 严格一致
-          if (game.name === '原神') {
-            icons[GameType.GENSHIN] = game.iconBase64 || null;
-            if (currentGame === GameType.GENSHIN) {
-              currentGamePath = game.installRoot || null;
-              if (game.size) {
-                currentGameSize = game.size;
-              }
+  // 游戏名称常量
+  const GAME_NAMES = {
+    [GameType.GENSHIN]: '原神',
+    [GameType.STARRAIL]: '崩坏：星穹铁道',
+    [GameType.ZENLESS]: '绝区零',
+    [GameType.WUTHERING]: '鸣潮',
+    [GameType.ENDFIELD]: '明日方舟：终末地'
+  };
+
+  // 从后端获取游戏信息
+  const fetchGamesFromElectron = useCallback(async () => {
+    try {
+      console.log('开始获取游戏信息');
+      console.log('isElectron:', isElectron);
+      console.log('window.electron:', (window as any).electron);
+      console.log('window.myAPI:', (window as any).myAPI);
+      
+      let games = [];
+      // 优先使用 myAPI
+      if ((window as any).myAPI?.findGames) {
+        console.log('使用 myAPI');
+        games = await (window as any).myAPI.findGames();
+      }
+      else {
+        console.log('没有找到可用的 API');
+      }
+      
+      console.log('后端返回的游戏列表:', games);
+      // 设置游戏找到状态
+      setGamesFound(games.length > 0);
+      // 更新游戏图标
+      const icons: Record<GameType, string | null> = {
+        [GameType.GENSHIN]: null,
+        [GameType.STARRAIL]: null,
+        [GameType.ZENLESS]: null,
+        [GameType.WUTHERING]: null,
+        [GameType.ENDFIELD]: null
+      };
+      
+      // 查找当前游戏的路径
+      let currentGamePath: string | null = null;
+      let currentGameSize: string = '0 GB';
+      games.forEach((game: any) => {
+        // 这里的 game.name 必须与 main.cjs 中 GAME_RULES 的 name 严格一致
+        if (game.name === GAME_NAMES[GameType.GENSHIN]) {
+          icons[GameType.GENSHIN] = game.iconBase64 || null;
+          if (currentGame === GameType.GENSHIN) {
+            currentGamePath = game.installRoot || null;
+            if (game.size) {
+              currentGameSize = game.size;
             }
           }
-          if (game.name === '崩坏：星穹铁道') {
-            icons[GameType.STARRAIL] = game.iconBase64 || null;
-            if (currentGame === GameType.STARRAIL) {
-              currentGamePath = game.installRoot || null;
-              if (game.size) {
-                currentGameSize = game.size;
-              }
-            }
-          }
-          if (game.name === '绝区零') {
-            icons[GameType.ZENLESS] = game.iconBase64 || null;
-            if (currentGame === GameType.ZENLESS) {
-              currentGamePath = game.installRoot || null;
-              if (game.size) {
-                currentGameSize = game.size;
-              }
-            }
-          }
-          if (game.name === '鸣潮') {
-            icons[GameType.WUTHERING] = game.iconBase64 || null;
-            if (currentGame === GameType.WUTHERING) {
-              currentGamePath = game.installRoot || null;
-              if (game.size) {
-                currentGameSize = game.size;
-              }
-            }
-          }
-        });
-        setGameIcons(icons);
-        
-        // 更新当前游戏路径和大小
-        if (currentGamePath) {
-          setGamePath(currentGamePath);
         }
-        setGameSize(currentGameSize);
-        
-        // 保存游戏信息到本地存储
-        try {
-          localStorage.setItem('gameCache', JSON.stringify(games));
-        } catch (error) {
-          console.error('保存游戏信息到本地存储失败:', error);
+        if (game.name === GAME_NAMES[GameType.STARRAIL]) {
+          icons[GameType.STARRAIL] = game.iconBase64 || null;
+          if (currentGame === GameType.STARRAIL) {
+            currentGamePath = game.installRoot || null;
+            if (game.size) {
+              currentGameSize = game.size;
+            }
+          }
+        }
+        if (game.name === GAME_NAMES[GameType.ZENLESS]) {
+          icons[GameType.ZENLESS] = game.iconBase64 || null;
+          if (currentGame === GameType.ZENLESS) {
+            currentGamePath = game.installRoot || null;
+            if (game.size) {
+              currentGameSize = game.size;
+            }
+          }
+        }
+        if (game.name === GAME_NAMES[GameType.WUTHERING]) {
+          icons[GameType.WUTHERING] = game.iconBase64 || null;
+          if (currentGame === GameType.WUTHERING) {
+            currentGamePath = game.installRoot || null;
+            if (game.size) {
+              currentGameSize = game.size;
+            }
+          }
+        }
+        if (game.name === GAME_NAMES[GameType.ENDFIELD]) {
+          icons[GameType.ENDFIELD] = game.iconBase64 || null;
+          if (currentGame === GameType.ENDFIELD) {
+            currentGamePath = game.installRoot || null;
+            if (game.size) {
+              currentGameSize = game.size;
+            }
+          }
+        }
+      });
+      
+      console.log('匹配后的图标:', icons);
+      console.log('当前游戏路径:', currentGamePath);
+      console.log('当前游戏大小:', currentGameSize);
+      setGameIcons(icons);
+      
+      // 更新当前游戏路径和大小
+      if (currentGamePath) {
+        setGamePath(currentGamePath);
+      }
+      setGameSize(currentGameSize);
+      
+      // 保存游戏信息到本地存储
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const gamesToCache = games.map((game: any) => {
+            // 仅保留小尺寸图标（或压缩），避免 localStorage 超限
+            const icon = game.iconBase64?.length < 100000 ? game.iconBase64 : null;
+            return { ...game, iconBase64: icon };
+          });
+          localStorage.setItem('gameCache', JSON.stringify(gamesToCache));
         }
       } catch (error) {
-        console.error('获取游戏信息失败:', error);
+        console.error('保存游戏信息到本地存储失败:', error);
       }
+    } catch (error) {
+      console.error('获取游戏信息失败:', error);
+      // 兜底：不使用默认路径，保持为 null
+      // 没找到就是未设置
     }
-  };
+  }, [currentGame]);
 
 
 
@@ -504,51 +638,34 @@ function App() {
     }
   }, [inputsVisible]);
   
-  // 当当前游戏变化时，更新游戏路径和大小
+  // 当当前游戏变化时，从本地缓存更新游戏路径和大小，避免重新获取
   useEffect(() => {
-    try {
+    // 从本地存储中获取游戏信息，避免每次切换都调用IPC
+    if (typeof localStorage !== 'undefined') {
       const storedGames = localStorage.getItem('gameCache');
       if (storedGames) {
-        const games = JSON.parse(storedGames);
-        let currentGamePath: string | null = null;
-        let currentGameSize: string = '0 GB';
-        
-        games.forEach((game: any) => {
-          if (game.name === '原神' && currentGame === GameType.GENSHIN) {
-            currentGamePath = game.installRoot || null;
-            if (game.size) {
-              currentGameSize = game.size;
+        try {
+          const games = JSON.parse(storedGames);
+          // 查找当前游戏的路径和大小
+          let currentGamePath: string | null = null;
+          let currentGameSize: string = '0 GB';
+          games.forEach((game: any) => {
+            if (game.name === GAME_NAMES[currentGame]) {
+              currentGamePath = game.installRoot || null;
+              if (game.size) {
+                currentGameSize = game.size;
+              }
             }
+          });
+          
+          if (currentGamePath) {
+            setGamePath(currentGamePath);
           }
-          if (game.name === '崩坏：星穹铁道' && currentGame === GameType.STARRAIL) {
-            currentGamePath = game.installRoot || null;
-            if (game.size) {
-              currentGameSize = game.size;
-            }
-          }
-          if (game.name === '绝区零' && currentGame === GameType.ZENLESS) {
-            currentGamePath = game.installRoot || null;
-            if (game.size) {
-              currentGameSize = game.size;
-            }
-          }
-          if (game.name === '鸣潮' && currentGame === GameType.WUTHERING) {
-            currentGamePath = game.installRoot || null;
-            if (game.size) {
-              currentGameSize = game.size;
-            }
-          }
-        });
-        
-        if (currentGamePath) {
-          setGamePath(currentGamePath);
-          console.log('当前游戏路径更新为:', currentGamePath);
+          setGameSize(currentGameSize);
+        } catch (parseError) {
+          console.error('解析本地存储游戏信息失败:', parseError);
         }
-        setGameSize(currentGameSize);
-        console.log('当前游戏大小更新为:', currentGameSize);
       }
-    } catch (error) {
-      console.error('从本地存储加载游戏路径和大小失败:', error);
     }
   }, [currentGame]);
 
@@ -574,6 +691,39 @@ function App() {
 
   const handleMouseUp = () => {
     setIsDragging(false);
+  };
+
+  // 侧边栏拖动事件处理函数
+  const handleSidebarMouseDown = (e: React.MouseEvent) => {
+    setIsSidebarDragging(true);
+    setStartX(e.clientX);
+  };
+
+  const handleSidebarMouseMove = (e: React.MouseEvent) => {
+    if (isSidebarDragging) {
+      const deltaX = e.clientX - startX;
+      // 提高灵敏度，减小阈值到15px
+      // 向右拖动超过15px，展开侧边栏
+      if (deltaX > 15) {
+        setSidebarCollapsed(false);
+        // 不结束拖动状态，允许继续来回拖拽
+        setStartX(e.clientX); // 重置起始位置
+      }
+      // 向左拖动超过15px，收缩侧边栏
+      if (deltaX < -15) {
+        setSidebarCollapsed(true);
+        // 不结束拖动状态，允许继续来回拖拽
+        setStartX(e.clientX); // 重置起始位置
+      }
+    }
+  };
+
+  const handleSidebarMouseUp = () => {
+    setIsSidebarDragging(false);
+  };
+
+  const handleSidebarMouseLeave = () => {
+    setIsSidebarDragging(false);
   };
 
   // 添加联动悬浮效果的事件处理
@@ -617,7 +767,7 @@ function App() {
   }, [selectedAvatarId]);
 
   // 处理玩家数据获取
-  const handleGetPlayerData = async () => {
+  const handleGetPlayerData = useCallback(async () => {
     if (!uid) {
       setError('请输入玩家 UID');
       return;
@@ -625,6 +775,7 @@ function App() {
     
     setLoading(true);
     setError(null);
+    setDataFetchMode(true);
     
     try {
       // 只获取完整数据
@@ -636,16 +787,17 @@ function App() {
       setTimeout(() => {
         setPlayerData({...fullData});
       }, 100);
+      // 保持在数据获取模式，以便在获取数据后仍然能显示玩家信息
     } catch (err: any) {
       setError(err.message || '获取玩家数据失败');
       console.error(err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [uid, currentGame]);
 
   // 处理抽卡记录获取
-  const handleGetGachaRecords = async () => {
+  const handleGetGachaRecords = useCallback(async () => {
     if (gachaQueryMode === 'url' && !gachaUrl) {
       setError('请输入抽卡记录 URL');
       return;
@@ -658,6 +810,7 @@ function App() {
     
     setLoading(true);
     setError(null);
+    setDataFetchMode(true);
     
     try {
       if (gachaQueryMode === 'url') {
@@ -678,7 +831,8 @@ function App() {
           [GameType.GENSHIN]: 'genshin',
           [GameType.STARRAIL]: 'starrail',
           [GameType.ZENLESS]: 'zenless',
-          [GameType.WUTHERING]: 'starrail' // 鸣潮暂时使用 starrail 类型
+          [GameType.WUTHERING]: 'starrail', // 鸣潮暂时使用 starrail 类型
+          [GameType.ENDFIELD]: 'starrail' // 明日方舟：终末地暂时使用 starrail 类型
         };
         const records = await GachaService.getRecordsFromUrl(gachaUrl, gameTypeMap[currentGame], uid);
         setGachaRecords(records);
@@ -689,14 +843,16 @@ function App() {
           [GameType.GENSHIN]: 'genshin',
           [GameType.STARRAIL]: 'starrail',
           [GameType.ZENLESS]: 'zenless',
-          [GameType.WUTHERING]: 'starrail' // 鸣潮暂时使用 starrail 类型
+          [GameType.WUTHERING]: 'starrail', // 鸣潮暂时使用 starrail 类型
+          [GameType.ENDFIELD]: 'starrail' // 明日方舟：终末地暂时使用 starrail 类型
         };
         const gameType = gameTypeMap[currentGame];
         
         // 1. 先从本地存储获取数据并显示
         console.log('Getting gacha records from local storage');
         const localRecords = await getStoredGachaRecords(uid, currentGame);
-        if (localRecords.length > 0) {
+        let hasData = localRecords.length > 0;
+        if (hasData) {
           console.log(`Found ${localRecords.length} records in local storage`);
           setGachaRecords(localRecords);
         }
@@ -710,10 +866,15 @@ function App() {
             setGachaRecords(localFileRecords);
             await saveGachaRecords(uid, currentGame, localFileRecords);
             console.log('Saved records to local storage');
+            hasData = true;
           }
-        } catch (error) {
+        } catch (error: any) {
           console.error('Error getting records from local file system:', error);
-          // 即使从本地文件系统获取失败，也继续执行
+        }
+        
+        // 如果没有获取到任何数据，显示提示框
+        if (!hasData) {
+          setShowGachaAlert(true);
         }
       }
     } catch (err: any) {
@@ -722,13 +883,506 @@ function App() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [uid, gachaUrl, gachaQueryMode, currentGame]);
 
   // 获取概率曲线数据
-  const getProbabilityCurve = () => {
+  const getProbabilityCurve = useCallback(() => {
     const config = getGachaConfig(currentGame);
     return generateProbabilityCurve(config);
+  }, [currentGame]);
+
+// 优化：将星铁和绝区零的复杂计算移到独立函数中
+const calculateStarrailAvatar = (detail: any, hsrData: any, playerData: any) => {
+  // ===================== 1. 初始化基础数据（严格对齐星铁公式）=====================
+  // 基础属性结构：{ base: 基础白值, flat: 固定加成, percent: 百分比加成 }
+  const baseStats = {
+    HP: { base: 0, flat: 0, percent: 0 },
+    Attack: { base: 0, flat: 0, percent: 0 },
+    Defence: { base: 0, flat: 0, percent: 0 },
+    Speed: { base: 0, flat: 0, percent: 0 },
   };
+
+  // 百分比属性结构（基础值+额外加成）
+  const percentStats = {
+    CriticalChance: { base: 0.05, add: 0 }, // 全角色基础暴击率5%
+    CriticalDamage: { base: 0.5, add: 0 },   // 全角色基础暴伤50%
+    BreakDamageAddedRatio: { base: 0, add: 0 },
+    StatusResistance: { base: 0, add: 0 },
+    StatusProbability: { base: 0, add: 0 },
+    SPRatioBase: { base: 1.0, add: 0 }, // 基础能量恢复100%
+    HealExp: { base: 0, add: 0 },
+    // 全元素增伤
+    QuantumAddedRatio: { base: 0, add: 0 },
+    FireAddedRatio: { base: 0, add: 0 },
+    IceAddedRatio: { base: 0, add: 0 },
+    ThunderAddedRatio: { base: 0, add: 0 },
+    WindAddedRatio: { base: 0, add: 0 },
+    ImaginaryAddedRatio: { base: 0, add: 0 },
+    PhysicalAddedRatio: { base: 0, add: 0 },
+  };
+
+  // ===================== 2. 加载角色基础白值（从元数据，无修改）=====================
+  const avatarData = hsrData.avatars ? hsrData.avatars[detail.avatarId] : null;
+  const promotion = detail.promotion || 0;
+  const level = detail.level || 80;
+  let promoData = null;
+  if (avatarData && avatarData.Promotion && avatarData.Promotion[promotion]) {
+    promoData = avatarData.Promotion[promotion];
+    baseStats.HP.base = promoData.HPBase + (promoData.HPAdd || 0) * (level - 1);
+    baseStats.Attack.base = promoData.AttackBase + (promoData.AttackAdd || 0) * (level - 1);
+    baseStats.Defence.base = promoData.DefenceBase + (promoData.DefenceAdd || 0) * (level - 1);
+    baseStats.Speed.base = promoData.SpeedBase || 100;
+  }
+
+  // ===================== 3. 叠加光锥基础属性（移除触发型buff，仅保留常驻）=====================
+  let lightConeTid = null;
+  let lightConePromotion = 0;
+  let lightConeLevel = 80;
+  let weaponData = null;
+  if (detail.equipment) {
+    lightConeTid = detail.equipment.tid;
+    lightConePromotion = detail.equipment.promotion || 0;
+    lightConeLevel = detail.equipment.level || 80;
+    weaponData = hsrData.weapons ? hsrData.weapons[lightConeTid] : null;
+    
+    // 光锥基础白值叠加（无修改）
+    if (weaponData && weaponData.Promotion && weaponData.Promotion[lightConePromotion]) {
+      const weaponPromo = weaponData.Promotion[lightConePromotion];
+      baseStats.HP.base += weaponPromo.BaseHP + (weaponPromo.BaseHPAdd || 0) * (lightConeLevel - 1);
+      baseStats.Attack.base += weaponPromo.BaseAttack + (weaponPromo.BaseAttackAdd || 0) * (lightConeLevel - 1);
+      baseStats.Defence.base += weaponPromo.BaseDefence + (weaponPromo.BaseDefenceAdd || 0) * (lightConeLevel - 1);
+    } else if (detail.equipment._flat && detail.equipment._flat.props) {
+      // 从_flat中获取光锥属性
+      detail.equipment._flat.props.forEach((prop: any) => {
+        const { type, value } = prop;
+        const val = Number(value) || 0;
+        switch (type) {
+          case 'BaseHP': baseStats.HP.base += val; break;
+          case 'BaseAttack': baseStats.Attack.base += val; break;
+          case 'BaseDefence': baseStats.Defence.base += val; break;
+        }
+      });
+    }
+
+    // 仅保留光锥无条件常驻加成，移除所有触发型buff
+    const lightConeRank = detail.equipment.rank || 1;
+    // 从weapons.json中读取光锥效果
+    if (weaponData && weaponData.EquipmentSkill && weaponData.EquipmentSkill[lightConeRank] && weaponData.EquipmentSkill[lightConeRank].props) {
+      const skillProps = weaponData.EquipmentSkill[lightConeRank].props;
+      Object.entries(skillProps).forEach(([propType, value]) => {
+        const val = Number(value) || 0;
+        switch (propType) {
+          case 'HPAddedRatio': baseStats.HP.percent += val; break;
+          case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
+          case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
+          case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
+          case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
+          case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
+          case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
+          case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
+          case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
+          case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
+          case 'HealExpBase': percentStats.HealExp.add += val; break;
+          case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
+          case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
+          case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
+          case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
+          case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
+          case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
+          case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
+        }
+      });
+    }
+  }
+
+  // ===================== 4. 累加遗器属性（修复：补全属性映射，移除错误累加）=====================
+  if (detail.relicList) {
+    detail.relicList.forEach((relic: any) => {
+      if (relic._flat && relic._flat.props) {
+        relic._flat.props.forEach((prop: any) => {
+          const { type, value } = prop;
+          const val = Number(value) || 0;
+          
+          switch (type) {
+            // 固定值属性
+            case 'HPDelta': baseStats.HP.flat += val; break;
+            case 'AttackDelta': baseStats.Attack.flat += val; break;
+            case 'DefenceDelta': baseStats.Defence.flat += val; break;
+            case 'SpeedDelta': baseStats.Speed.flat += val; break;
+            // 百分比属性
+            case 'HPAddedRatio': baseStats.HP.percent += val; break;
+            case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
+            case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
+            case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
+            // 暴击/暴伤
+            case 'CriticalChance':
+            case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
+            case 'CriticalDamage':
+            case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
+            // 功能性属性
+            case 'BreakDamageAddedRatio':
+            case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
+            case 'StatusResistance': percentStats.StatusResistance.add += val; break;
+            case 'StatusProbability': percentStats.StatusProbability.add += val; break;
+            case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
+            case 'HealExp':
+            case 'HealExpBase': percentStats.HealExp.add += val; break;
+            // 全元素增伤
+            case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
+            case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
+            case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
+            case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
+            case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
+            case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
+            case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
+          }
+        });
+      }
+    });
+  }
+
+  // ===================== 5. 累加行迹/星魂属性（修复：补全全属性映射，无遗漏）=====================
+  // 行迹属性（全属性覆盖，无遗漏）
+  if (detail.skillTreeList) {
+    detail.skillTreeList.forEach(skillTree => {
+      const pointId = skillTree.pointId;
+      const level = skillTree.level;
+      const treeInfo = hsrData.tree ? hsrData.tree[pointId] : null;
+      if (treeInfo && treeInfo[level] && treeInfo[level].props) {
+        Object.entries(treeInfo[level].props).forEach(([propType, value]) => {
+          const val = Number(value) || 0;
+          switch (propType) {
+            case 'HPAddedRatio': baseStats.HP.percent += val; break;
+            case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
+            case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
+            case 'SpeedDelta': baseStats.Speed.flat += val; break;
+            case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
+            case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
+            case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
+            case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
+            case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
+            case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
+            case 'HealExpBase': percentStats.HealExp.add += val; break;
+            case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
+            // 全元素增伤覆盖
+            case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
+            case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
+            case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
+            case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
+            case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
+            case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
+            case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
+          }
+        });
+      }
+    });
+  }
+
+  // 星魂属性（仅添加无条件常驻面板加成，触发型一律不计入）
+  const rank = detail.rank || 0;
+  // 从ranks.json中读取星魂效果
+  if (hsrData.ranks && hsrData.ranks[detail.avatarId]) {
+    const rankData = hsrData.ranks[detail.avatarId];
+    for (let i = 1; i <= rank; i++) {
+      if (rankData[i] && rankData[i].props) {
+        Object.entries(rankData[i].props).forEach(([propType, value]) => {
+          const val = Number(value) || 0;
+          switch (propType) {
+            case 'HPAddedRatio': baseStats.HP.percent += val; break;
+            case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
+            case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
+            case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
+            case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
+            case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
+            case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
+            case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
+            case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
+            case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
+            case 'HealExpBase': percentStats.HealExp.add += val; break;
+            case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
+            case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
+            case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
+            case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
+            case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
+            case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
+            case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
+          }
+        });
+      }
+    }
+  }
+
+  // ===================== 6. 计算套装数量 ======================
+  // 修复：使用tid查找对应的遗器，获取SetID
+  const setCountMap = new Map<number, number>();
+  if (detail.relicList) {
+    detail.relicList.forEach((relic: any) => {
+      let setId = undefined;
+      if (relic.tid && hsrData.relics?.Items) {
+        const relicItem = hsrData.relics.Items[relic.tid.toString()];
+        if (relicItem) {
+          setId = relicItem.SetID;
+        }
+      }
+      if (setId !== undefined) {
+        setCountMap.set(setId, (setCountMap.get(setId) || 0) + 1);
+      }
+    });
+  }
+
+  // ===================== 7. 套装效果处理 ======================
+  const setBonus = {
+    HP: 0, Attack: 0, Defence: 0, Speed: 0,
+    CriticalChance: 0, CriticalDamage: 0, BreakDamage: 0,
+    EnergyRecharge: 0, StatusProbability: 0, StatusResistance: 0, HealExp: 0,
+    // 元素增伤统一存储，无重复累加
+    QuantumAddedRatio: 0, FireAddedRatio: 0, IceAddedRatio: 0,
+    ThunderAddedRatio: 0, WindAddedRatio: 0, ImaginaryAddedRatio: 0, PhysicalAddedRatio: 0
+  };
+
+  // 遍历套装，仅处理2/4件套无条件常驻效果，移除所有特殊战斗内逻辑
+  setCountMap.forEach((count, setId) => {
+    // 检查setId是否为undefined
+    if (setId === undefined) {
+      return;
+    }
+    const setIdStr = setId.toString();
+    const setData = hsrData.relics?.Sets ? hsrData.relics.Sets[setIdStr] : null;
+    if (!setData || !setData.SetSkills) return;
+
+    // 2件套效果
+    if (count >= 2 && setData.SetSkills['2']?.props) {
+      Object.entries(setData.SetSkills['2'].props).forEach(([propType, value]) => {
+        const val = Number(value) || 0;
+        // 【修复】switch无重复case，无穿透，每个case带break
+        switch (propType) {
+          case 'HPAddedRatio': setBonus.HP += val; break;
+          case 'AttackAddedRatio': setBonus.Attack += val; break;
+          case 'DefenceAddedRatio': setBonus.Defence += val; break;
+          case 'SpeedAddedRatio': setBonus.Speed += val; break;
+          case 'CriticalChanceBase': setBonus.CriticalChance += val; break;
+          case 'CriticalDamageBase': setBonus.CriticalDamage += val; break;
+          case 'BreakDamageAddedRatioBase': setBonus.BreakDamage += val; break;
+          case 'SPRatioBase': setBonus.EnergyRecharge += val; break;
+          case 'StatusProbabilityBase': setBonus.StatusProbability += val; break;
+          case 'StatusResistanceBase': setBonus.StatusResistance += val; break;
+          case 'HealExpBase': setBonus.HealExp += val; break;
+          case 'HealRatioBase': setBonus.HealExp += val; break;
+          // 元素增伤直接赋值到setBonus，无重复累加
+          case 'QuantumAddedRatio': setBonus.QuantumAddedRatio += val; break;
+          case 'FireAddedRatio': setBonus.FireAddedRatio += val; break;
+          case 'IceAddedRatio': setBonus.IceAddedRatio += val; break;
+          case 'ThunderAddedRatio': setBonus.ThunderAddedRatio += val; break;
+          case 'WindAddedRatio': setBonus.WindAddedRatio += val; break;
+          case 'ImaginaryAddedRatio': setBonus.ImaginaryAddedRatio += val; break;
+          case 'PhysicalAddedRatio': setBonus.PhysicalAddedRatio += val; break;
+        }
+      });
+    }
+
+    // 4件套效果
+    if (count >= 4 && setData.SetSkills['4']?.props) {
+      Object.entries(setData.SetSkills['4'].props).forEach(([propType, value]) => {
+        const val = Number(value) || 0;
+        switch (propType) {
+          case 'HPAddedRatio': setBonus.HP += val; break;
+          case 'AttackAddedRatio': setBonus.Attack += val; break;
+          case 'DefenceAddedRatio': setBonus.Defence += val; break;
+          case 'SpeedAddedRatio': setBonus.Speed += val; break;
+          case 'CriticalChanceBase': setBonus.CriticalChance += val; break;
+          case 'CriticalDamageBase': setBonus.CriticalDamage += val; break;
+          case 'BreakDamageAddedRatioBase': setBonus.BreakDamage += val; break;
+          case 'SPRatioBase': setBonus.EnergyRecharge += val; break;
+          case 'StatusProbabilityBase': setBonus.StatusProbability += val; break;
+          case 'StatusResistanceBase': setBonus.StatusResistance += val; break;
+          case 'HealExpBase': setBonus.HealExp += val; break;
+          case 'HealRatioBase': setBonus.HealExp += val; break;
+          case 'QuantumAddedRatio': setBonus.QuantumAddedRatio += val; break;
+          case 'FireAddedRatio': setBonus.FireAddedRatio += val; break;
+          case 'IceAddedRatio': setBonus.IceAddedRatio += val; break;
+          case 'ThunderAddedRatio': setBonus.ThunderAddedRatio += val; break;
+          case 'WindAddedRatio': setBonus.WindAddedRatio += val; break;
+          case 'ImaginaryAddedRatio': setBonus.ImaginaryAddedRatio += val; break;
+          case 'PhysicalAddedRatio': setBonus.PhysicalAddedRatio += val; break;
+        }
+      });
+    }
+  });
+
+  // ===================== 8. 计算最终属性（严格遵循星铁官方公式）=====================
+  // 基础属性最终公式：最终值 = 基础白值 × (1 + 自身百分比 + 套装百分比) + 固定值
+  const finalStats = {
+    HP: baseStats.HP.base * (1 + baseStats.HP.percent + setBonus.HP) + baseStats.HP.flat,
+    Attack: baseStats.Attack.base * (1 + baseStats.Attack.percent + setBonus.Attack) + baseStats.Attack.flat,
+    Defence: baseStats.Defence.base * (1 + baseStats.Defence.percent + setBonus.Defence) + baseStats.Defence.flat,
+    Speed: baseStats.Speed.base * (1 + baseStats.Speed.percent + setBonus.Speed) + baseStats.Speed.flat,
+  };
+
+  // 百分比属性最终公式：最终值 = 基础值 + 自身加成 + 套装加成
+  const finalPercentStats = {
+    CriticalChance: percentStats.CriticalChance.base + percentStats.CriticalChance.add + setBonus.CriticalChance,
+    CriticalDamage: percentStats.CriticalDamage.base + percentStats.CriticalDamage.add + setBonus.CriticalDamage,
+    BreakDamageAddedRatio: percentStats.BreakDamageAddedRatio.base + percentStats.BreakDamageAddedRatio.add + setBonus.BreakDamage,
+    StatusResistance: percentStats.StatusResistance.base + percentStats.StatusResistance.add + setBonus.StatusResistance,
+    StatusProbability: percentStats.StatusProbability.base + percentStats.StatusProbability.add + setBonus.StatusProbability,
+    SPRatioBase: percentStats.SPRatioBase.base + percentStats.SPRatioBase.add + setBonus.EnergyRecharge,
+    HealExp: percentStats.HealExp.base + percentStats.HealExp.add + setBonus.HealExp,
+    // 元素增伤最终值
+    QuantumAddedRatio: percentStats.QuantumAddedRatio.base + percentStats.QuantumAddedRatio.add + setBonus.QuantumAddedRatio,
+    FireAddedRatio: percentStats.FireAddedRatio.base + percentStats.FireAddedRatio.add + setBonus.FireAddedRatio,
+    IceAddedRatio: percentStats.IceAddedRatio.base + percentStats.IceAddedRatio.add + setBonus.IceAddedRatio,
+    ThunderAddedRatio: percentStats.ThunderAddedRatio.base + percentStats.ThunderAddedRatio.add + setBonus.ThunderAddedRatio,
+    WindAddedRatio: percentStats.WindAddedRatio.base + percentStats.WindAddedRatio.add + setBonus.WindAddedRatio,
+    ImaginaryAddedRatio: percentStats.ImaginaryAddedRatio.base + percentStats.ImaginaryAddedRatio.add + setBonus.ImaginaryAddedRatio,
+    PhysicalAddedRatio: percentStats.PhysicalAddedRatio.base + percentStats.PhysicalAddedRatio.add + setBonus.PhysicalAddedRatio,
+  };
+
+  // ===================== 9. 构建最终属性数组（对齐游戏显示格式）=====================
+  const properties = [];
+  // 基础属性渲染
+  Object.entries(finalStats).forEach(([type, totalValue]) => {
+    const base = baseStats[type as keyof typeof baseStats].base;
+    const flat = baseStats[type as keyof typeof baseStats].flat;
+    const percent = baseStats[type as keyof typeof baseStats].percent + (setBonus[type as keyof typeof setBonus] || 0);
+    const extraValue = base * percent + flat; // 绿字总值
+    
+    // 基础属性：生命、攻击、防御保留到个位，速度保留到个位
+    let extraValueFinal, totalValueFinal, decimal;
+    if (type === 'Speed') {
+      // 速度保留到个位（丢弃小数部分）
+      extraValueFinal = Math.floor(extraValue);
+      totalValueFinal = Math.floor(totalValue);
+      decimal = 0;
+    } else {
+      // 生命、攻击、防御保留到个位（丢弃小数部分）
+      extraValueFinal = Math.floor(extraValue);
+      totalValueFinal = Math.floor(totalValue);
+      decimal = 0;
+    }
+    
+    // 获取光锥基础数据
+    const weaponPromo = detail.equipment && weaponData && weaponData.Promotion && weaponData.Promotion[lightConePromotion] ? weaponData.Promotion[lightConePromotion] : null;
+    
+    properties.push({
+      type,
+      baseValue: base,
+      extraValue: extraValueFinal,
+      totalValue: totalValueFinal,
+      isFlat: true,
+      decimal: decimal,
+      // 添加详细计算数据
+      calculation: {
+        characterBase: promoData ? {
+          HP: promoData.HPBase + (promoData.HPAdd || 0) * (level - 1),
+          Attack: promoData.AttackBase + (promoData.AttackAdd || 0) * (level - 1),
+          Defence: promoData.DefenceBase + (promoData.DefenceAdd || 0) * (level - 1),
+          Speed: promoData.SpeedBase || 100
+        } : null,
+        lightConeBase: detail.equipment && weaponPromo ? {
+          HP: weaponPromo.BaseHP + (weaponPromo.BaseHPAdd || 0) * (lightConeLevel - 1),
+          Attack: weaponPromo.BaseAttack + (weaponPromo.BaseAttackAdd || 0) * (lightConeLevel - 1),
+          Defence: weaponPromo.BaseDefence + (weaponPromo.BaseDefenceAdd || 0) * (lightConeLevel - 1)
+        } : null,
+        relicFlat: baseStats[type as keyof typeof baseStats].flat,
+        relicPercent: baseStats[type as keyof typeof baseStats].percent,
+        setBonus: setBonus[type as keyof typeof setBonus] || 0,
+        totalPercent: percent
+      }
+    });
+  });
+
+  // 百分比属性渲染（仅显示有数值的）
+  Object.entries(finalPercentStats).forEach(([type, totalValue]) => {
+    if (totalValue <= 0 && type !== 'SPRatioBase') return;
+    
+    const base = percentStats[type as keyof typeof percentStats].base;
+    const add = percentStats[type as keyof typeof percentStats].add + (setBonus[type as keyof typeof setBonus] || 0);
+    
+    // 百分比属性：保留到0.1%（丢弃更小的小数部分）
+    const extraValueFinal = Math.floor(add * 1000) / 1000;
+    const totalValueFinal = Math.floor(totalValue * 1000) / 1000;
+    
+    properties.push({
+      type,
+      baseValue: base,
+      extraValue: add,
+      totalValue: totalValue,
+      isFlat: false,
+      decimal: 1,
+      // 添加详细计算数据
+      calculation: {
+        base: base,
+        relicAdd: percentStats[type as keyof typeof percentStats].add - (setBonus[type as keyof typeof setBonus] || 0),
+        setBonus: setBonus[type as keyof typeof setBonus] || 0,
+        totalAdd: add
+      }
+    });
+  });
+
+  return {
+    avatarId: detail.avatarId,
+    level: detail.level,
+    rank: detail.rank || 0,
+    equipment: detail.equipment,
+    relicList: detail.relicList,
+    properties: properties,
+    avatarDetailList: [detail],
+    detailInfo: playerData.detailInfo,
+    setCountMap: setCountMap,
+    // 调试用中间值，上线可删除
+    debug: { baseStats, setBonus, finalStats, finalPercentStats }
+  };
+};
+
+const calculateZenlessAvatar = (detail: any, playerData: any) => {
+  // 构建属性数组
+  const properties = [];
+  
+  // 基础属性
+  properties.push(
+    { name: '等级', value: detail.Level },
+    { name: '突破等级', value: detail.PromotionLevel },
+    { name: '心境等级', value: detail.TalentLevel }
+  );
+  
+  // 技能等级
+  const skillLevels = detail.SkillLevelList.map((skill: any) => {
+    const skillNames = ['基础攻击', '特殊攻击', '闪避', '终极技能', '核心技能', '辅助技能'];
+    return {
+      name: skillNames[skill.Index] || `技能 ${skill.Index}`,
+      level: skill.Level
+    };
+  });
+  
+  // 驱动盘
+  const driveDisks = detail.EquippedList.map((disk: any) => ({
+    id: disk.Equipment.Id,
+    name: `驱动盘 ${disk.Slot}`,
+    level: disk.Equipment.Level,
+    rarity: disk.Equipment.BreakLevel
+  }));
+  
+  // 武器
+  const weapon = detail.Weapon ? {
+    id: detail.Weapon.Id,
+    name: '武器',
+    level: detail.Weapon.Level,
+    breakLevel: detail.Weapon.BreakLevel
+  } : null;
+  
+  return {
+    avatarId: detail.Id,
+    level: detail.Level,
+    talentLevel: detail.TalentLevel,
+    promotionLevel: detail.PromotionLevel,
+    weapon: weapon,
+    driveDisks: driveDisks,
+    skillLevels: skillLevels,
+    properties: properties,
+    avatarList: [detail],
+    playerInfo: playerData.PlayerInfo
+  };
+};
 
 const selectedAvatar = useMemo(() => {
   if (!selectedAvatarId) return null;
@@ -739,445 +1393,7 @@ const selectedAvatar = useMemo(() => {
       (item: any) => item.avatarId === selectedAvatarId
     );
     if (detail) {
-      // ===================== 1. 初始化基础数据（严格对齐星铁公式）=====================
-      // 基础属性结构：{ base: 基础白值, flat: 固定加成, percent: 百分比加成 }
-      const baseStats = {
-        HP: { base: 0, flat: 0, percent: 0 },
-        Attack: { base: 0, flat: 0, percent: 0 },
-        Defence: { base: 0, flat: 0, percent: 0 },
-        Speed: { base: 0, flat: 0, percent: 0 },
-      };
-
-      // 百分比属性结构（基础值+额外加成）
-      const percentStats = {
-        CriticalChance: { base: 0.05, add: 0 }, // 全角色基础暴击率5%
-        CriticalDamage: { base: 0.5, add: 0 },   // 全角色基础暴伤50%
-        BreakDamageAddedRatio: { base: 0, add: 0 },
-        StatusResistance: { base: 0, add: 0 },
-        StatusProbability: { base: 0, add: 0 },
-        SPRatioBase: { base: 1.0, add: 0 }, // 基础能量恢复100%
-        HealExp: { base: 0, add: 0 },
-        // 全元素增伤
-        QuantumAddedRatio: { base: 0, add: 0 },
-        FireAddedRatio: { base: 0, add: 0 },
-        IceAddedRatio: { base: 0, add: 0 },
-        ThunderAddedRatio: { base: 0, add: 0 },
-        WindAddedRatio: { base: 0, add: 0 },
-        ImaginaryAddedRatio: { base: 0, add: 0 },
-        PhysicalAddedRatio: { base: 0, add: 0 },
-      };
-
-      // ===================== 2. 加载角色基础白值（从元数据，无修改）=====================
-      const avatarData = hsrData.avatars ? hsrData.avatars[detail.avatarId] : null;
-      const promotion = detail.promotion || 0;
-      const level = detail.level || 80;
-      let promoData = null;
-      if (avatarData && avatarData.Promotion && avatarData.Promotion[promotion]) {
-        promoData = avatarData.Promotion[promotion];
-        baseStats.HP.base = promoData.HPBase + (promoData.HPAdd || 0) * (level - 1);
-        baseStats.Attack.base = promoData.AttackBase + (promoData.AttackAdd || 0) * (level - 1);
-        baseStats.Defence.base = promoData.DefenceBase + (promoData.DefenceAdd || 0) * (level - 1);
-        baseStats.Speed.base = promoData.SpeedBase || 100;
-      }
-
-      // ===================== 3. 叠加光锥基础属性（移除触发型buff，仅保留常驻）=====================
-      let lightConeTid = null;
-      let lightConePromotion = 0;
-      let lightConeLevel = 80;
-      let weaponData = null;
-      if (detail.equipment) {
-        lightConeTid = detail.equipment.tid;
-        lightConePromotion = detail.equipment.promotion || 0;
-        lightConeLevel = detail.equipment.level || 80;
-        weaponData = hsrData.weapons ? hsrData.weapons[lightConeTid] : null;
-        
-        // 光锥基础白值叠加（无修改）
-        if (weaponData && weaponData.Promotion && weaponData.Promotion[lightConePromotion]) {
-          const weaponPromo = weaponData.Promotion[lightConePromotion];
-          baseStats.HP.base += weaponPromo.BaseHP + (weaponPromo.BaseHPAdd || 0) * (lightConeLevel - 1);
-          baseStats.Attack.base += weaponPromo.BaseAttack + (weaponPromo.BaseAttackAdd || 0) * (lightConeLevel - 1);
-          baseStats.Defence.base += weaponPromo.BaseDefence + (weaponPromo.BaseDefenceAdd || 0) * (lightConeLevel - 1);
-        } else if (detail.equipment._flat && detail.equipment._flat.props) {
-          // 从_flat中获取光锥属性
-          detail.equipment._flat.props.forEach((prop: any) => {
-            const { type, value } = prop;
-            const val = Number(value) || 0;
-            switch (type) {
-              case 'BaseHP': baseStats.HP.base += val; break;
-              case 'BaseAttack': baseStats.Attack.base += val; break;
-              case 'BaseDefence': baseStats.Defence.base += val; break;
-            }
-          });
-        }
-
-        // 仅保留光锥无条件常驻加成，移除所有触发型buff
-        const lightConeRank = detail.equipment.rank || 1;
-        // 从weapons.json中读取光锥效果
-        if (weaponData && weaponData.EquipmentSkill && weaponData.EquipmentSkill[lightConeRank] && weaponData.EquipmentSkill[lightConeRank].props) {
-          const skillProps = weaponData.EquipmentSkill[lightConeRank].props;
-          Object.entries(skillProps).forEach(([propType, value]) => {
-            const val = Number(value) || 0;
-            switch (propType) {
-              case 'HPAddedRatio': baseStats.HP.percent += val; break;
-              case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
-              case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
-              case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
-              case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
-              case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
-              case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
-              case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
-              case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
-              case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
-              case 'HealExpBase': percentStats.HealExp.add += val; break;
-              case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
-              case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
-              case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
-              case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
-              case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
-              case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
-              case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
-            }
-          });
-        }
-      }
-
-      // ===================== 4. 累加遗器属性（修复：补全属性映射，移除错误累加）=====================
-      if (detail.relicList) {
-        detail.relicList.forEach((relic: any) => {
-          if (relic._flat && relic._flat.props) {
-            relic._flat.props.forEach((prop: any) => {
-              const { type, value } = prop;
-              const val = Number(value) || 0;
-              
-              switch (type) {
-                // 固定值属性
-                case 'HPDelta': baseStats.HP.flat += val; break;
-                case 'AttackDelta': baseStats.Attack.flat += val; break;
-                case 'DefenceDelta': baseStats.Defence.flat += val; break;
-                case 'SpeedDelta': baseStats.Speed.flat += val; break;
-                // 百分比属性
-                case 'HPAddedRatio': baseStats.HP.percent += val; break;
-                case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
-                case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
-                case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
-                // 暴击/暴伤
-                case 'CriticalChance':
-                case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
-                case 'CriticalDamage':
-                case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
-                // 功能性属性
-                case 'BreakDamageAddedRatio':
-                case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
-                case 'StatusResistance': percentStats.StatusResistance.add += val; break;
-                case 'StatusProbability': percentStats.StatusProbability.add += val; break;
-                case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
-                case 'HealExp':
-                case 'HealExpBase': percentStats.HealExp.add += val; break;
-                // 全元素增伤
-                case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
-                case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
-                case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
-                case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
-                case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
-                case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
-                case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
-              }
-            });
-          }
-        });
-      }
-
-      // ===================== 5. 累加行迹/星魂属性（修复：补全全属性映射，无遗漏）=====================
-      // 行迹属性（全属性覆盖，无遗漏）
-      if (detail.skillTreeList) {
-        detail.skillTreeList.forEach(skillTree => {
-          const pointId = skillTree.pointId;
-          const level = skillTree.level;
-          const treeInfo = hsrData.tree ? hsrData.tree[pointId] : null;
-          if (treeInfo && treeInfo[level] && treeInfo[level].props) {
-            Object.entries(treeInfo[level].props).forEach(([propType, value]) => {
-              const val = Number(value) || 0;
-              switch (propType) {
-                case 'HPAddedRatio': baseStats.HP.percent += val; break;
-                case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
-                case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
-                case 'SpeedDelta': baseStats.Speed.flat += val; break;
-                case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
-                case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
-                case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
-                case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
-                case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
-                case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
-                case 'HealExpBase': percentStats.HealExp.add += val; break;
-                case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
-                // 全元素增伤覆盖
-                case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
-                case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
-                case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
-                case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
-                case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
-                case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
-                case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
-              }
-            });
-          }
-        });
-      }
-
-      // 星魂属性（仅添加无条件常驻面板加成，触发型一律不计入）
-      const rank = detail.rank || 0;
-      // 从ranks.json中读取星魂效果
-      if (hsrData.ranks && hsrData.ranks[detail.avatarId]) {
-        const rankData = hsrData.ranks[detail.avatarId];
-        for (let i = 1; i <= rank; i++) {
-          if (rankData[i] && rankData[i].props) {
-            Object.entries(rankData[i].props).forEach(([propType, value]) => {
-              const val = Number(value) || 0;
-              switch (propType) {
-                case 'HPAddedRatio': baseStats.HP.percent += val; break;
-                case 'AttackAddedRatio': baseStats.Attack.percent += val; break;
-                case 'DefenceAddedRatio': baseStats.Defence.percent += val; break;
-                case 'SpeedAddedRatio': baseStats.Speed.percent += val; break;
-                case 'CriticalChanceBase': percentStats.CriticalChance.add += val; break;
-                case 'CriticalDamageBase': percentStats.CriticalDamage.add += val; break;
-                case 'BreakDamageAddedRatioBase': percentStats.BreakDamageAddedRatio.add += val; break;
-                case 'SPRatioBase': percentStats.SPRatioBase.add += val; break;
-                case 'StatusProbabilityBase': percentStats.StatusProbability.add += val; break;
-                case 'StatusResistanceBase': percentStats.StatusResistance.add += val; break;
-                case 'HealExpBase': percentStats.HealExp.add += val; break;
-                case 'QuantumAddedRatio': percentStats.QuantumAddedRatio.add += val; break;
-                case 'FireAddedRatio': percentStats.FireAddedRatio.add += val; break;
-                case 'IceAddedRatio': percentStats.IceAddedRatio.add += val; break;
-                case 'ThunderAddedRatio': percentStats.ThunderAddedRatio.add += val; break;
-                case 'WindAddedRatio': percentStats.WindAddedRatio.add += val; break;
-                case 'ImaginaryAddedRatio': percentStats.ImaginaryAddedRatio.add += val; break;
-                case 'PhysicalAddedRatio': percentStats.PhysicalAddedRatio.add += val; break;
-              }
-            });
-          }
-        }
-      }
-
-      // ===================== 6. 计算套装数量 ======================
-      // 修复：使用tid查找对应的遗器，获取SetID
-      const setCountMap = new Map<number, number>();
-      if (detail.relicList) {
-        detail.relicList.forEach((relic: any) => {
-          let setId = undefined;
-          if (relic.tid && hsrData.relics?.Items) {
-            const relicItem = hsrData.relics.Items[relic.tid.toString()];
-            if (relicItem) {
-              setId = relicItem.SetID;
-            }
-          }
-          if (setId !== undefined) {
-            setCountMap.set(setId, (setCountMap.get(setId) || 0) + 1);
-          }
-        });
-      }
-
-      // ===================== 7. 套装效果处理 ======================
-      const setBonus = {
-        HP: 0, Attack: 0, Defence: 0, Speed: 0,
-        CriticalChance: 0, CriticalDamage: 0, BreakDamage: 0,
-        EnergyRecharge: 0, StatusProbability: 0, StatusResistance: 0, HealExp: 0,
-        // 元素增伤统一存储，无重复累加
-        QuantumAddedRatio: 0, FireAddedRatio: 0, IceAddedRatio: 0,
-        ThunderAddedRatio: 0, WindAddedRatio: 0, ImaginaryAddedRatio: 0, PhysicalAddedRatio: 0
-      };
-
-      // 遍历套装，仅处理2/4件套无条件常驻效果，移除所有特殊战斗内逻辑
-      setCountMap.forEach((count, setId) => {
-        // 检查setId是否为undefined
-        if (setId === undefined) {
-          return;
-        }
-        const setIdStr = setId.toString();
-        const setData = hsrData.relics?.Sets ? hsrData.relics.Sets[setIdStr] : null;
-        if (!setData || !setData.SetSkills) return;
-
-        // 2件套效果
-        if (count >= 2 && setData.SetSkills['2']?.props) {
-          Object.entries(setData.SetSkills['2'].props).forEach(([propType, value]) => {
-            const val = Number(value) || 0;
-            // 【修复】switch无重复case，无穿透，每个case带break
-            switch (propType) {
-              case 'HPAddedRatio': setBonus.HP += val; break;
-              case 'AttackAddedRatio': setBonus.Attack += val; break;
-              case 'DefenceAddedRatio': setBonus.Defence += val; break;
-              case 'SpeedAddedRatio': setBonus.Speed += val; break;
-              case 'CriticalChanceBase': setBonus.CriticalChance += val; break;
-              case 'CriticalDamageBase': setBonus.CriticalDamage += val; break;
-              case 'BreakDamageAddedRatioBase': setBonus.BreakDamage += val; break;
-              case 'SPRatioBase': setBonus.EnergyRecharge += val; break;
-              case 'StatusProbabilityBase': setBonus.StatusProbability += val; break;
-              case 'StatusResistanceBase': setBonus.StatusResistance += val; break;
-              case 'HealExpBase': setBonus.HealExp += val; break;
-              case 'HealRatioBase': setBonus.HealExp += val; break;
-              // 元素增伤直接赋值到setBonus，无重复累加
-              case 'QuantumAddedRatio': setBonus.QuantumAddedRatio += val; break;
-              case 'FireAddedRatio': setBonus.FireAddedRatio += val; break;
-              case 'IceAddedRatio': setBonus.IceAddedRatio += val; break;
-              case 'ThunderAddedRatio': setBonus.ThunderAddedRatio += val; break;
-              case 'WindAddedRatio': setBonus.WindAddedRatio += val; break;
-              case 'ImaginaryAddedRatio': setBonus.ImaginaryAddedRatio += val; break;
-              case 'PhysicalAddedRatio': setBonus.PhysicalAddedRatio += val; break;
-            }
-          });
-        }
-
-        // 4件套效果
-        if (count >= 4 && setData.SetSkills['4']?.props) {
-          Object.entries(setData.SetSkills['4'].props).forEach(([propType, value]) => {
-            const val = Number(value) || 0;
-            switch (propType) {
-              case 'HPAddedRatio': setBonus.HP += val; break;
-              case 'AttackAddedRatio': setBonus.Attack += val; break;
-              case 'DefenceAddedRatio': setBonus.Defence += val; break;
-              case 'SpeedAddedRatio': setBonus.Speed += val; break;
-              case 'CriticalChanceBase': setBonus.CriticalChance += val; break;
-              case 'CriticalDamageBase': setBonus.CriticalDamage += val; break;
-              case 'BreakDamageAddedRatioBase': setBonus.BreakDamage += val; break;
-              case 'SPRatioBase': setBonus.EnergyRecharge += val; break;
-              case 'StatusProbabilityBase': setBonus.StatusProbability += val; break;
-              case 'StatusResistanceBase': setBonus.StatusResistance += val; break;
-              case 'HealExpBase': setBonus.HealExp += val; break;
-              case 'HealRatioBase': setBonus.HealExp += val; break;
-              case 'QuantumAddedRatio': setBonus.QuantumAddedRatio += val; break;
-              case 'FireAddedRatio': setBonus.FireAddedRatio += val; break;
-              case 'IceAddedRatio': setBonus.IceAddedRatio += val; break;
-              case 'ThunderAddedRatio': setBonus.ThunderAddedRatio += val; break;
-              case 'WindAddedRatio': setBonus.WindAddedRatio += val; break;
-              case 'ImaginaryAddedRatio': setBonus.ImaginaryAddedRatio += val; break;
-              case 'PhysicalAddedRatio': setBonus.PhysicalAddedRatio += val; break;
-            }
-          });
-        }
-      });
-
-      // ===================== 8. 计算最终属性（严格遵循星铁官方公式）=====================
-      // 基础属性最终公式：最终值 = 基础白值 × (1 + 自身百分比 + 套装百分比) + 固定值
-      const finalStats = {
-        HP: baseStats.HP.base * (1 + baseStats.HP.percent + setBonus.HP) + baseStats.HP.flat,
-        Attack: baseStats.Attack.base * (1 + baseStats.Attack.percent + setBonus.Attack) + baseStats.Attack.flat,
-        Defence: baseStats.Defence.base * (1 + baseStats.Defence.percent + setBonus.Defence) + baseStats.Defence.flat,
-        Speed: baseStats.Speed.base * (1 + baseStats.Speed.percent + setBonus.Speed) + baseStats.Speed.flat,
-      };
-
-      // 百分比属性最终公式：最终值 = 基础值 + 自身加成 + 套装加成
-      const finalPercentStats = {
-        CriticalChance: percentStats.CriticalChance.base + percentStats.CriticalChance.add + setBonus.CriticalChance,
-        CriticalDamage: percentStats.CriticalDamage.base + percentStats.CriticalDamage.add + setBonus.CriticalDamage,
-        BreakDamageAddedRatio: percentStats.BreakDamageAddedRatio.base + percentStats.BreakDamageAddedRatio.add + setBonus.BreakDamage,
-        StatusResistance: percentStats.StatusResistance.base + percentStats.StatusResistance.add + setBonus.StatusResistance,
-        StatusProbability: percentStats.StatusProbability.base + percentStats.StatusProbability.add + setBonus.StatusProbability,
-        SPRatioBase: percentStats.SPRatioBase.base + percentStats.SPRatioBase.add + setBonus.EnergyRecharge,
-        HealExp: percentStats.HealExp.base + percentStats.HealExp.add + setBonus.HealExp,
-        // 元素增伤最终值
-        QuantumAddedRatio: percentStats.QuantumAddedRatio.base + percentStats.QuantumAddedRatio.add + setBonus.QuantumAddedRatio,
-        FireAddedRatio: percentStats.FireAddedRatio.base + percentStats.FireAddedRatio.add + setBonus.FireAddedRatio,
-        IceAddedRatio: percentStats.IceAddedRatio.base + percentStats.IceAddedRatio.add + setBonus.IceAddedRatio,
-        ThunderAddedRatio: percentStats.ThunderAddedRatio.base + percentStats.ThunderAddedRatio.add + setBonus.ThunderAddedRatio,
-        WindAddedRatio: percentStats.WindAddedRatio.base + percentStats.WindAddedRatio.add + setBonus.WindAddedRatio,
-        ImaginaryAddedRatio: percentStats.ImaginaryAddedRatio.base + percentStats.ImaginaryAddedRatio.add + setBonus.ImaginaryAddedRatio,
-        PhysicalAddedRatio: percentStats.PhysicalAddedRatio.base + percentStats.PhysicalAddedRatio.add + setBonus.PhysicalAddedRatio,
-      };
-
-      // ===================== 9. 构建最终属性数组（对齐游戏显示格式）=====================
-      const properties = [];
-      // 基础属性渲染
-      Object.entries(finalStats).forEach(([type, totalValue]) => {
-        const base = baseStats[type as keyof typeof baseStats].base;
-        const flat = baseStats[type as keyof typeof baseStats].flat;
-        const percent = baseStats[type as keyof typeof baseStats].percent + (setBonus[type as keyof typeof setBonus] || 0);
-        const extraValue = base * percent + flat; // 绿字总值
-        
-        // 基础属性：生命、攻击、防御保留到个位，速度保留到个位
-        let extraValueFinal, totalValueFinal, decimal;
-        if (type === 'Speed') {
-          // 速度保留到个位（丢弃小数部分）
-          extraValueFinal = Math.floor(extraValue);
-          totalValueFinal = Math.floor(totalValue);
-          decimal = 0;
-        } else {
-          // 生命、攻击、防御保留到个位（丢弃小数部分）
-          extraValueFinal = Math.floor(extraValue);
-          totalValueFinal = Math.floor(totalValue);
-          decimal = 0;
-        }
-        
-        // 获取光锥基础数据
-        const weaponPromo = detail.equipment && weaponData && weaponData.Promotion && weaponData.Promotion[lightConePromotion] ? weaponData.Promotion[lightConePromotion] : null;
-        
-        properties.push({
-          type,
-          baseValue: base,
-          extraValue: extraValueFinal,
-          totalValue: totalValueFinal,
-          isFlat: true,
-          decimal: decimal,
-          // 添加详细计算数据
-          calculation: {
-            characterBase: promoData ? {
-              HP: promoData.HPBase + (promoData.HPAdd || 0) * (level - 1),
-              Attack: promoData.AttackBase + (promoData.AttackAdd || 0) * (level - 1),
-              Defence: promoData.DefenceBase + (promoData.DefenceAdd || 0) * (level - 1),
-              Speed: promoData.SpeedBase || 100
-            } : null,
-            lightConeBase: detail.equipment && weaponPromo ? {
-              HP: weaponPromo.BaseHP + (weaponPromo.BaseHPAdd || 0) * (lightConeLevel - 1),
-              Attack: weaponPromo.BaseAttack + (weaponPromo.BaseAttackAdd || 0) * (lightConeLevel - 1),
-              Defence: weaponPromo.BaseDefence + (weaponPromo.BaseDefenceAdd || 0) * (lightConeLevel - 1)
-            } : null,
-            relicFlat: baseStats[type as keyof typeof baseStats].flat,
-            relicPercent: baseStats[type as keyof typeof baseStats].percent,
-            setBonus: setBonus[type as keyof typeof setBonus] || 0,
-            totalPercent: percent
-          }
-        });
-      });
-
-      // 百分比属性渲染（仅显示有数值的）
-      Object.entries(finalPercentStats).forEach(([type, totalValue]) => {
-        if (totalValue <= 0 && type !== 'SPRatioBase') return;
-        
-        const base = percentStats[type as keyof typeof percentStats].base;
-        const add = percentStats[type as keyof typeof percentStats].add + (setBonus[type as keyof typeof setBonus] || 0);
-        
-        // 百分比属性：保留到0.1%（丢弃更小的小数部分）
-        const extraValueFinal = Math.floor(add * 1000) / 1000;
-        const totalValueFinal = Math.floor(totalValue * 1000) / 1000;
-        
-        properties.push({
-          type,
-          baseValue: base,
-          extraValue: add,
-          totalValue: totalValue,
-          isFlat: false,
-          decimal: 1,
-          // 添加详细计算数据
-          calculation: {
-            base: base,
-            relicAdd: percentStats[type as keyof typeof percentStats].add - (setBonus[type as keyof typeof setBonus] || 0),
-            setBonus: setBonus[type as keyof typeof setBonus] || 0,
-            totalAdd: add
-          }
-        });
-      });
-
-      return {
-        avatarId: detail.avatarId,
-        level: detail.level,
-        rank: detail.rank || 0,
-        equipment: detail.equipment,
-        relicList: detail.relicList,
-        properties: properties,
-        avatarDetailList: [detail],
-        detailInfo: playerData.detailInfo,
-        setCountMap: setCountMap,
-        // 调试用中间值，上线可删除
-        debug: { baseStats, setBonus, finalStats, finalPercentStats }
-      };
+      return calculateStarrailAvatar(detail, hsrData, playerData);
     }
   } else if (currentGame === GameType.ZENLESS && playerData?.PlayerInfo?.ShowcaseDetail?.AvatarList && zzzData.loaded) {
     // 处理绝区零数据结构
@@ -1185,53 +1401,7 @@ const selectedAvatar = useMemo(() => {
       (item: any) => item.Id === selectedAvatarId
     );
     if (detail) {
-      // 构建属性数组
-      const properties = [];
-      
-      // 基础属性
-      properties.push(
-        { name: '等级', value: detail.Level },
-        { name: '突破等级', value: detail.PromotionLevel },
-        { name: '心境等级', value: detail.TalentLevel }
-      );
-      
-      // 技能等级
-      const skillLevels = detail.SkillLevelList.map((skill: any) => {
-        const skillNames = ['基础攻击', '特殊攻击', '闪避', '终极技能', '核心技能', '辅助技能'];
-        return {
-          name: skillNames[skill.Index] || `技能 ${skill.Index}`,
-          level: skill.Level
-        };
-      });
-      
-      // 驱动盘
-      const driveDisks = detail.EquippedList.map((disk: any) => ({
-        id: disk.Equipment.Id,
-        name: `驱动盘 ${disk.Slot}`,
-        level: disk.Equipment.Level,
-        rarity: disk.Equipment.BreakLevel
-      }));
-      
-      // 武器
-      const weapon = detail.Weapon ? {
-        id: detail.Weapon.Id,
-        name: '武器',
-        level: detail.Weapon.Level,
-        breakLevel: detail.Weapon.BreakLevel
-      } : null;
-      
-      return {
-        avatarId: detail.Id,
-        level: detail.Level,
-        talentLevel: detail.TalentLevel,
-        promotionLevel: detail.PromotionLevel,
-        weapon: weapon,
-        driveDisks: driveDisks,
-        skillLevels: skillLevels,
-        properties: properties,
-        avatarList: [detail],
-        playerInfo: playerData.PlayerInfo
-      };
+      return calculateZenlessAvatar(detail, playerData);
     }
   } else if (playerData?.avatarInfoList) {
     // 原神数据结构保持不变
@@ -1328,75 +1498,8 @@ const selectedAvatar = useMemo(() => {
 
   // 智能定位本地游戏启动器和图标的函数
   const findGameLauncher = (gameType: GameType) => {
-    // 不同游戏的默认安装路径
-    const gamePaths = {
-      [GameType.GENSHIN]: [
-        {
-          launcher: 'C:\\Program Files\\Genshin Impact\\Genshin Impact Game\\YuanShen.exe',
-          icon: null
-        },
-        {
-          launcher: 'D:\\Genshin Impact\\Genshin Impact Game\\YuanShen.exe',
-          icon: null
-        },
-        {
-          launcher: 'E:\\Genshin Impact\\Genshin Impact Game\\YuanShen.exe',
-          icon: null
-        }
-      ],
-      [GameType.STARRAIL]: [
-        {
-          launcher: 'C:\\Program Files\\HoYoverse\\Star Rail\\Game\\StarRail.exe',
-          icon: null
-        },
-        {
-          launcher: 'D:\\Star Rail\\Game\\StarRail.exe',
-          icon: null
-        },
-        {
-          launcher: 'E:\\Star Rail\\Game\\StarRail.exe',
-          icon: null
-        }
-      ],
-      [GameType.ZENLESS]: [
-        {
-          launcher: 'C:\\Program Files\\HoYoverse\\Zenless Zone Zero\\Game\\ZenlessZoneZero.exe',
-          icon: null
-        },
-        {
-          launcher: 'D:\\Zenless Zone Zero\\Game\\ZenlessZoneZero.exe',
-          icon: null
-        },
-        {
-          launcher: 'E:\\Zenless Zone Zero\\Game\\ZenlessZoneZero.exe',
-          icon: null
-        }
-      ],
-      [GameType.WUTHERING]: [
-        {
-          launcher: 'C:\\Program Files\\Kuro Game\\Wuthering Waves\\Game\\WutheringWaves.exe',
-          icon: null
-        },
-        {
-          launcher: 'D:\\Wuthering Waves\\Game\\WutheringWaves.exe',
-          icon: null
-        },
-        {
-          launcher: 'E:\\Wuthering Waves\\Game\\WutheringWaves.exe',
-          icon: null
-        }
-      ]
-    };
-
-    // 前端无法直接访问文件系统，返回默认路径和在线图标
-    const paths = gamePaths[gameType];
-    if (paths && paths.length > 0) {
-      return {
-        launcherPath: paths[0].launcher,
-        icon: paths[0].icon
-      };
-    }
-    
+    // 前端无法直接访问文件系统，不返回默认路径
+    // 没找到就是未设置，让后端的 IPC 来处理
     return null;
   };
 
@@ -1407,27 +1510,27 @@ const selectedAvatar = useMemo(() => {
     if (isElectron) {
       // 在Electron环境中，使用IPC启动游戏
       try {
-        const result = await (window as any).electron.ipcRenderer.invoke('launchGame', currentGame);
+        const result = await (window as any).myAPI.launchGame(currentGame);
         console.log('启动游戏结果:', result);
-        if (result.success) {
-          alert(result.message);
-        } else {
+        if (!result.success) {
           alert(`启动游戏失败: ${result.message}`);
+          // 启动失败，将按钮置为不可点击状态
+          setGamesFound(false);
+          // 启动查询流程
+          fetchGamesFromElectron();
         }
       } catch (error) {
         console.error('启动游戏失败:', error);
         alert('启动游戏失败，请检查游戏是否已安装');
+        // 启动失败，将按钮置为不可点击状态
+        setGamesFound(false);
+        // 启动查询流程
+        fetchGamesFromElectron();
       }
     } else {
       // 在浏览器环境中，提示用户
-      const gameInfo = findGameLauncher(currentGame);
-      if (gameInfo) {
-        console.log(`找到游戏启动器: ${gameInfo.launcherPath}`);
-        alert(`游戏启动器路径: ${gameInfo.launcherPath}\n\n请手动启动游戏，或在Electron环境中运行以自动启动`);
-      } else {
-        console.log('未找到游戏启动器');
-        alert('未找到游戏启动器，请检查游戏是否已安装');
-      }
+      console.log('未找到游戏启动器');
+      alert('未找到游戏启动器，请检查游戏是否已安装，或在Electron环境中运行以自动启动');
     }
   };
 
@@ -1437,7 +1540,7 @@ const selectedAvatar = useMemo(() => {
     
     if (isElectron) {
       try {
-        const result = await (window as any).electron.ipcRenderer.invoke('openGameDirectoryDialog', currentGame);
+        const result = await (window as any).myAPI.openGameDirectoryDialog(currentGame);
         console.log('选择游戏目录结果:', result);
         if (result.success) {
           alert(`游戏目录已更新: ${result.path}`);
@@ -1471,8 +1574,8 @@ const selectedAvatar = useMemo(() => {
 
   // 打开游戏所在目录
   const openDirectory = () => {
-    if (gamePath && window.electron?.shell) {
-      window.electron.shell.openPath(gamePath)
+    if (gamePath && (window as any).electron?.shell) {
+      (window as any).electron.shell.openPath(gamePath)
         .then((result) => {
           // Electron的shell.openPath()在成功时返回空字符串，失败时返回错误信息
           if (result !== '') {
@@ -1493,13 +1596,15 @@ const selectedAvatar = useMemo(() => {
       <div className="launcher-container">
         {/* 左侧游戏选择 */}
         <div 
-          className={`game-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}
+          className={`game-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${isSidebarDragging ? 'dragging' : ''}`}
           onDoubleClick={(e) => {
-            // 只有点击空白区域时才触发
-            if (e.target === e.currentTarget || e.target.classList.contains('game-sidebar-header') || e.target.classList.contains('game-list')) {
-              setSidebarCollapsed(!sidebarCollapsed);
-            }
+            // 双击任何区域都可以切换侧边栏状态
+            setSidebarCollapsed(!sidebarCollapsed);
           }}
+          onMouseDown={handleSidebarMouseDown}
+          onMouseMove={handleSidebarMouseMove}
+          onMouseUp={handleSidebarMouseUp}
+          onMouseLeave={handleSidebarMouseLeave}
         >
           <div className="game-sidebar-header">
             {!sidebarCollapsed && <h1>GameDB</h1>}
@@ -1508,12 +1613,26 @@ const selectedAvatar = useMemo(() => {
             <button 
               className={`game-item ${currentGame === GameType.GENSHIN ? 'active' : ''}`}
               onClick={() => {
+                // 保存当前游戏的状态
+                setGameStates(prev => ({
+                  ...prev,
+                  [currentGame]: {
+                    uid,
+                    gachaUrl,
+                    playerData,
+                    gachaRecords,
+                    gachaQueryMode
+                  }
+                }));
+                // 切换到新游戏并加载其状态
                 setCurrentGame(GameType.GENSHIN);
-                setPlayerData(null);
-                setGachaRecords([]);
-                setUid('');
-                setGachaUrl('');
-                setInputsVisible(true);
+                const newGameState = gameStates[GameType.GENSHIN];
+                setUid(newGameState.uid);
+                setGachaUrl(newGameState.gachaUrl);
+                setPlayerData(newGameState.playerData);
+                setGachaRecords(newGameState.gachaRecords);
+                setGachaQueryMode(newGameState.gachaQueryMode);
+                setInputsVisible(!newGameState.playerData);
               }}
             >
               <div className="game-icon genshin-icon">
@@ -1534,12 +1653,26 @@ const selectedAvatar = useMemo(() => {
             <button 
               className={`game-item ${currentGame === GameType.STARRAIL ? 'active' : ''}`}
               onClick={() => {
+                // 保存当前游戏的状态
+                setGameStates(prev => ({
+                  ...prev,
+                  [currentGame]: {
+                    uid,
+                    gachaUrl,
+                    playerData,
+                    gachaRecords,
+                    gachaQueryMode
+                  }
+                }));
+                // 切换到新游戏并加载其状态
                 setCurrentGame(GameType.STARRAIL);
-                setPlayerData(null);
-                setGachaRecords([]);
-                setUid('');
-                setGachaUrl('');
-                setInputsVisible(true);
+                const newGameState = gameStates[GameType.STARRAIL];
+                setUid(newGameState.uid);
+                setGachaUrl(newGameState.gachaUrl);
+                setPlayerData(newGameState.playerData);
+                setGachaRecords(newGameState.gachaRecords);
+                setGachaQueryMode(newGameState.gachaQueryMode);
+                setInputsVisible(!newGameState.playerData);
               }}
             >
               <div className="game-icon starrail-icon">
@@ -1560,12 +1693,26 @@ const selectedAvatar = useMemo(() => {
             <button 
               className={`game-item ${currentGame === GameType.ZENLESS ? 'active' : ''}`}
               onClick={() => {
+                // 保存当前游戏的状态
+                setGameStates(prev => ({
+                  ...prev,
+                  [currentGame]: {
+                    uid,
+                    gachaUrl,
+                    playerData,
+                    gachaRecords,
+                    gachaQueryMode
+                  }
+                }));
+                // 切换到新游戏并加载其状态
                 setCurrentGame(GameType.ZENLESS);
-                setPlayerData(null);
-                setGachaRecords([]);
-                setUid('');
-                setGachaUrl('');
-                setInputsVisible(true);
+                const newGameState = gameStates[GameType.ZENLESS];
+                setUid(newGameState.uid);
+                setGachaUrl(newGameState.gachaUrl);
+                setPlayerData(newGameState.playerData);
+                setGachaRecords(newGameState.gachaRecords);
+                setGachaQueryMode(newGameState.gachaQueryMode);
+                setInputsVisible(!newGameState.playerData);
               }}
             >
               <div className="game-icon zenless-icon">
@@ -1586,12 +1733,29 @@ const selectedAvatar = useMemo(() => {
             <button 
               className={`game-item ${currentGame === GameType.WUTHERING ? 'active' : ''}`}
               onClick={() => {
+                // 保存当前游戏的状态
+                setGameStates(prev => ({
+                  ...prev,
+                  [currentGame]: {
+                    uid,
+                    gachaUrl,
+                    playerData,
+                    gachaRecords,
+                    gachaQueryMode
+                  }
+                }));
+                // 切换到新游戏并加载其状态
                 setCurrentGame(GameType.WUTHERING);
-                setPlayerData(null);
-                setGachaRecords([]);
-                setUid('');
-                setGachaUrl('');
-                setInputsVisible(true);
+                const newGameState = gameStates[GameType.WUTHERING];
+                setUid(newGameState.uid);
+                setGachaUrl(newGameState.gachaUrl);
+                setPlayerData(newGameState.playerData);
+                setGachaRecords(newGameState.gachaRecords);
+                setGachaQueryMode(newGameState.gachaQueryMode);
+                setInputsVisible(!newGameState.playerData);
+                if (dataFetchMode) {
+                  setDataFetchMode(false);
+                }
               }}
             >
               <div className="game-icon wuthering-icon">
@@ -1609,94 +1773,157 @@ const selectedAvatar = useMemo(() => {
               </div>
               {!sidebarCollapsed && <span>鸣潮</span>}
             </button>
+            <button 
+              className={`game-item ${currentGame === GameType.ENDFIELD ? 'active' : ''}`}
+              onClick={() => {
+                // 保存当前游戏的状态
+                setGameStates(prev => ({
+                  ...prev,
+                  [currentGame]: {
+                    uid,
+                    gachaUrl,
+                    playerData,
+                    gachaRecords,
+                    gachaQueryMode
+                  }
+                }));
+                // 切换到新游戏并加载其状态
+                setCurrentGame(GameType.ENDFIELD);
+                const newGameState = gameStates[GameType.ENDFIELD];
+                setUid(newGameState.uid);
+                setGachaUrl(newGameState.gachaUrl);
+                setPlayerData(newGameState.playerData);
+                setGachaRecords(newGameState.gachaRecords);
+                setGachaQueryMode(newGameState.gachaQueryMode);
+                setInputsVisible(!newGameState.playerData);
+                if (dataFetchMode) {
+                  setDataFetchMode(false);
+                }
+              }}
+            >
+              <div className="game-icon endfield-icon">
+                {gameIcons[GameType.ENDFIELD] && (
+                  <img 
+                    src={gameIcons[GameType.ENDFIELD]} 
+                    alt="明日方舟：终末地图标" 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '6px' }}
+                    onError={(e) => {
+                      console.error('明日方舟：终末地图标加载失败:', e);
+                      (e.target as HTMLImageElement).src = '';
+                    }}
+                  />
+                )}
+              </div>
+              {!sidebarCollapsed && <span>明日方舟：终末地</span>}
+            </button>
           </div>
         </div>
 
         {/* 右侧主内容 */}
         <div className="main-content">
+          {/* 网络大图背景 */}
+          {bannerImageUrl && (
+            <div className="banner-image-container">
+              <img 
+                src={bannerImageUrl} 
+                alt={
+                  currentGame === GameType.STARRAIL ? "星穹铁道官网大图" : 
+                  currentGame === GameType.ZENLESS ? "绝区零官网大图" : 
+                  currentGame === GameType.WUTHERING ? "鸣潮官网大图" : 
+                  currentGame === GameType.ENDFIELD ? "明日方舟：终末地官网大图" : "原神官网大图"
+                } 
+                className={`banner-image ${currentGame === GameType.STARRAIL ? 'banner-image-sr' : currentGame === GameType.ZENLESS ? 'banner-image-zzz' : currentGame === GameType.WUTHERING ? 'banner-image-ww' : currentGame === GameType.ENDFIELD ? 'banner-image-endfield' : 'banner-image-genshin'} ${dataFetchMode ? 'banner-overlay' : ''}`} 
+              />
+            </div>
+          )}
+          
           <div className="content-container">
-            {/* 玩家数据输入 */}
-            <div className={`player-input ${inputsVisible ? 'visible' : 'hidden'}`}>
-              <h2>玩家数据</h2>
-              <div className="input-group">
-                <label>玩家 UID：</label>
-                <input 
-                  type="text" 
-                  value={uid} 
-                  onChange={(e) => setUid(e.target.value.replace(/[^0-9]/g, ''))}
-                  onKeyPress={(e) => e.key === 'Enter' && handleGetPlayerData()}
-                  placeholder="输入玩家 UID"
-                />
-                <button 
-                  onClick={handleGetPlayerData} 
-                  disabled={loading}
-                >
-                  获取数据
-                </button>
-              </div>
-            </div>
-            
-            {/* 抽卡记录输入 */}
-            <div className={`gacha-input ${inputsVisible ? 'visible' : 'hidden'}`}>
-              <h2>抽卡记录</h2>
-              <div className="gacha-query-mode">
-                <label className={`mode-option ${gachaQueryMode === 'url' ? 'active' : ''}`}>
-                  <input 
-                    type="radio" 
-                    name="gachaQueryMode" 
-                    value="url" 
-                    checked={gachaQueryMode === 'url'}
-                    onChange={() => setGachaQueryMode('url')}
-                  />
-                  通过 URL
-                </label>
-                <label className={`mode-option ${gachaQueryMode === 'uid' ? 'active' : ''}`}>
-                  <input 
-                    type="radio" 
-                    name="gachaQueryMode" 
-                    value="uid" 
-                    checked={gachaQueryMode === 'uid'}
-                    onChange={() => setGachaQueryMode('uid')}
-                  />
-                  通过 UID
-                </label>
-              </div>
-              <div className="input-group">
-                <label>{gachaQueryMode === 'url' ? '抽卡记录 URL：' : '玩家 UID：'}</label>
-                {gachaQueryMode === 'url' ? (
-                  <input 
-                  type="text" 
-                  value={gachaUrl} 
-                  onChange={(e) => setGachaUrl(e.target.value.replace(/[^a-zA-Z0-9]/g, ''))}
-                  onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
-                  placeholder="输入抽卡记录 URL"
-                  style={{ flex: 1 }}
-                  disabled={loading}
-                />
-                ) : (
-                  <input 
-                    type="text" 
-                    value={uid} 
-                    onChange={(e) => setUid(e.target.value.replace(/[^0-9]/g, ''))}
-                    onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
-                    placeholder="输入玩家 UID"
-                    style={{ flex: 1 }}
-                    disabled={loading}
-                  />
-                )}
-                <button 
-                  onClick={handleGetGachaRecords} 
-                  disabled={loading}
-                >
-                  获取记录
-                </button>
-              </div>
-            </div>
             
             {/* 错误提示 */}
             {error && (
               <div className="error">
                 {error}
+              </div>
+            )}
+            
+            {/* 数据获取组件 */}
+            {dataFetchMode && (
+              <div className="data-inputs">
+                <div className="player-input">
+                  <h4>玩家数据</h4>
+                  <div className="input-group">
+                    <label>玩家 UID：</label>
+                    <input 
+                      type="text" 
+                      value={uid} 
+                      onChange={(e) => setUid(e.target.value.replace(/[^0-9]/g, ''))}
+                      onKeyPress={(e) => e.key === 'Enter' && handleGetPlayerData()}
+                      placeholder="输入玩家 UID"
+                    />
+                    <button 
+                      onClick={handleGetPlayerData} 
+                      disabled={loading}
+                    >
+                      获取数据
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="gacha-input">
+                  <h4>抽卡记录</h4>
+                  <div className="gacha-query-mode">
+                    <label className={`mode-option ${gachaQueryMode === 'url' ? 'active' : ''}`}>
+                      <input 
+                        type="radio" 
+                        name="gachaQueryMode" 
+                        value="url" 
+                        checked={gachaQueryMode === 'url'}
+                        onChange={() => setGachaQueryMode('url')}
+                      />
+                      通过 URL
+                    </label>
+                    <label className={`mode-option ${gachaQueryMode === 'uid' ? 'active' : ''}`}>
+                      <input 
+                        type="radio" 
+                        name="gachaQueryMode" 
+                        value="uid" 
+                        checked={gachaQueryMode === 'uid'}
+                        onChange={() => setGachaQueryMode('uid')}
+                      />
+                      通过 UID
+                    </label>
+                  </div>
+                  <div className="input-group">
+                    <label>{gachaQueryMode === 'url' ? '抽卡记录 URL：' : '玩家 UID：'}</label>
+                    {gachaQueryMode === 'url' ? (
+                      <input 
+                      type="text" 
+                      value={gachaUrl} 
+                      onChange={(e) => setGachaUrl(e.target.value.replace(/[^a-zA-Z0-9]/g, ''))}
+                      onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
+                      placeholder="输入抽卡记录 URL"
+                      style={{ flex: 1 }}
+                      disabled={loading}
+                    />
+                    ) : (
+                      <input 
+                        type="text" 
+                        value={uid} 
+                        onChange={(e) => setUid(e.target.value.replace(/[^0-9]/g, ''))}
+                        onKeyPress={(e) => e.key === 'Enter' && handleGetGachaRecords()}
+                        placeholder="输入玩家 UID"
+                        style={{ flex: 1 }}
+                        disabled={loading}
+                      />
+                    )}
+                    <button 
+                      onClick={handleGetGachaRecords} 
+                      disabled={loading}
+                    >
+                      获取记录
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
             
@@ -1707,7 +1934,7 @@ const selectedAvatar = useMemo(() => {
                 <span className="loading-text">加载中...</span>
               </div>
             )}
-            {playerData && (playerData.playerInfo || (currentGame === GameType.STARRAIL && playerData.detailInfo) || (currentGame === GameType.ZENLESS && playerData.PlayerInfo)) && (
+            {dataFetchMode && playerData && (playerData.playerInfo || (currentGame === GameType.STARRAIL && playerData.detailInfo) || (currentGame === GameType.ZENLESS && playerData.PlayerInfo)) && (
               <div 
                 className={`player-data ${currentGame === GameType.STARRAIL ? 'player-data-hsr' : currentGame === GameType.ZENLESS ? 'player-data-zzz' : 'player-data-genshin'} ${isDragging ? 'dragging' : ''}`}
                 onMouseDown={handleMouseDown}
@@ -2153,7 +2380,7 @@ const selectedAvatar = useMemo(() => {
             )}
             
             {/* 抽卡记录分析 */}
-            {gachaRecords && gachaRecords.length > 0 && (
+            {dataFetchMode && gachaRecords && gachaRecords.length > 0 && (
               <div className="gacha-analysis">
                 <GachaAnalyzer currentGame={currentGame} uid={uid} externalRecords={gachaRecords} loading={loading} />
               </div>
@@ -2162,9 +2389,11 @@ const selectedAvatar = useMemo(() => {
 
           {/* 右下角启动游戏按钮和菜单按钮 */}
           <div className="launch-button-container">
-            <button className={`launch-game-button ${!gamesFound ? 'disabled' : ''}`} onClick={launchGame} disabled={!gamesFound} title={!gamesFound ? '游戏目录查找中' : ''}>
-              启动游戏
-            </button>
+            {!dataFetchMode && (
+              <button className={`launch-game-button ${!gamesFound ? 'disabled' : ''}`} onClick={launchGame} disabled={!gamesFound} title={!gamesFound ? '游戏目录查找中' : ''}>
+                {gamesFound ? '启动游戏' : '正在查询目录'}
+              </button>
+            )}
             <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)}>
               ☰
             </button>
@@ -2172,11 +2401,42 @@ const selectedAvatar = useMemo(() => {
           
           {/* 菜单 */}
           {menuOpen && (
-            <div className="game-menu">
-              <button className="menu-item" onClick={() => setShowGameSettings(true)}>
-                游戏设置
-              </button>
-            </div>
+            <>
+              {/* 点击外部关闭菜单的遮罩 */}
+              <div 
+                className="menu-overlay" 
+                onClick={() => setMenuOpen(false)}
+                style={{
+                  position: 'fixed',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  zIndex: 98
+                }}
+              />
+              <div className="game-menu" onClick={(e) => e.stopPropagation()}>
+                <div className="menu-section">
+                  <button className="menu-item" onClick={() => {
+                    if (currentGame === GameType.WUTHERING || currentGame === GameType.ENDFIELD) {
+                      alert('该游戏暂未实现数据查询功能');
+                      setMenuOpen(false);
+                    } else {
+                      setDataFetchMode(!dataFetchMode);
+                      setInputsVisible(!dataFetchMode);
+                      setMenuOpen(false);
+                    }
+                  }} title={currentGame === GameType.WUTHERING || currentGame === GameType.ENDFIELD ? '该游戏暂未实现数据查询功能' : ''}>
+                    {dataFetchMode ? '退出查询模式' : '游戏数据查询'}
+                  </button>
+                </div>
+                <div className="menu-section">
+                  <button className="menu-item" onClick={() => setShowGameSettings(true)}>
+                    游戏设置
+                  </button>
+                </div>
+              </div>
+            </>
           )}
         </div>
       </div>
@@ -2228,13 +2488,11 @@ const selectedAvatar = useMemo(() => {
                           />
                         )}
                       </div>
-                      <h5>{currentGame === GameType.GENSHIN ? '原神' : currentGame === GameType.STARRAIL ? '崩坏：星穹铁道' : currentGame === GameType.ZENLESS ? '绝区零' : '鸣潮'}</h5>
+                      <h5>{currentGame === GameType.GENSHIN ? '原神' : currentGame === GameType.STARRAIL ? '崩坏：星穹铁道' : currentGame === GameType.ZENLESS ? '绝区零' : currentGame === GameType.WUTHERING ? '鸣潮' : '明日方舟：终末地'}</h5>
                     </div>
                     <div className="game-info-content">
                       <div className="game-stats">
                         <p>大小: {gameSize}</p>
-                        <p>安装时间: 2025-01-18</p>
-                        <p>最后一次游玩: {lastPlayedDate}</p>
                       </div>
                     </div>
                     <div className="game-directory-section">
@@ -2248,7 +2506,7 @@ const selectedAvatar = useMemo(() => {
                       <div className="relocate-section">
                         <div className="relocate-info">
                           <h5>重新定位游戏</h5>
-                          <p>请选择"{currentGame === GameType.GENSHIN ? 'YuanShen.exe' : currentGame === GameType.STARRAIL ? 'StarRail.exe' : currentGame === GameType.ZENLESS ? 'ZenlessZoneZero.exe' : 'WutheringWaves.exe'}"所在的文件夹进行重新定位</p>
+                          <p>请选择"{currentGame === GameType.GENSHIN ? 'YuanShen.exe' : currentGame === GameType.STARRAIL ? 'StarRail.exe' : currentGame === GameType.ZENLESS ? 'ZenlessZoneZero.exe' : currentGame === GameType.WUTHERING ? 'WutheringWaves.exe' : 'ArknightsEndfield.exe'}"所在的文件夹进行重新定位</p>
                         </div>
                         <button className="relocate-btn" onClick={openGameDirectoryDialog}>
                           重新定位
@@ -2331,6 +2589,37 @@ const selectedAvatar = useMemo(() => {
                     </div>
                   </div>
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* 抽卡记录提示模态框 */}
+      {showGachaAlert && (
+        <div className="modal-overlay" onClick={() => setShowGachaAlert(false)}>
+          <div className="modal-content" style={{ width: '67.5%', maxWidth: '450px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header" style={{ justifyContent: 'center', padding: '1rem' }}>
+              <h3>提示</h3>
+            </div>
+            <div className="modal-body">
+              <p>要使用自动获取抽卡记录功能，需要在近期登录过游戏并打开抽卡界面的历史记录页签</p>
+              <div className="modal-actions">
+                <button 
+                  className="input-group button" 
+                  onClick={() => setShowGachaAlert(false)}
+                >
+                  取消
+                </button>
+                <button 
+                  style={{ background: 'linear-gradient(135deg, #ffd700, #ffed4e)', color: '#1a1a2e', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: '600', cursor: 'pointer', transition: 'all 0.3s ease', boxShadow: '0 4px 15px rgba(255, 215, 0, 0.3)', padding: '0.75rem 1.5rem' }}
+                  onClick={() => {
+                    setShowGachaAlert(false);
+                    launchGame();
+                  }}
+                >
+                  启动游戏
+                </button>
               </div>
             </div>
           </div>

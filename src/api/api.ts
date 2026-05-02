@@ -95,7 +95,7 @@ export function getLocalLowRoot(): string | null {
 /**
  * 从 Player.log 中用正则匹配出实际游戏安装目录
  */
-export function getGameInstallPath(gameType: 'starrail' | 'zenless' | 'genshin' = 'starrail'): string | null {
+export function getGameInstallPath(gameType: 'starrail' | 'zenless' | 'genshin' | 'wuthering' | 'endfield' = 'starrail'): string | null {
   // 在浏览器环境中返回 null
   if (isBrowser()) {
     console.warn('Cannot access file system in browser environment');
@@ -107,12 +107,13 @@ export function getGameInstallPath(gameType: 'starrail' | 'zenless' | 'genshin' 
   if (!root) return null;
 
   try {
-    const vendors = ['miHoYo', 'Cognosphere', 'Kuro Games'];
+    const vendors = ['miHoYo', 'Cognosphere', 'Kuro Games', 'Hypergryph'];
     const gamePatterns = {
       starrail: /StarRail|崩坏：星穹铁道/i,
       zenless: /ZenlessZoneZero|绝区零/i,
       genshin: /Genshin Impact|原神/i,
-      wuthering: /Wuthering Waves|鸣潮/i
+      wuthering: /Wuthering Waves|鸣潮/i,
+      endfield: /Arknights Endfield|明日方舟：终末地/i
     };
     console.log(gamePatterns[gameType]);
     for (const vendor of vendors) {
@@ -140,6 +141,9 @@ export function getGameInstallPath(gameType: 'starrail' | 'zenless' | 'genshin' 
           case 'wuthering':
             regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?Wuthering Waves_Data)[\\/]/i;
             break;
+          case 'endfield':
+            regex = /Loading player data from\s+([A-Za-z]:[\\/][^\r\n]+?ArknightsEndfield_Data)[\\/]/i;
+            break;
           default:
             return null;
         }
@@ -161,7 +165,7 @@ export function getGameInstallPath(gameType: 'starrail' | 'zenless' | 'genshin' 
 /**
  * 从缓存文件 data_2 提取 URL
  */
-export function getUrlFromCache(gameType: 'starrail' | 'zenless' | 'genshin' = 'starrail'): string | null {
+export function getUrlFromCache(gameType: 'starrail' | 'zenless' | 'genshin' | 'wuthering' | 'endfield' = 'starrail'): string | null {
   // 在浏览器环境中返回 null
   if (isBrowser()) {
     console.warn('Cannot access file system in browser environment');

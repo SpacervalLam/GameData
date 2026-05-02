@@ -3,7 +3,8 @@ export const GameType = {
   GENSHIN: 'genshin',
   STARRAIL: 'starrail',
   ZENLESS: 'zenless',
-  WUTHERING: 'wuthering'
+  WUTHERING: 'wuthering',
+  ENDFIELD: 'endfield'
 } as const;
 
 export type GameType = typeof GameType[keyof typeof GameType];

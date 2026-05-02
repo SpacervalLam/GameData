@@ -79,7 +79,7 @@ body {
 /* 左侧游戏选择栏 */
 .game-sidebar {
   width: 280px;
-  background: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
+  background: linear-gradient(135deg, #121212 0%, #1e1e1e 50%, #2a2a2a 100%);
   border-right: 2px solid #ffd700;
   display: flex;
   flex-direction: column;
@@ -135,6 +135,17 @@ body {
   background: rgba(255, 215, 0, 0.2);
   box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
   transform: none;
+}
+
+/* 侧边栏拖动状态 */
+.game-sidebar.dragging {
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+  transition: all 0.1s ease;
+}
+
+/* 侧边栏默认状态 */
+.game-sidebar {
+  cursor: default;
 }
 
 /* 收缩状态下的游戏项文本 */
@@ -221,6 +232,10 @@ body {
   background: linear-gradient(135deg, #a8edea, #fed6e3);
 }
 
+.endfield-icon {
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+}
+
 /* 右侧主内容 */
 .main-content {
   flex: 1;
@@ -229,6 +244,77 @@ body {
   padding: 2rem;
   position: relative;
   overflow-y: auto;
+}
+
+/* 网络大图背景 */
+.banner-image-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.banner-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+}
+
+/* 星穹铁道图片样式 */
+.banner-image-sr {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+}
+
+/* 绝区零图片样式 */
+.banner-image-zzz {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+}
+
+/* 鸣潮图片样式 */
+.banner-image-ww {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+}
+
+/* 游戏数据查询模式下的半透明遮罩 */
+.banner-image.banner-overlay,
+.banner-image-sr.banner-overlay,
+.banner-image-zzz.banner-overlay,
+.banner-image-ww.banner-overlay {
+  opacity: 0.3;
+}
+
+/* 内容容器 */
+.content-container {
+  flex: 1;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  position: relative;
+  z-index: 2;
+  margin-top: 200px;
 }
 
 /* 内容容器 */
@@ -332,16 +418,16 @@ body {
   display: flex;
   align-items: center;
   position: fixed;
-  bottom: 2rem;
-  right: 2rem;
+  bottom: 3rem;
+  right: 3rem;
   z-index: 100;
 }
 
 /* 游戏菜单 */
 .game-menu {
   position: fixed;
-  bottom: 8rem;
-  right: 2rem;
+  bottom: 9rem;
+  right: 3rem;
   background: rgba(26, 26, 46, 0.95);
   border: 1px solid rgba(255, 215, 0, 0.2);
   border-radius: 12px;
@@ -463,6 +549,19 @@ body {
   background: #1a1a2e;
   color: #fff;
 }
+/* 数据获取组件容器 */
+.data-inputs {
+  margin-bottom: 2rem;
+  padding: 2rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  animation: fadeIn 0.8s ease-out;
+}
+
 /* 输入区域 */
 .player-input, .gacha-input {
   margin-bottom: 2rem;
@@ -475,6 +574,28 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.2);
   transition: all 0.5s ease;
   overflow: hidden;
+}
+
+.player-input h4,
+.gacha-input h4 {
+  margin-bottom: 1.5rem;
+  color: #ffd700;
+  font-size: 1.2rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  position: relative;
+  padding-bottom: 0.5rem;
+}
+
+.player-input h4::after,
+.gacha-input h4::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 60px;
+  height: 2px;
+  background: linear-gradient(90deg, #ffd700, transparent);
+  border-radius: 2px;
 }
 
 .player-input.hidden, .gacha-input.hidden {
@@ -2585,8 +2706,8 @@ body {
 .game-settings-modal {
   display: flex;
   padding: 0;
-  height: 80vh;
-  max-height: 600px;
+  height: 75vh;
+  max-height: 550px;
 }
 
 .game-settings-sidebar {

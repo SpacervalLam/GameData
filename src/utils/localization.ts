@@ -120,6 +120,12 @@ const gameData: Record<string, {
     weapons: {},
     artifacts: {},
     pfps: {}
+  },
+  endfield: {
+    characters: {},
+    weapons: {},
+    artifacts: {},
+    pfps: {}
   }
 };
 
